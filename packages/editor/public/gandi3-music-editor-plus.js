@@ -532,11 +532,19 @@ const Model = (() => {
         });
     };
 
+    const DRUM_INST_IDS = ['kit', '808kit', '909kit', 'studio', 'live'];
+    const inferTrackType = opts => {
+        if (['keyboard', 'drum', 'effect', 'audio'].indexOf(opts.type) >= 0) return opts.type;
+        return DRUM_INST_IDS.indexOf(opts.inst) >= 0 ? 'drum' : 'keyboard';
+    };
     const createTrack = (options) => {
         const opts = options || {};
         const id = opts.id || Core.uid('trk');
+        const type = inferTrackType(opts);
         return {
             id,
+            type,
+            routeTo: typeof opts.routeTo === 'string' && opts.routeTo ? opts.routeTo : 'master',
             channelId: opts.channelId || id,
             name: opts.name || '新轨道',
             color: opts.color || COLORS[0],
@@ -598,6 +606,7 @@ const Model = (() => {
         const index = project.tracks.findIndex(t => t.id === trackId);
         if (index < 0) return false;
         project.tracks.splice(index, 1);
+        project.tracks.forEach(track => { if (track.routeTo === trackId) track.routeTo = 'master'; });
         return true;
     };
 
@@ -624,6 +633,8 @@ const Model = (() => {
             dur: Math.max(0.05, Number(opts.dur) || 1),
             offset: Math.max(0, Number(opts.offset) || 0),
             gain: 1,
+            pitch: 0,
+            reverse: false,
             peaks: (opts.peaks || []).slice(0, 512)
         };
     };
@@ -913,35 +924,74 @@ const Model = (() => {
 
     const targetSpec = key => AUTOMATION_TARGETS.filter(item => item.key === key)[0] || AUTOMATION_TARGETS[0];
 
-    const createAutomation = target => ({
-        id: Core.uid('auto'),
-        target: targetSpec(target).key,
-        points: []
-    });
+    const createAutomation = (target, spec) => {
+        const legacy = targetSpec(target);
+        return {
+            id: Core.uid('auto'),
+            target: spec && spec.target ? spec.target : legacy.key,
+            name: spec && spec.name ? spec.name : legacy.name,
+            min: spec && Number.isFinite(spec.min) ? spec.min : legacy.min,
+            max: spec && Number.isFinite(spec.max) ? spec.max : legacy.max,
+            def: spec && Number.isFinite(spec.def) ? spec.def : legacy.def,
+            points: []
+        };
+    };
+
+    const automationSpec = auto => {
+        const legacy = targetSpec(auto && auto.target);
+        return {
+            name: auto && auto.name ? auto.name : legacy.name,
+            min: auto && Number.isFinite(auto.min) ? auto.min : legacy.min,
+            max: auto && Number.isFinite(auto.max) ? auto.max : legacy.max,
+            def: auto && Number.isFinite(auto.def) ? auto.def : legacy.def
+        };
+    };
 
     const automationValueAt = (auto, beat) => {
-        const points = (auto && auto.points) || [];
+        const points = ((auto && auto.points) || []).slice().sort((a, b) => a.beat - b.beat);
         if (!points.length) return null;
-        if (beat <= points[0].beat) return points[0].value;
-        const last = points[points.length - 1];
-        if (beat >= last.beat) return last.value;
-        for (let i = 0; i < points.length - 1; i += 1) {
-            const a = points[i];
-            const b = points[i + 1];
-            if (beat >= a.beat && beat <= b.beat) {
-                const span = b.beat - a.beat;
-                if (span <= 1e-9) return b.value;
-                return a.value + (b.value - a.value) * ((beat - a.beat) / span);
+        const anchors = points.filter(pt => !pt.curve);
+        if (!anchors.length) {
+            if (beat <= points[0].beat) return points[0].value;
+            const last = points[points.length - 1];
+            if (beat >= last.beat) return last.value;
+            for (let i = 0; i < points.length - 1; i += 1) {
+                const a = points[i];
+                const b = points[i + 1];
+                if (beat >= a.beat && beat <= b.beat) {
+                    const span = b.beat - a.beat;
+                    return span <= 1e-9 ? b.value : a.value + (b.value - a.value) * ((beat - a.beat) / span);
+                }
             }
+            return last.value;
+        }
+        if (beat <= anchors[0].beat) return anchors[0].value;
+        const last = anchors[anchors.length - 1];
+        if (beat >= last.beat) return last.value;
+        for (let i = 0; i < anchors.length - 1; i += 1) {
+            const a = anchors[i];
+            const b = anchors[i + 1];
+            if (beat < a.beat || beat > b.beat) continue;
+            const controls = points.filter(pt => pt.curve && pt.beat > a.beat && pt.beat < b.beat);
+            const span = b.beat - a.beat;
+            if (span <= 1e-9) return b.value;
+            const t = (beat - a.beat) / span;
+            if (controls.length) {
+                const c = controls[0];
+                const u = 1 - t;
+                return u * u * a.value + 2 * u * t * c.value + t * t * b.value;
+            }
+            return a.value + (b.value - a.value) * t;
         }
         return last.value;
     };
 
-    const addAutomationPoint = (auto, beat, value) => {
-        const spec = targetSpec(auto.target);
+    const addAutomationPoint = (auto, beat, value, curve) => {
+        const spec = automationSpec(auto);
         const point = {
             beat: Math.max(0, Number(beat) || 0),
-            value: Core.clamp(Number(value) || 0, spec.min, spec.max)
+            value: Core.clamp(Number(value) || 0, spec.min, spec.max),
+            curve: !!curve
         };
         const existing = auto.points.filter(item => Math.abs(item.beat - point.beat) < 1 / 32)[0];
         if (existing) {
@@ -1090,11 +1140,16 @@ const Model = (() => {
             master: {vol: project.master.vol, pan: project.master.pan || 0, fx: project.master.fx},
             viz: project.viz || [],
             tracks: project.tracks.map(t => ({
-                id: t.id, name: t.name, color: t.color, inst: t.inst, vol: t.vol, pan: t.pan,
+                id: t.id, type: t.type || (DRUM_INST_IDS.indexOf(t.inst) >= 0 ? 'drum' : 'keyboard'),
+                routeTo: t.routeTo || 'master',
+                name: t.name, color: t.color, inst: t.inst, vol: t.vol, pan: t.pan,
                 mute: t.mute, solo: t.solo, eq: t.eq, send: t.send, sendOn: t.sendOn !== false,
                 fx: t.fx, tone: t.tone, notes: t.notes,
                 automation: t.automation || [],
-                audio: t.audio || [],
+                audio: (t.audio || []).map(clip => ({
+                    id: clip.id, sampleId: clip.sampleId, name: clip.name, start: clip.start, dur: clip.dur,
+                    offset: clip.offset, gain: clip.gain, pitch: clip.pitch || 0, reverse: !!clip.reverse, peaks: clip.peaks
+                })),
                 ccLinks: t.ccLinks || [],
                 drumPads: t.drumPads || [],
                 drumSamples: t.drumSamples || {},
@@ -1117,6 +1172,9 @@ const Model = (() => {
             mute: !!raw.mute,
             send: Number(raw.send)
         });
+        track.type = ['keyboard', 'drum', 'effect', 'audio'].indexOf(raw.type) >= 0
+            ? raw.type : inferTrackType(raw);
+        track.routeTo = typeof raw.routeTo === 'string' && raw.routeTo ? raw.routeTo : 'master';
         track.solo = !!raw.solo;
         track.sendOn = raw.sendOn !== false;
         track.eq = {
@@ -1140,10 +1198,19 @@ const Model = (() => {
         }
         track.fx = normalizeFxList(raw.fx, defaultFx());
         track.automation = (Array.isArray(raw.automation) ? raw.automation : []).slice(0, 8).map(item => {
-            const auto = createAutomation(item && item.target);
+            const spec = {
+                target: item && typeof item.target === 'string' ? item.target : undefined,
+                name: item && typeof item.name === 'string' ? item.name : undefined,
+                min: item && Number.isFinite(Number(item.min)) ? Number(item.min) : undefined,
+                max: item && Number.isFinite(Number(item.max)) ? Number(item.max) : undefined,
+                def: item && Number.isFinite(Number(item.def)) ? Number(item.def) : undefined
+            };
+            const auto = createAutomation(spec.target, spec);
+            const range = automationSpec(auto);
             auto.points = (item && Array.isArray(item.points) ? item.points : []).slice(0, 512).map(point => ({
                 beat: Math.max(0, Number(point.beat) || 0),
-                value: Core.clamp(Number(point.value) || 0, targetSpec(auto.target).min, targetSpec(auto.target).max)
+                value: Core.clamp(Number(point.value) || 0, range.min, range.max),
+                curve: !!point.curve
             })).sort((a, b) => a.beat - b.beat);
             return auto;
         });
@@ -1154,6 +1221,8 @@ const Model = (() => {
             clip.dur = Core.clamp(Number(item.dur) || 1, 0.05, 600);
             clip.offset = Core.clamp(Number(item.offset) || 0, 0, 3600);
             clip.gain = Core.clamp(Number(item.gain) == null ? 1 : Number(item.gain), 0, 2);
+            clip.pitch = Core.clamp(Number(item.pitch) || 0, -24, 24);
+            clip.reverse = !!item.reverse;
             clip.peaks = (Array.isArray(item.peaks) ? item.peaks : []).slice(0, 512)
                 .map(value => Core.clamp(Number(value) || 0, 0, 1));
             return clip;
@@ -1298,8 +1367,77 @@ const Model = (() => {
         return project;
     };
 
+    const trackType = track => (track && ['keyboard', 'drum', 'effect', 'audio'].indexOf(track.type) >= 0)
+        ? track.type : inferTrackType(track || {});
+
+    const effectTracks = project => project.tracks.filter(track => trackType(track) === 'effect');
+
+    const validRouteTargets = (project, trackId) => {
+        const self = project.tracks.filter(track => track.id === trackId)[0];
+        const targets = [{id: 'master', name: 'MASTER'}];
+        effectTracks(project).forEach(track => {
+            if (!self || track.id === self.id) return;
+            // 目标不能是这条轨的后代，否则会形成循环。
+            let cursor = track;
+            const seen = new Set();
+            let cycle = false;
+            while (cursor && cursor.routeTo && cursor.routeTo !== 'master') {
+                if (seen.has(cursor.id)) { cycle = true; break; }
+                seen.add(cursor.id);
+                if (cursor.routeTo === (self && self.id)) { cycle = true; break; }
+                cursor = project.tracks.filter(item => item.id === cursor.routeTo)[0];
+            }
+            if (!cycle) targets.push({id: track.id, name: track.name});
+        });
+        return targets;
+    };
+
+    const routeErrors = project => {
+        const errors = [];
+        const byId = new Map(project.tracks.map(track => [track.id, track]));
+        project.tracks.forEach(track => {
+            const target = track.routeTo || 'master';
+            if (target !== 'master') {
+                const dest = byId.get(target);
+                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：目标不存在或不是效果轨');
+            }
+            let cursor = track;
+            const seen = new Set();
+            while (cursor && (cursor.routeTo || 'master') !== 'master') {
+                if (seen.has(cursor.id)) { errors.push(track.name + '：连接有循环'); break; }
+                seen.add(cursor.id);
+                cursor = byId.get(cursor.routeTo);
+                if (!cursor) break;
+                if (trackType(cursor) !== 'effect') break;
+            }
+        });
+        return errors;
+    };
+
+    const connectTrack = (project, trackId, target) => {
+        const track = project.tracks.filter(item => item.id === trackId)[0];
+        if (!track) return false;
+        if (target !== 'master') {
+            const dest = project.tracks.filter(item => item.id === target)[0];
+            if (!dest || trackType(dest) !== 'effect') return false;
+            if (track.id === dest.id) return false;
+            let cursor = dest;
+            const seen = new Set();
+            while (cursor && cursor.routeTo && cursor.routeTo !== 'master') {
+                if (seen.has(cursor.id)) break;
+                seen.add(cursor.id);
+                if (cursor.routeTo === track.id) return false;
+                cursor = project.tracks.filter(item => item.id === cursor.routeTo)[0];
+            }
+        }
+        track.routeTo = target;
+        return true;
+    };
+
     return {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
+        automationSpec,
+        trackType, effectTracks, validRouteTargets, routeErrors, connectTrack,
         FX_TYPES, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
@@ -1438,38 +1576,32 @@ const Midi = (() => {
 
     /* ---------- 读入 ---------- */
 
-    const readVlq = (bytes, pos, end) => {
+    const readVlq = (bytes, pos) => {
         let value = 0;
         let p = pos;
         for (let i = 0; i < 4; i += 1) {
-            if (p >= end) throw new Error('MIDI 轨道数据不完整');
             const b = bytes[p++];
             value = (value << 7) | (b & 0x7f);
-            if (!(b & 0x80)) return {value, pos: p};
+            if (!(b & 0x80)) break;
         }
-        throw new Error('MIDI 事件长度无效');
+        return {value, pos: p};
     };
 
     const parse = input => {
         const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
         const text = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 4));
         if (text !== 'MThd') throw new Error('不是 MIDI 文件');
-        if (bytes.length < 14) throw new Error('MIDI 文件头不完整');
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        const headerLen = view.getUint32(4);
-        if (headerLen < 6 || headerLen > bytes.length - 8) throw new Error('MIDI 文件头长度无效');
+        const headerLen = (bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7];
         let pos = 8 + headerLen;
         const format = (bytes[8] << 8) | bytes[9];
         const division = ((bytes[12] << 8) | bytes[13]) || 480;
         const parsedTracks = [];
         let bpm = 120;
 
-        while (pos < bytes.length) {
-            if (bytes.length - pos < 8) throw new Error('MIDI 区块头不完整');
+        while (pos + 8 <= bytes.length) {
             const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
-            const len = view.getUint32(pos + 4);
+            const len = (bytes[pos + 4] << 24) | (bytes[pos + 5] << 16) | (bytes[pos + 6] << 8) | bytes[pos + 7];
             pos += 8;
-            if (len > bytes.length - pos) throw new Error('MIDI 区块长度超过文件范围');
             const end = pos + len;
             if (id !== 'MTrk') {
                 pos = end;
@@ -1484,32 +1616,28 @@ const Midi = (() => {
             const notes = [];
             let drumChannel = false;
             while (p < end) {
-                const delta = readVlq(bytes, p, end);
+                const delta = readVlq(bytes, p);
                 tick += delta.value;
                 p = delta.pos;
-                if (p >= end) throw new Error('MIDI 事件不完整');
-                const byte = bytes[p];
+                let byte = bytes[p];
                 if (byte === 0xff) {
                     p += 1;
-                    if (p >= end) throw new Error('MIDI 元事件不完整');
                     const type = bytes[p++];
-                    const length = readVlq(bytes, p, end);
+                    const length = readVlq(bytes, p);
                     p = length.pos;
-                    if (length.value > end - p) throw new Error('MIDI 元事件长度超过轨道范围');
-                    if (type === 0x51 && length.value >= 3) {
-                        const us = (bytes[p] << 16) | (bytes[p + 1] << 8) | bytes[p + 2];
-                        if (us && (format === 1 || bpm === 120)) bpm = Math.round(60000000 / us);
+                    const data = bytes.slice(p, p + length.value);
+                    if (type === 0x51 && data.length >= 3) {
+                        const us = (data[0] << 16) | (data[1] << 8) | data[2];
+                        if (format === 1 || bpm === 120) bpm = Math.round(60000000 / us);
                     } else if (type === 0x03) {
-                        name = String.fromCharCode(...bytes.subarray(p, p + Math.min(length.value, 120)));
+                        name = String.fromCharCode.apply(null, Array.prototype.slice.call(data));
                     }
                     p += length.value;
-                    if (type === 0x2f) break;
                     continue;
                 }
                 if (byte === 0xf0 || byte === 0xf7) {
                     p += 1;
-                    const length = readVlq(bytes, p, end);
-                    if (length.value > end - length.pos) throw new Error('MIDI 系统事件长度超过轨道范围');
+                    const length = readVlq(bytes, p);
                     p = length.pos + length.value;
                     continue;
                 }
@@ -1519,11 +1647,6 @@ const Midi = (() => {
                 }
                 if ((status & 0x0f) === 9) drumChannel = true;
                 const high = status & 0xf0;
-                if (high < 0x80 || high > 0xe0) throw new Error('MIDI 通道事件状态无效');
-                const count = high === 0xc0 || high === 0xd0 ? 1 : 2;
-                if (p + count > end || bytes[p] >= 0x80 || (count === 2 && bytes[p + 1] >= 0x80)) {
-                    throw new Error('MIDI 通道事件数据无效');
-                }
                 if (high === 0x90 || high === 0x80) {
                     const pitch = bytes[p++];
                     const vel = bytes[p++];
@@ -1726,6 +1849,108 @@ const Samples = (() => {
     };
 
     return {put, get, has, peaksOf};
+})();
+
+
+/* GMW · 最小 ZIP 读写：只用 store（不压缩），足够打包 project.json + audio */
+const Zip = (() => {
+    const table = (() => {
+        const out = new Uint32Array(256);
+        for (let i = 0; i < 256; i += 1) {
+            let c = i;
+            for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            out[i] = c >>> 0;
+        }
+        return out;
+    })();
+    const crc32 = bytes => {
+        let c = 0xffffffff;
+        for (let i = 0; i < bytes.length; i += 1) c = table[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+    };
+    const encoder = () => new TextEncoder();
+    const decoder = () => new TextDecoder();
+
+    const build = entries => {
+        const enc = encoder();
+        const chunks = [];
+        const central = [];
+        let offset = 0;
+        const put = bytes => { chunks.push(bytes); offset += bytes.length; };
+        const u16 = value => [value & 0xff, (value >>> 8) & 0xff];
+        const u32 = value => [value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff];
+        entries.forEach(entry => {
+            const name = enc.encode(entry.name);
+            const data = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+            const crc = crc32(data);
+            const local = new Uint8Array([
+                0x50, 0x4b, 0x03, 0x04,
+                ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0),
+                ...u32(crc), ...u32(data.length), ...u32(data.length),
+                ...u16(name.length), ...u16(0)
+            ]);
+            put(local); put(name); put(data);
+            central.push({name: entry.name, crc, size: data.length, offset: offset - data.length - name.length - local.length});
+        });
+        const cdStart = offset;
+        let cdSize = 0;
+        central.forEach(item => {
+            const name = encoder().encode(item.name);
+            const header = new Uint8Array([
+                0x50, 0x4b, 0x01, 0x02,
+                ...u16(20), ...u16(20), ...u16(0x800), ...u16(0), ...u16(0), ...u16(0),
+                ...u32(item.crc), ...u32(item.size), ...u32(item.size),
+                ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0),
+                ...u32(0), ...u32(item.offset)
+            ]);
+            put(header); put(name);
+            cdSize += header.length + name.length;
+        });
+        const eocd = new Uint8Array([
+            0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0,
+            ...u16(entries.length), ...u16(entries.length),
+            ...u32(cdSize), ...u32(cdStart), ...u16(0)
+        ]);
+        put(eocd);
+        const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+        const out = new Uint8Array(total);
+        let at = 0;
+        chunks.forEach(chunk => { out.set(chunk, at); at += chunk.length; });
+        return out;
+    };
+
+    const parse = bytes => {
+        const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+        const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+        let eocd = -1;
+        for (let i = data.length - 22; i >= Math.max(0, data.length - 65557); i -= 1) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if (eocd < 0) throw new Error('不是有效的 ZIP 文件');
+        const count = view.getUint16(eocd + 10, true);
+        let at = view.getUint32(eocd + 16, true);
+        const entries = [];
+        for (let index = 0; index < count; index += 1) {
+            if (view.getUint32(at, true) !== 0x02014b50) throw new Error('ZIP 中央目录损坏');
+            const method = view.getUint16(at + 10, true);
+            const size = view.getUint32(at + 24, true);
+            const nameLen = view.getUint16(at + 28, true);
+            const extraLen = view.getUint16(at + 30, true);
+            const commentLen = view.getUint16(at + 32, true);
+            const localOffset = view.getUint32(at + 42, true);
+            const name = decoder().decode(data.subarray(at + 46, at + 46 + nameLen));
+            if (view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('ZIP 文件头损坏');
+            const localNameLen = view.getUint16(localOffset + 26, true);
+            const localExtraLen = view.getUint16(localOffset + 28, true);
+            const start = localOffset + 30 + localNameLen + localExtraLen;
+            if (method !== 0) throw new Error('只支持未压缩的 ZIP 条目：' + name);
+            entries.push({name, bytes: data.slice(start, start + size)});
+            at += 46 + nameLen + extraLen + commentLen;
+        }
+        return entries;
+    };
+
+    return {build, parse, crc32};
 })();
 
 
@@ -2323,10 +2548,11 @@ const Engine = (() => {
         const analyser = ac.createAnalyser();
         analyser.fftSize = 256;
         tail.connect(analyser);
-        analyser.connect(master);
         analyser.connect(send);
         send.connect(sendTarget);
-        return {gain, panner, low, mid, high, send, analyser, modules};
+        const route = ac.createGain();
+        analyser.connect(route);
+        return {gain, panner, low, mid, high, send, analyser, route, modules};
     };
 
     const instOf = id => INSTRUMENTS[id] || INSTRUMENTS.piano;
@@ -2574,21 +2800,6 @@ const Engine = (() => {
         };
     };
 
-    const sampleIds = project => {
-        const ids = new Set();
-        project.tracks.forEach(track => {
-            (track.audio || []).forEach(clip => { if (clip.sampleId) ids.add(clip.sampleId); });
-            Object.values(track.drumSamples || {}).forEach(id => { if (id) ids.add(id); });
-        });
-        return [...ids];
-    };
-
-    const renderTracks = (project, onlyTrackId) => {
-        const solo = !onlyTrackId && project.tracks.some(track => track.solo);
-        return project.tracks.filter(track => !track.mute && (onlyTrackId
-            ? track.id === onlyTrackId : !solo || track.solo));
-    };
-
     class MusicEngine {
         constructor() {
             this.ac = null;
@@ -2609,7 +2820,6 @@ const Engine = (() => {
             this.project = null;
             this.activeSources = [];
             this.buffers = new Map();
-            this.projectSamples = new Map();
             this.masterVolume = 0.85;
         }
 
@@ -2657,27 +2867,16 @@ const Engine = (() => {
             if (this.ac && this.ac.state === 'suspended') this.ac.resume();
         }
 
-        replaceProjectSamples(records) {
-            this.projectSamples = new Map(records);
-            this.buffers.clear();
-        }
-
-        sampleRecord(id) {
-            return this.projectSamples.get(id) || Samples.get(id);
-        }
-
         // 从采样仓库取出字节并解码成 AudioBuffer（同一份 buffer 可跨 Context 用）
         async ensureSample(id) {
             if (!id) return null;
             if (this.buffers.has(id)) return this.buffers.get(id);
-            const session = this.projectSamples;
-            const record = await this.sampleRecord(id);
-            if (session !== this.projectSamples || !record || !record.bytes) return null;
+            const record = await Samples.get(id);
+            if (!record || !record.bytes) return null;
             const ac = this.ensure();
             try {
                 const copy = record.bytes.slice ? record.bytes.slice(0) : record.bytes;
                 const buffer = await ac.decodeAudioData(copy);
-                if (session !== this.projectSamples) return null;
                 this.buffers.set(id, buffer);
                 return buffer;
             } catch (error) {
@@ -2687,7 +2886,16 @@ const Engine = (() => {
         }
 
         async loadSamples(project) {
-            const ids = sampleIds(project);
+            const ids = [];
+            project.tracks.forEach(track => {
+                (track.audio || []).forEach(clip => {
+                    if (clip.sampleId && ids.indexOf(clip.sampleId) < 0) ids.push(clip.sampleId);
+                });
+                Object.keys(track.drumSamples || {}).forEach(key => {
+                    const id = track.drumSamples[key];
+                    if (id && ids.indexOf(id) < 0) ids.push(id);
+                });
+            });
             let loaded = 0;
             for (let i = 0; i < ids.length; i += 1) {
                 const buffer = await this.ensureSample(ids[i]);
@@ -2703,27 +2911,51 @@ const Engine = (() => {
             const dest = this.busFor(track, graph);
             if (!dest) return;
             const beatSeconds = 60 / (this.currentBpm || 120);
-            const offset = Math.max(0, clip.offset || 0);
-            const available = buffer.duration - offset;
-            if (available <= 0) return;
+            const offset = Math.min(Math.max(0, clip.offset), Math.max(0, buffer.duration - 0.01));
+            const available = Math.max(0.02, buffer.duration - offset);
+            const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12);
+            const availableOut = available / rate;
             // clip.dur 是拍；maxDuration 也是拍（循环区剩下的部分）
-            const wanted = clip.dur * beatSeconds;
-            const limit = maxDuration == null ? Infinity : maxDuration * beatSeconds;
-            const duration = Math.min(wanted, available, limit);
-            if (duration <= 0) return;
+            const wanted = Math.max(0.02, clip.dur * beatSeconds);
+            const limit = maxDuration == null ? Infinity : Math.max(0.02, maxDuration * beatSeconds);
+            const duration = Math.max(0.02, Math.min(wanted, availableOut, limit));
+            let sourceBuffer = buffer;
+            if (clip.reverse) {
+                const reversed = ac.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+                for (let channel = 0; channel < buffer.numberOfChannels; channel += 1) {
+                    const from = buffer.getChannelData(channel);
+                    const to = reversed.getChannelData(channel);
+                    for (let i = 0; i < from.length; i += 1) to[i] = from[from.length - 1 - i];
+                }
+                sourceBuffer = reversed;
+            }
             const clipGain = ac.createGain ? ac.createGain() : null;
             if (clipGain) {
                 clipGain.gain.value = clip.gain == null ? 1 : Core.clamp(Number(clip.gain), 0, 2);
                 clipGain.connect(dest.gain);
             }
-            const source = ac.createBufferSource();
-            source.buffer = buffer;
-            source.connect(clipGain || dest.gain);
-            source.start(when, offset, duration);
-            if (!graph) this.activeSources.push({
-                endTime: when + duration + 0.1,
-                stop: time => { try { source.stop(time); } catch (error) { /* 已经结束 */ } }
-            });
+            let played = 0;
+            let index = 0;
+            while (played < duration - 0.001 && index < 256) {
+                const seg = Math.min(available, duration - played);
+                if (seg <= 0.01) break;
+                const source = ac.createBufferSource();
+                source.buffer = sourceBuffer;
+                if (source.playbackRate) source.playbackRate.value = rate;
+                source.connect(clipGain || dest.gain);
+                const startOffset = index === 0 ? offset : 0;
+                try {
+                    source.start(when + played, startOffset, seg);
+                } catch (error) {
+                    try { source.start(when + played, startOffset); } catch (e) { /* 忽略 */ }
+                }
+                this.activeSources.push({
+                    endTime: when + played + seg + 0.1,
+                    stop: time => { try { source.stop(time); } catch (e) { /* 忽略 */ } }
+                });
+                played += seg;
+                index += 1;
+            }
         }
 
         setMasterVolume(value) {
@@ -2791,6 +3023,15 @@ const Engine = (() => {
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
                 bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
             });
+            const routingBroken = Model.routeErrors(project).length > 0;
+            project.tracks.forEach(track => {
+                const bus = this.buses.get(track.id);
+                if (!bus) return;
+                try { bus.route.disconnect(); } catch (e) { /* 忽略 */ }
+                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
+                    ? null : this.buses.get(track.routeTo);
+                bus.route.connect(target ? target.gain : this.master);
+            });
             Array.from(this.buses.keys()).forEach(id => {
                 if (alive.has(id)) return;
                 const bus = this.buses.get(id);
@@ -2831,7 +3072,7 @@ const Engine = (() => {
                                 source.connect(dest.gain);
                             }
                             source.start(when);
-                            if (!graph) this.activeSources.push({
+                            this.activeSources.push({
                                 endTime: when + buffer.duration + 0.1,
                                 stop: time => { try { source.stop(time); } catch (e) { /* 忽略 */ } }
                             });
@@ -2842,7 +3083,7 @@ const Engine = (() => {
                 }
                 else {
                     const source = scheduleSynth(ac, dest.gain, inst, freq, when, dur, note.vel, null);
-                    if (!graph) this.activeSources.push(source);
+                    this.activeSources.push(source);
                 }
             } catch (error) {
                 // 单个音出错不该打断整段播放
@@ -2904,6 +3145,14 @@ const Engine = (() => {
                         bus.panner.pan.setTargetAtTime(value, this.ac.currentTime, 0.03);
                     } else if (auto.target === 'send') {
                         bus.send.gain.setTargetAtTime(value, this.ac.currentTime, 0.03);
+                    } else if (auto.target === 'volume' && Model.trackType(track) === 'effect') {
+                        bus.gain.gain.setTargetAtTime(audible ? value : 0, this.ac.currentTime, 0.03);
+                    } else if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
+                        const parts = auto.target.split(':');
+                        const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
+                        if (module && module.apply) {
+                            module.apply(Object.assign({}, module.fx.params, {[parts[2]]: value}), project.bpm);
+                        }
                     }
                 });
             });
@@ -3062,14 +3311,14 @@ const Engine = (() => {
             const sampleRate = opts.sampleRate || 44100;
             const bpm = project.bpm;
             const total = Model.totalBeats(project);
-            const fromBeat = Core.clamp(Number(opts.fromBeat) || 0, 0, total);
+            const fromBeat = Math.max(0, Number(opts.fromBeat) || 0);
             const toBeat = Math.min(total, opts.toBeat == null ? total : Number(opts.toBeat));
-            if (!(toBeat > fromBeat)) return Promise.reject(new Error('导出范围为空'));
-            const tail = opts.tail == null ? 1.6 : Math.max(0, opts.tail);
-            const seconds = Core.beatToTime(toBeat - fromBeat, bpm) + tail;
+            const span = Math.max(0.25, toBeat - fromBeat);
+            const tail = opts.tail == null ? 1.6 : opts.tail;
+            const seconds = Core.beatToTime(span, bpm) + tail;
             const Ctor = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
             if (!Ctor) return Promise.reject(new Error('这个浏览器不支持离线渲染'));
-            const ac = new Ctor(2, Math.max(1, Math.ceil(seconds * sampleRate - 1e-8)), sampleRate);
+            const ac = new Ctor(2, Math.ceil(seconds * sampleRate), sampleRate);
             const noise = makeNoise(ac, 2);
             const master = ac.createGain();
             master.gain.value = project.master.vol == null ? 0.85 : project.master.vol;
@@ -3102,56 +3351,89 @@ const Engine = (() => {
             send.connect(reverb);
             reverb.connect(master);
 
+            const anySolo = project.tracks.some(t => t.solo);
             const graph = {ac, buses: new Map(), noise};
-            const selected = renderTracks(project, opts.onlyTrackId);
-            const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
-            const overlap = item => {
-                const start = Math.max(item.start, fromBeat);
-                const end = Math.min(item.start + item.dur, toBeat);
-                return end > start ? {start, dur: end - start} : null;
-            };
-            const savedBpm = this.currentBpm;
-            this.currentBpm = bpm;
-            try {
-                selected.forEach(track => {
-                    const bus = buildTrackChain(ac, track, master, send, bpm);
-                    bus.gain.gain.value = track.vol;
-                    if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
-                    bus.low.gain.value = track.eq.low || 0;
-                    bus.mid.gain.value = track.eq.mid || 0;
-                    bus.high.gain.value = track.eq.high || 0;
-                    bus.send.gain.value = track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send);
-                    graph.buses.set(track.id, bus);
-                    (track.automation || []).forEach(auto => {
-                        const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                        if (!points.length) return;
-                        const param = auto.target === 'vol' ? bus.gain.gain
-                            : auto.target === 'pan' ? (bus.panner && bus.panner.pan)
-                                : auto.target === 'send' && track.sendOn !== false ? bus.send.gain : null;
-                        if (!param) return;
-                        const lane = {points};
-                        param.setValueAtTime(Model.automationValueAt(lane, fromBeat), 0);
+            project.tracks.forEach(track => {
+                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                const bus = buildTrackChain(ac, track, master, send, bpm);
+                // 分轨导出时不看别的轨的 solo
+                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo));
+                bus.gain.gain.value = audible ? track.vol : 0;
+                if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
+                bus.low.gain.value = track.eq.low || 0;
+                bus.mid.gain.value = track.eq.mid || 0;
+                bus.high.gain.value = track.eq.high || 0;
+                bus.send.gain.value = track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send);
+                graph.buses.set(track.id, bus);
+            });
+
+            const routingBroken = Model.routeErrors(project).length > 0;
+            project.tracks.forEach(track => {
+                const bus = graph.buses.get(track.id);
+                if (!bus) return;
+                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
+                    ? null : graph.buses.get(track.routeTo);
+                bus.route.connect(target ? target.gain : master);
+            });
+
+            const anySoloTrack = project.tracks.some(t => t.solo);
+            project.tracks.forEach(track => {
+                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                const bus = graph.buses.get(track.id);
+                if (!bus) return;
+                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo));
+                (track.automation || []).forEach(auto => {
+                    const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+                    if (!points.length) return;
+                    if (auto.target === 'volume' && Model.trackType(track) === 'effect') {
+                        const startValue = !audible ? 0 : points[0].value;
+                        bus.gain.gain.setValueAtTime(startValue, 0);
                         points.forEach(point => {
-                            if (point.beat > fromBeat && point.beat < toBeat) {
-                                param.linearRampToValueAtTime(point.value, beatTime(point.beat));
-                            }
+                            const time = Core.beatToTime(Math.max(0, point.beat - fromBeat), bpm);
+                            if (time > 0) bus.gain.gain.linearRampToValueAtTime(audible ? point.value : 0, time);
                         });
-                        param.linearRampToValueAtTime(Model.automationValueAt(lane, toBeat), beatTime(toBeat));
-                    });
-                    (track.audio || []).forEach(clip => {
-                        const slice = overlap(clip);
-                        if (!slice) return;
-                        const offset = (clip.offset || 0) + Core.beatToTime(slice.start - clip.start, bpm);
-                        this.scheduleAudio(track, {...clip, ...slice, offset}, beatTime(slice.start), graph);
-                    });
-                    track.notes.forEach(note => {
-                        const slice = overlap(note);
-                        if (slice) this.voice(track, {...note, ...slice}, beatTime(slice.start), graph);
+                        return;
+                    }
+                    if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
+                        const parts = auto.target.split(':');
+                        const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
+                        if (module && module.apply) {
+                            module.apply(Object.assign({}, module.fx.params, {[parts[2]]: points[0].value}), bpm);
+                        }
+                        return;
+                    }
+                    const param = auto.target === 'vol' ? bus.gain.gain
+                        : auto.target === 'pan' ? (bus.panner && bus.panner.pan)
+                            : auto.target === 'send' ? bus.send.gain : null;
+                    if (!param) return;
+                    const startValue = auto.target === 'vol' && !audible ? 0 : points[0].value;
+                    param.setValueAtTime(startValue, 0);
+                    points.forEach(point => {
+                        const time = Core.beatToTime(Math.max(0, point.beat - fromBeat), bpm);
+                        if (time > 0) param.linearRampToValueAtTime(point.value, time);
                     });
                 });
-            } finally {
-                this.currentBpm = savedBpm;
-            }
+            });
+
+            project.tracks.forEach(track => {
+                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                (track.audio || []).forEach(clip => {
+                    if (clip.start < fromBeat - 1e-6 || clip.start >= toBeat) return;
+                    this.scheduleAudio(track, clip, Core.beatToTime(clip.start - fromBeat, bpm), graph);
+                });
+            });
+
+            const savedBpm = this.currentBpm;
+            this.currentBpm = bpm;
+            project.tracks.forEach(track => {
+                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                track.notes.forEach(note => {
+                    if (note.start < fromBeat - 1e-6 || note.start >= toBeat) return;
+                    const when = Core.beatToTime(note.start - fromBeat, bpm);
+                    this.voice(track, note, when, graph);
+                });
+            });
+            this.currentBpm = savedBpm;
             return ac.startRendering();
         }
 
@@ -3166,7 +3448,7 @@ const Engine = (() => {
         }
     }
 
-    return {INSTRUMENTS, instOf, instFor, isDrumInst, MusicEngine, sampleIds, renderTracks};
+    return {INSTRUMENTS, instOf, instFor, isDrumInst, MusicEngine};
 })();
 
 
@@ -4445,6 +4727,8 @@ const Arrange = (() => {
             this.onMultiMenu = opts.onMultiMenu || null;
             this.onEmptyLongPress = opts.onEmptyLongPress || null;
             this.onEmptyTap = opts.onEmptyTap || null;
+            this.isPlaying = opts.isPlaying || null;
+            this.onPause = opts.onPause || null;
             this.pointers = new Map();
             this.drag = null;
             this.dirty = true;
@@ -5108,6 +5392,10 @@ const Arrange = (() => {
             const canvas = this.canvas;
 
             canvas.addEventListener('pointerdown', event => {
+                if (this.isPlaying && this.isPlaying()) {
+                    if (this.onPause) this.onPause();
+                    return;
+                }
                 const p = this.pos(event);
                 this.pointers.set(event.pointerId, p);
                 try { canvas.setPointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
@@ -5543,9 +5831,11 @@ const Arrange = (() => {
         follow(beat) {
             if (!this.state.follow) return;
             const visible = this.width / this.ppb;
-            if (beat > this.state.aScrollBeat + visible * 0.9 || beat < this.state.aScrollBeat) {
-                this.state.aScrollBeat = Math.max(0, beat - visible * 0.2);
-            }
+            if (!(visible > 0)) return;
+            // 滚轴式跟随：播放头一直留在可见区左侧约 1/4，不再到了右边才翻页。
+            const target = Math.max(0, beat - visible * 0.25);
+            const max = Math.max(0, Model.totalBeats(this.project) - visible * 0.5);
+            this.state.aScrollBeat = Math.min(max, target);
         }
     }
 
@@ -5851,7 +6141,7 @@ const AutomationView = (() => {
 
         get automation() { return this.state.autoEdit; }
 
-        get spec() { return Model.targetSpec(this.automation && this.automation.target); }
+        get spec() { return Model.automationSpec(this.automation); }
 
         get width() { return this.canvas.width / (this.dpr || 1); }
 
@@ -5941,10 +6231,22 @@ const AutomationView = (() => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 2;
             ctx.beginPath();
-            if (points.length) {
-                ctx.moveTo(this.xOf(points[0].beat), this.yOf(points[0].value));
-                points.forEach(pt => ctx.lineTo(this.xOf(pt.beat), this.yOf(pt.value)));
-                const last = points[points.length - 1];
+            const sorted = points.slice().sort((a, b) => a.beat - b.beat);
+            const anchors = sorted.filter(pt => !pt.curve);
+            if (anchors.length) {
+                ctx.moveTo(this.xOf(anchors[0].beat), this.yOf(anchors[0].value));
+                for (let i = 0; i < anchors.length - 1; i += 1) {
+                    const a = anchors[i];
+                    const b = anchors[i + 1];
+                    const controls = sorted.filter(pt => pt.curve && pt.beat > a.beat && pt.beat < b.beat);
+                    if (controls.length) {
+                        const c = controls[0];
+                        ctx.quadraticCurveTo(this.xOf(c.beat), this.yOf(c.value), this.xOf(b.beat), this.yOf(b.value));
+                    } else {
+                        ctx.lineTo(this.xOf(b.beat), this.yOf(b.value));
+                    }
+                }
+                const last = anchors[anchors.length - 1];
                 ctx.lineTo(width - PAD.right, this.yOf(last.value));
             } else {
                 ctx.moveTo(PAD.left, this.yOf(this.spec.def));
@@ -5956,9 +6258,9 @@ const AutomationView = (() => {
             points.forEach(pt => {
                 const x = this.xOf(pt.beat);
                 const y = this.yOf(pt.value);
-                ctx.fillStyle = '#fff';
+                ctx.fillStyle = pt.curve ? (colors.accent || '#4ea1ff') : '#fff';
                 ctx.beginPath();
-                ctx.arc(x, y, 4, 0, Math.PI * 2);
+                ctx.arc(x, y, pt.curve ? 5 : 4, 0, Math.PI * 2);
                 ctx.fill();
                 ctx.strokeStyle = color;
                 ctx.lineWidth = 2;
@@ -5978,6 +6280,36 @@ const AutomationView = (() => {
             }
         }
 
+        pointMenu(hit, clientX, clientY) {
+            const el = Widgets.el;
+            const menu = el('div', {class: 'gmw-clip-menu'});
+            const add = (label, fn) => menu.append(el('button', {
+                class: 'gmw-clip-item', text: label,
+                onclick: () => { menu.remove(); fn(); }
+            }));
+            add(hit.curve ? '转为直线点' : '转为曲线点', () => {
+                hit.curve = !hit.curve;
+                this.onCommit();
+                this.render();
+            });
+            add('删除点', () => {
+                Model.removeAutomationPoint(this.automation, hit);
+                this.onCommit();
+                this.render();
+            });
+            menu.style.position = 'fixed';
+            menu.style.left = Core.clamp(clientX, 6, window.innerWidth - 170) + 'px';
+            menu.style.top = Core.clamp(clientY, 6, window.innerHeight - 90) + 'px';
+            menu.style.zIndex = 60;
+            document.body.append(menu);
+            const close = event => {
+                if (menu.contains(event.target)) return;
+                menu.remove();
+                document.removeEventListener('pointerdown', close, true);
+            };
+            setTimeout(() => document.addEventListener('pointerdown', close, true), 0);
+        }
+
         hitPoint(x, y) {
             const auto = this.automation;
             if (!auto) return null;
@@ -5993,11 +6325,11 @@ const AutomationView = (() => {
             return {x: event.clientX - rect.left, y: event.clientY - rect.top};
         }
 
-        addPoint(beat, value) {
+        addPoint(beat, value, curve) {
             const auto = this.automation;
             if (!auto) return null;
             const snapped = this.state.snapOn ? Math.round(beat / (this.state.snap || 0.25)) * (this.state.snap || 0.25) : beat;
-            return Model.addAutomationPoint(auto, Core.clamp(snapped, 0, this.totalBeats), value);
+            return Model.addAutomationPoint(auto, Core.clamp(snapped, 0, this.totalBeats), value, curve);
         }
 
         bind() {
@@ -6006,6 +6338,12 @@ const AutomationView = (() => {
                 const pos = this.pos(event);
                 if (pos.x < PAD.left || pos.y < PAD.top || pos.y > this.height - PAD.bottom) return;
                 const hit = this.hitPoint(pos.x, pos.y);
+                if (hit) {
+                    this.pressTimer = setTimeout(() => {
+                        this.pressTimer = null;
+                        this.pointMenu(hit, event.clientX, event.clientY);
+                    }, 480);
+                }
                 if (hit) {
                     if (event.shiftKey) {
                         Model.removeAutomationPoint(this.automation, hit);
@@ -6025,6 +6363,13 @@ const AutomationView = (() => {
                 this.onChange();
             });
 
+            canvas.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                const pos = this.pos(event);
+                const hit = this.hitPoint(pos.x, pos.y);
+                if (hit) this.pointMenu(hit, event.clientX, event.clientY);
+            });
+
             canvas.addEventListener('pointermove', event => {
                 if (!this.drag) return;
                 const pos = this.pos(event);
@@ -6040,6 +6385,7 @@ const AutomationView = (() => {
             });
 
             const finish = () => {
+                if (this.pressTimer) { clearTimeout(this.pressTimer); this.pressTimer = null; }
                 if (!this.drag) return;
                 this.drag = null;
                 this.onCommit();
@@ -6279,22 +6625,36 @@ const Panels = (() => {
                 })
             ]));
         });
-        const autoSelect = el('select');
-        Model.AUTOMATION_TARGETS.forEach(item => autoSelect.append(option(item.key, item.name)));
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '自动化（整轨参数随时间变化）'}), autoList,
-            el('div', {class: 'gmw-row'}, [
-                autoSelect,
-                el('button', {
-                    class: 'primary', html: '<span class="gmw-ico plus"></span>新建自动化',
-                    onclick: () => {
-                        if (track.automation.length >= 8) { ui.flash('一条轨最多 8 条自动化'); return; }
-                        const auto = Model.createAutomation(autoSelect.value);
-                        track.automation.push(auto);
-                        ui.commit();
-                        ui.openAutomation(track.id, auto.id);
-                    }
-                })
-            ]));
+        node.append(el('div', {class: 'gmw-drawer-sub', text: '自动化（只控制 FX 参数）'}), autoList);
+        const last = ui.lastFxParam;
+        const ready = last && last.trackId === track.id;
+        node.append(el('div', {class: 'gmw-grid2'}, [
+            el('button', {
+                class: ready ? 'primary' : '', html: '<span class="gmw-ico plus"></span>' + (ready ? '新建自动化：' + last.name : '先点一个 FX 参数'),
+                onclick: () => {
+                    if (!ready) { ui.flash('先点一个 FX 滑块/选项，再点这里建自动化'); return; }
+                    if (track.automation.length >= 8) { ui.flash('一条轨最多 8 条自动化'); return; }
+                    const auto = Model.createAutomation(last.target, {
+                        target: last.target, name: last.name, min: last.min, max: last.max, def: last.def
+                    });
+                    track.automation.push(auto);
+                    ui.commit();
+                    ui.refreshAll();
+                    ui.openAutomation(track.id, auto.id);
+                }
+            }),
+            track.type === 'effect' ? el('button', {
+                html: '<span class="gmw-ico plus"></span>音量自动化',
+                onclick: () => {
+                    if (track.automation.length >= 8) { ui.flash('一条轨最多 8 条自动化'); return; }
+                    const auto = Model.createAutomation('volume', {target: 'volume', name: '音量', min: 0, max: 1.2, def: track.vol});
+                    track.automation.push(auto);
+                    ui.commit();
+                    ui.refreshAll();
+                    ui.openAutomation(track.id, auto.id);
+                }
+            }) : null
+        ]));
 
         node.append(el('div', {class: 'gmw-hint', text: '旋钮上下拖动改值，双击回默认。改动当场能听到。'}));
         return node;
@@ -6334,6 +6694,7 @@ const Panels = (() => {
         const body = el('div', {class: 'gmw-fx-body'});
         const setParam = (key, value) => {
             params[key] = value;
+            ui.rememberFxParam(ui.activeTrack(), fx, key);
             ui.liveMix();
         };
 
@@ -6346,6 +6707,7 @@ const Panels = (() => {
                     text: pair[1],
                     onclick: () => {
                         params[choice.key] = pair[0];
+                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                         ui.renderFx();
@@ -6355,6 +6717,7 @@ const Panels = (() => {
                 const select = el('select', {
                     onchange: event => {
                         params[choice.key] = Number(event.target.value);
+                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                     }
@@ -6368,15 +6731,19 @@ const Panels = (() => {
 
         const knobs = (spec.knobs || []).slice();
         for (let i = 0; i < knobs.length; i += 3) {
-            body.append(el('div', {class: 'gmw-knob-row'}, knobs.slice(i, i + 3).map(item => knob(ui, {
-                label: item.label,
-                min: item.min,
-                max: item.max,
-                step: item.step,
-                value: params[item.key] == null ? item.min : Number(params[item.key]),
-                format: v => Widgets.fmtValue(item.fmt, v),
-                onInput: v => setParam(item.key, v)
-            }))));
+            body.append(el('div', {class: 'gmw-knob-row'}, knobs.slice(i, i + 3).map(item => {
+                const element = knob(ui, {
+                    label: item.label,
+                    min: item.min,
+                    max: item.max,
+                    step: item.step,
+                    value: params[item.key] == null ? item.min : Number(params[item.key]),
+                    format: v => Widgets.fmtValue(item.fmt, v),
+                    onInput: v => setParam(item.key, v)
+                });
+                element.addEventListener('pointerdown', () => ui.rememberFxParam(ui.activeTrack(), fx, item.key));
+                return element;
+            })));
         }
 
         return el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '')}, [head, body]);
@@ -6572,13 +6939,13 @@ const Panels = (() => {
         const info = el('div', {class: 'gmw-info'}, [
             ['时长', Core.formatDuration(seconds) + ' · ' + project.bars + ' 小节'],
             ['创建', fmtDate(project.createdAt)],
-            ['上次保存', fmtDate(project.lastSavedAt), 'gmw-last-saved'],
+            ['上次保存', fmtDate(project.lastSavedAt)],
             ['本次编辑', Math.max(1, Math.round((Date.now() - ui.startedAt) / 60000)) + ' 分钟'],
             ['音符', String(project.tracks.reduce((sum, track) => sum + track.notes.length, 0))],
             ['轨道', String(project.tracks.length)]
-        ].map(([label, value, className]) => el('div', {class: 'gmw-info-row'}, [
-            el('span', {text: label}),
-            el('b', {text: value, class: className})
+        ].map(row => el('div', {class: 'gmw-info-row'}, [
+            el('span', {text: row[0]}),
+            el('b', {text: row[1]})
         ])));
         node.append(el('div', {class: 'gmw-drawer-sub', text: '工程信息'}), info);
 
@@ -6623,6 +6990,8 @@ const Panels = (() => {
         node.append(el('div', {class: 'gmw-grid2'}, [
             el('button', {text: '导出 MIDI', onclick: () => ui.call('exportMidi')}),
             el('button', {text: '导出 WAV', onclick: () => ui.call('exportWav')}),
+            el('button', {text: '导出 ZIP', onclick: () => ui.exportZip()}),
+            el('button', {text: '导入 ZIP', onclick: () => ui.openZipPicker()}),
             el('button', {text: '导入 MIDI', onclick: () => ui.call('importMidi')}),
             el('button', {text: '打开工程', onclick: () => ui.call('openProject')}),
             el('button', {text: '下载工程', onclick: () => ui.call('downloadProject')}),
@@ -7038,7 +7407,23 @@ const UI = (() => {
 .gmw-pad.on { background:var(--gmw-accent); color:#08121f; }
 .gmw-pad.dragging { opacity:.45; }
 .gmw-pad-name { pointer-events:none; }
+.gmw-strip-autos { display:flex; gap:4px; margin-top:2px; overflow:hidden; }
+.gmw-strip-auto { border:0; background:transparent; color:var(--gmw-dim); font-size:9px; padding:0 2px; white-space:nowrap; cursor:pointer; }
+.gmw-strip-auto:hover { color:var(--gmw-accent); }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
+.gmw-player { max-width:640px; margin:0 auto; padding:24px 20px; display:flex; flex-direction:column; gap:18px; }
+.gmw-player-head { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.gmw-player-title { font-size:24px; font-weight:700; text-align:center; }
+.gmw-player-artist { color:var(--gmw-dim); font-size:13px; }
+.gmw-player-lyrics { flex:1; min-height:160px; max-height:38vh; overflow:auto; text-align:center; color:var(--gmw-dim); padding:18px; border:1px solid var(--gmw-line); border-radius:14px; background:rgba(0,0,0,.18); }
+.gmw-player-progress { width:100%; accent-color:var(--gmw-accent); }
+.gmw-player-bottom { display:flex; align-items:center; justify-content:center; gap:14px; }
+.gmw-player-time { color:var(--gmw-dim); font-variant-numeric:tabular-nums; font-size:12px; min-width:110px; text-align:right; }
+.gmw-player-play { width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--gmw-btn); border:1px solid var(--gmw-line); }
+.gmw-player-play.on { color:var(--gmw-accent); }
+.gmw-player-btn { width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:var(--gmw-btn); border:1px solid var(--gmw-line); }
+.gmw-player-bpm { color:var(--gmw-dim); font-size:12px; min-width:60px; }
+
 .gmw-mix-strips { display:flex; align-items:stretch; gap:1px; height:100%; min-height:260px; }
 .gmw-mix-strip { width:74px; flex:none; display:flex; flex-direction:column; align-items:center; gap:6px; padding:8px 2px; border-right:1px solid var(--gmw-line); }
 .gmw-mix-strip.active { background:var(--gmw-input); }
@@ -7366,6 +7751,7 @@ const UI = (() => {
                 el('span', {class: 'gmw-ico menu'})
             ]);
             this.titleEl = el('div', {class: 'gmw-title'});
+            this.titleEl.addEventListener('click', () => { if (this.playing) this.togglePlay(); });
             this.counterEl = el('span', {class: 'gmw-counter'});
             this.segMix = el('button', {
                 class: 'gmw-round', html: '<span class="gmw-ico faders"></span>', title: '推子 / 乐曲栏',
@@ -7514,7 +7900,9 @@ const UI = (() => {
                 onChange: () => { this.updateMetersSoon(); this.updateCounter(); },
                 onLoop: (start, end) => this.setLoopPoint(start, end),
                 onScroll: () => { if (this.stripList) this.stripList.scrollTop = this.state.aScrollY || 0; },
-                onRowZoom: () => this.applyRowHeight()
+                onRowZoom: () => this.applyRowHeight(),
+                isPlaying: () => this.playing,
+                onPause: () => { if (this.playing) this.togglePlay(); }
             });
 
             this.roll = new PianoRoll.Roll({
@@ -8146,30 +8534,56 @@ const UI = (() => {
         buildMixer() {
             const el = Widgets.el;
             const project = this.state.project;
-            const list = el('div', {class: 'gmw-db-list'});
-            const db = value => {
-                const v = Number(value) || 0;
-                if (v <= 0.0005) return '-∞ dB';
-                return (20 * Math.log10(v)).toFixed(1) + ' dB';
-            };
-            const master = el('div', {class: 'gmw-db-row master'}, [
-                el('span', {class: 'gmw-db-name', text: 'MASTER'}),
-                el('b', {class: 'gmw-db-value', text: db(project.master.vol)})
-            ]);
-            list.append(master);
-            project.tracks.forEach(track => {
-                const row = el('div', {
-                    class: 'gmw-db-row' + (track.id === this.state.activeTrackId ? ' active' : ''),
-                    onclick: () => this.selectTrack(track.id, null)
-                }, [
-                    el('i', {class: 'gmw-db-dot', style: 'background:' + track.color}),
-                    el('span', {class: 'gmw-db-name', text: track.name}),
-                    el('b', {class: 'gmw-db-value', text: db(track.vol)})
-                ]);
-                list.append(row);
+            const total = Math.max(0.25, Model.totalBeats(project));
+            const wrap = el('div', {class: 'gmw-player'});
+            const title = el('div', {class: 'gmw-player-title'});
+            const artist = el('div', {class: 'gmw-player-artist'});
+            const lyrics = el('div', {class: 'gmw-player-lyrics', text: '歌词暂未提供'});
+            const progress = el('input', {
+                type: 'range', class: 'gmw-player-progress', min: '0', max: String(total), step: '0.01',
+                value: String(this.state.playhead || 0),
+                oninput: event => this.seek(Number(event.target.value))
             });
-            this.mixerEl.replaceChildren(list);
+            const time = el('div', {class: 'gmw-player-time'});
+            const play = el('button', {
+                class: 'gmw-player-play', title: '播放 / 暂停',
+                onclick: () => this.togglePlay()
+            });
+            const rewind = el('button', {
+                class: 'gmw-player-btn', title: '回到开头', text: '⏮',
+                onclick: () => this.rewind()
+            });
+            const bpm = el('span', {class: 'gmw-player-bpm'});
+            wrap.append(
+                el('div', {class: 'gmw-player-head'}, [title, artist]),
+                lyrics,
+                progress,
+                el('div', {class: 'gmw-player-bottom'}, [time, play, rewind, bpm])
+            );
+            this.mixerEl.replaceChildren(wrap);
+            this.player = {title, artist, lyrics, progress, time, play, bpm, total};
             this.mixMeters = null;
+            this.updatePlayer();
+        }
+
+        updatePlayer() {
+            const player = this.player;
+            if (!player) return;
+            const project = this.state.project;
+            player.title.textContent = project.title || '未命名工程';
+            player.artist.textContent = project.author || '未知作者';
+            player.bpm.textContent = project.bpm + ' BPM';
+            const beat = Core.clamp(Number(this.state.playhead) || 0, 0, player.total);
+            player.progress.value = String(beat);
+            const fmt = value => {
+                const seconds = Core.beatToTime(value, project.bpm);
+                const m = Math.floor(seconds / 60);
+                const s = seconds - m * 60;
+                return String(m).padStart(2, '0') + ':' + s.toFixed(1).padStart(4, '0');
+            };
+            player.time.textContent = fmt(beat) + ' / ' + fmt(player.total);
+            player.play.innerHTML = '<span class="gmw-ico ' + (this.playing ? 'pause' : 'play') + '"></span>';
+            player.play.classList.toggle('on', !!this.playing);
         }
 
         sizeMixFaders() {
@@ -8341,8 +8755,9 @@ const UI = (() => {
                 const meter = el('div', {class: 'gmw-meter'}, [el('i')]);
                 this.meters.set(track.id, meter.firstChild);
 
+                const routeProblem = Model.routeErrors(project).filter(message => message.indexOf(track.name + '：') === 0).length > 0;
                 const name = el('input', {
-                    class: 'name', value: track.name, maxlength: '24',
+                    class: 'name', value: routeProblem ? track.name + '（disconnected）' : track.name, maxlength: '24',
                     onchange: event => {
                         track.name = event.target.value.slice(0, 24) || '轨道';
                         this.commit();
@@ -8394,6 +8809,13 @@ const UI = (() => {
                     onchange: () => this.commit()
                 });
 
+                const autoChips = (track.automation || []).map(auto => el('button', {
+                    class: 'gmw-strip-auto', text: '自动化:' + (auto.name || auto.target),
+                    title: '打开自动化', onclick: event => {
+                        event.stopPropagation();
+                        this.openAutomation(track.id, auto.id);
+                    }
+                }));
                 const strip = el('div', {
                     class: 'gmw-strip' + (track.id === this.state.activeTrackId && !this.state.masterSelected ? ' active' : ''),
                     style: 'height:' + (this.state.rowH || Arrange.ROW_H) + 'px',
@@ -8407,7 +8829,8 @@ const UI = (() => {
                     trackIcon,
                     el('div', {class: 'gmw-strip-detail'}, [
                         el('div', {class: 'gmw-strip-top'}, [name, power]),
-                        el('div', {class: 'gmw-strip-bottom'}, [solo, pan, vol, meter])
+                        el('div', {class: 'gmw-strip-bottom'}, [solo, pan, vol, meter]),
+                        autoChips.length ? el('div', {class: 'gmw-strip-autos'}, autoChips) : null
                     ])
                 ]);
                 let holdTimer = null;
@@ -8475,6 +8898,7 @@ const UI = (() => {
         }
 
         setPlayIcon(playing) {
+            if (this.player) this.updatePlayer();
             if (!this.playBtn) return;
             this.playBtn.innerHTML = '<span class="gmw-ico ' + (playing ? 'pause' : 'play') + '"></span>';
             this.playBtn.classList.toggle('on', playing);
@@ -8587,7 +9011,15 @@ const UI = (() => {
         }
 
         missingSamples() {
-            return Engine.sampleIds(this.state.project).filter(id => !this.engine.buffers.has(id));
+            const missing = [];
+            this.state.project.tracks.forEach(track => {
+                (track.audio || []).forEach(clip => {
+                    if (clip.sampleId && !this.engine.buffers.has(clip.sampleId) && missing.indexOf(clip.sampleId) < 0) {
+                        missing.push(clip.sampleId);
+                    }
+                });
+            });
+            return missing;
         }
 
         cancelPendingPlay() {
@@ -8602,13 +9034,7 @@ const UI = (() => {
                 this.beginPlay(fromBeat);
             };
             if (this.missingSamples().length) {
-                const warn = () => {
-                    if (request === this.playRequest) this.flash('工程缺少采样，无法完整播放');
-                };
-                this.engine.loadSamples(this.state.project).then(result => {
-                    if (result.loaded === result.total) go();
-                    else warn();
-                }, warn);
+                this.engine.loadSamples(this.state.project).then(go).catch(go);
                 return;
             }
             go();
@@ -8683,6 +9109,7 @@ const UI = (() => {
                     this.lastArrangePaint = now;
                     this.arrange.render();
                 }
+                if (this.state.view === 'mix') this.updatePlayer();
             } else {
                 this.roll.state.playhead = this.state.playhead;
                 this.roll.render();
@@ -9046,6 +9473,22 @@ const UI = (() => {
             }
         }
 
+        rememberFxParam(track, fx, key) {
+            if (!track || !fx) return;
+            const type = Model.FX_TYPES[fx.type] || Model.FX_TYPES.delay;
+            const knobs = type.knobs || [];
+            const choices = type.choices || [];
+            const knobSpec = knobs.filter(item => item.key === key)[0];
+            const choiceSpec = choices.filter(item => item.key === key)[0];
+            if (!knobSpec && !choiceSpec) return;
+            const def = fx.params && fx.params[key] != null ? fx.params[key] : (knobSpec ? knobSpec.min : 0);
+            this.lastFxParam = {
+                trackId: track.id, fxId: fx.id, target: 'fx:' + fx.id + ':' + key,
+                name: type.name + ' · ' + (knobSpec ? knobSpec.label : (choiceSpec ? (choiceSpec.label || '模式') : key)),
+                min: knobSpec ? knobSpec.min : 0, max: knobSpec ? knobSpec.max : 1, def
+            };
+        }
+
         openAutomation(trackId, autoId) {
             const track = this.state.project.tracks.filter(t => t.id === trackId)[0];
             if (!track) return;
@@ -9225,6 +9668,8 @@ const UI = (() => {
         }
 
         notePressed(pitch) {
+            const current = this.activeTrack();
+            if (current && (Model.trackType(current) === 'effect' || Model.trackType(current) === 'audio')) return;
             this.auditionPitch(pitch);
             if (!this.state.recording || !this.playing) return;
             const track = this.activeTrack();
@@ -9586,6 +10031,10 @@ const UI = (() => {
             const track = this.activeTrack();
             if (!track) {
                 this.flash('先选一条轨道');
+                return null;
+            }
+            if (Model.trackType(track) !== 'audio') {
+                this.flash('音频片段只能放在 Audio Clip Track 上');
                 return null;
             }
             this.engine.ensure();
@@ -10092,8 +10541,30 @@ const UI = (() => {
                 else this.createChannel(id);
             };
 
+            const special = type => {
+                panel.remove();
+                const names = {audio: 'Audio Clip Track', aux: 'FX Track'};
+                const track = Model.addTrack(this.state.project, {
+                    name: names[type] + ' ' + (this.state.project.tracks.length + 1),
+                    color: this.similarChannelColor(), type: type === 'audio' ? 'audio' : 'effect'
+                });
+                this.state.activeTrackId = track.id;
+                this.state.masterSelected = false;
+                this.commit();
+                this.refreshAll();
+                this.flash('新建' + (type === 'audio' ? '音频片段轨' : '效果轨'));
+            };
+
             const fill = type => {
                 list.replaceChildren();
+                if (type === 'audio' || type === 'aux') {
+                    list.append(el('button', {
+                        class: 'gmw-instrument-item',
+                        text: type === 'audio' ? '＋ 新建 Audio Clip Track' : '＋ 新建 Effect Track（AUX）',
+                        onclick: () => special(type)
+                    }));
+                    return;
+                }
                 if (type === 'drums') {
                     ['808kit', '909kit', 'studio', 'live'].forEach(id => {
                         list.append(el('button', {class: 'gmw-instrument-item', text: Engine.instOf(id).name, onclick: () => choose(id)}));
@@ -10109,8 +10580,8 @@ const UI = (() => {
             const categories = [
                 {id: 'synth', label: '乐器'},
                 {id: 'drums', label: '鼓组'},
-                {id: 'audio', label: '音频片段', disabled: true},
-                {id: 'aux', label: '效果轨道（AUX）', disabled: true},
+                {id: 'audio', label: '音频片段'},
+                {id: 'aux', label: '效果轨道（AUX）'},
                 {id: 'record', label: '音频录制', disabled: true},
                 {id: 'rack', label: '机架', disabled: true}
             ];
@@ -10181,6 +10652,21 @@ const UI = (() => {
                 }
             }));
             const channel = this.primaryChannel(track);
+            const targetName = track.routeTo && track.routeTo !== 'master'
+                ? ((this.state.project.tracks.filter(item => item.id === track.routeTo)[0] || {}).name || 'MASTER')
+                : 'MASTER';
+            add('连接目标：' + targetName, () => {
+                const targets = Model.validRouteTargets(this.state.project, track.id);
+                this.openPickList('连接到', targets.map(item => ({id: item.id, label: item.name})), id => {
+                    if (!Model.connectTrack(this.state.project, track.id, id)) {
+                        this.flash('不能连接：目标无效或会形成循环');
+                        return;
+                    }
+                    this.commit();
+                    this.refreshAll();
+                    this.flash('已连接到 ' + (id === 'master' ? 'MASTER' : ((this.state.project.tracks.filter(item => item.id === id)[0] || {}).name || id)));
+                });
+            });
             add('通道设置', () => this.openChannelSettings(channel));
             add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}));
             add('克隆通道', () => this.cloneChannel(channel));
@@ -10215,6 +10701,21 @@ const UI = (() => {
                 }
             }));
             const channel = this.primaryChannel(track);
+            const targetName = track.routeTo && track.routeTo !== 'master'
+                ? ((this.state.project.tracks.filter(item => item.id === track.routeTo)[0] || {}).name || 'MASTER')
+                : 'MASTER';
+            add('连接目标：' + targetName, () => {
+                const targets = Model.validRouteTargets(this.state.project, track.id);
+                this.openPickList('连接到', targets.map(item => ({id: item.id, label: item.name})), id => {
+                    if (!Model.connectTrack(this.state.project, track.id, id)) {
+                        this.flash('不能连接：目标无效或会形成循环');
+                        return;
+                    }
+                    this.commit();
+                    this.refreshAll();
+                    this.flash('已连接到 ' + (id === 'master' ? 'MASTER' : ((this.state.project.tracks.filter(item => item.id === id)[0] || {}).name || id)));
+                });
+            });
             add('通道设置', () => this.openChannelSettings(channel));
             add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}));
             add('克隆通道', () => this.cloneChannel(channel));
@@ -10511,6 +11012,25 @@ const UI = (() => {
                     item('合并', () => this.combineClip(track, clip, kind), !this.nextClip(track, clip, kind)),
                     item('静音', () => { track.mute = true; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
                     item('取消静音', () => { track.mute = false; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
+                    kind === 'audio' ? item('音量…', () => {
+                        const value = window.prompt('音量 0–2', String(clip.gain == null ? 1 : clip.gain));
+                        if (value == null) return;
+                        clip.gain = Core.clamp(Number(value) || 0, 0, 2);
+                        this.commit();
+                        this.refreshAll();
+                    }) : null,
+                    kind === 'audio' ? item('音调（半音）…', () => {
+                        const value = window.prompt('音调半音 -24–24', String(clip.pitch || 0));
+                        if (value == null) return;
+                        clip.pitch = Core.clamp(Math.round(Number(value) || 0), -24, 24);
+                        this.commit();
+                        this.refreshAll();
+                    }) : null,
+                    kind === 'audio' ? item(clip.reverse ? '取消反转' : '反转', () => {
+                        clip.reverse = !clip.reverse;
+                        this.commit();
+                        this.refreshAll();
+                    }) : null,
                     item('取消循环', () => {}, true),
                     item('返回', () => this.buildClipMenu(track, clip, kind, clientX, clientY, false))
                 );
@@ -10873,8 +11393,7 @@ const UI = (() => {
                 this.flash('当前宿主不能打开作品里的文件');
                 return;
             }
-            Promise.resolve(fn(id, this)).then(opened => {
-                if (opened === false) return;
+            Promise.resolve(fn(id, this)).then(() => {
                 this.closeDrawers();
                 this.flash('工程已打开');
             }).catch(error => this.flash('打开失败：' + ((error && error.message) || error)));
@@ -10890,10 +11409,8 @@ const UI = (() => {
 
         /* ---------------- 工程 ---------------- */
 
-        setProject(project, samples) {
-            this.cancelPendingPlay();
+        setProject(project) {
             this.engine.stop(false);
-            this.engine.replaceProjectSamples(samples);
             this.playing = false;
             this.stopFrame();
             this.state.project = project;
@@ -10910,13 +11427,6 @@ const UI = (() => {
             if (typeof this.callbacks.projectReplaced === 'function') {
                 this.callbacks.projectReplaced();
             }
-        }
-
-        markProjectSaved(timestamp) {
-            this.state.project.lastSavedAt = timestamp;
-            // Keep the drawer's scroll and focused field intact.
-            const label = this.projectDrawer.querySelector('.gmw-last-saved');
-            if (label) label.textContent = Panels.fmtDate(timestamp);
         }
 
         exportProject() {
@@ -11382,6 +11892,6 @@ const UI = (() => {
 
 
 if (typeof window !== 'undefined') {
-    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, version: '1.0.0'};
+    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.0'};
 }
 })();
