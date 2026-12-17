@@ -2803,7 +2803,6 @@ const Engine = (() => {
     class MusicEngine {
         constructor() {
             this.ac = null;
-            this.projectSamples = new Map();
             this.master = null;
             this.reverb = null;
             this.reverbSend = null;
@@ -2872,7 +2871,7 @@ const Engine = (() => {
         async ensureSample(id) {
             if (!id) return null;
             if (this.buffers.has(id)) return this.buffers.get(id);
-            const record = this.projectSamples.get(id) || await Samples.get(id);
+            const record = await Samples.get(id);
             if (!record || !record.bytes) return null;
             const ac = this.ensure();
             try {
@@ -2884,20 +2883,6 @@ const Engine = (() => {
                 console.warn('[Gandi3 音乐编辑器 Plus] 采样解码失败', id, error);
                 return null;
             }
-        }
-
-        replaceProjectSamples(samples) {
-            this.projectSamples = samples ? new Map(samples) : new Map();
-        }
-
-        async sampleRecord(id) {
-            if (!id) return null;
-            if (this.projectSamples.has(id)) return this.projectSamples.get(id);
-            const record = await Samples.get(id);
-            if (!record || !record.bytes) return null;
-            const item = {bytes: record.bytes, name: record.name || 'audio'};
-            this.projectSamples.set(id, item);
-            return item;
         }
 
         async loadSamples(project) {
@@ -2913,8 +2898,6 @@ const Engine = (() => {
             });
             let loaded = 0;
             for (let i = 0; i < ids.length; i += 1) {
-                const record = this.projectSamples.get(ids[i]) || await Samples.get(ids[i]);
-                if (record && record.bytes) this.projectSamples.set(ids[i], {bytes: record.bytes, name: record.name || 'audio'});
                 const buffer = await this.ensureSample(ids[i]);
                 if (buffer) loaded += 1;
             }
@@ -3465,23 +3448,7 @@ const Engine = (() => {
         }
     }
 
-    const sampleIds = project => {
-        const ids = [];
-        (project.tracks || []).forEach(track => {
-            (track.audio || []).forEach(clip => { if (clip.sampleId && ids.indexOf(clip.sampleId) < 0) ids.push(clip.sampleId); });
-            Object.keys(track.drumSamples || {}).forEach(key => {
-                const id = track.drumSamples[key];
-                if (id && ids.indexOf(id) < 0) ids.push(id);
-            });
-        });
-        return ids;
-    };
-
-    const renderTracks = (project, onlyTrackId) => onlyTrackId
-        ? (project.tracks || []).filter(track => track.id === onlyTrackId)
-        : (project.tracks || []);
-
-    return {INSTRUMENTS, instOf, instFor, isDrumInst, sampleIds, renderTracks, MusicEngine};
+    return {INSTRUMENTS, instOf, instFor, isDrumInst, MusicEngine};
 })();
 
 
@@ -11442,8 +11409,7 @@ const UI = (() => {
 
         /* ---------------- 工程 ---------------- */
 
-        setProject(project, samples) {
-            if (samples !== undefined) this.engine.replaceProjectSamples(samples);
+        setProject(project) {
             this.engine.stop(false);
             this.playing = false;
             this.stopFrame();
