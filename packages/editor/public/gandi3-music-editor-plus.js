@@ -1377,85 +1377,75 @@ const Model = (() => {
 
     const effectTracks = project => project.tracks.filter(track => trackType(track) === 'effect');
 
-    const validRouteTargets = (project, trackId) => {
-        const self = project.tracks.filter(track => track.id === trackId)[0];
-        const targets = [{id: 'master', name: 'MASTER'}];
-        effectTracks(project).forEach(track => {
-            if (!self || track.id === self.id) return;
-            let cursor = track;
-            const seen = new Set();
-            let cycle = false;
-            while (cursor && cursor.routeTo && cursor.routeTo !== 'master') {
-                if (seen.has(cursor.id)) { cycle = true; break; }
-                seen.add(cursor.id);
-                if (cursor.routeTo === (self && self.id)) { cycle = true; break; }
-                cursor = project.tracks.filter(item => item.id === cursor.routeTo)[0];
+    const reachesTrack = (routes, start, target) => {
+        const pending = [start];
+        const seen = new Set();
+        while (pending.length) {
+            const id = pending.pop();
+            if (id === target) return true;
+            if (seen.has(id)) continue;
+            seen.add(id);
+            const route = routes.get(id);
+            if (!route) continue;
+            if (route.direct) pending.push(route.direct);
+            route.sends.forEach(send => pending.push(send.targetId));
+        }
+        return false;
+    };
+
+    const routePlan = project => {
+        const targets = new Set(effectTracks(project).map(track => track.id));
+        const routes = new Map(project.tracks.map(track => [track.id, {direct: null, sends: []}]));
+        const errors = [];
+        const accept = (track, target, invalidMessage) => {
+            if (!targets.has(target)) {
+                errors.push(track.name + invalidMessage);
+                return false;
             }
-            if (!cycle) targets.push({id: track.id, name: track.name});
+            if (reachesTrack(routes, target, track.id)) {
+                errors.push(track.name + '??????');
+                return false;
+            }
+            return true;
+        };
+        // Keep valid direct outputs when an imported auxiliary send creates a cycle.
+        project.tracks.forEach(track => {
+            if (track.routeTo && track.routeTo !== 'master' &&
+                accept(track, track.routeTo, '????????????')) {
+                routes.get(track.id).direct = track.routeTo;
+            }
+        });
+        project.tracks.forEach(track => {
+            const route = routes.get(track.id);
+            (track.sends || []).forEach(send => {
+                if (send.on !== false && !route.sends.some(item => item.targetId === send.targetId) &&
+                    accept(track, send.targetId, '??????????????')) route.sends.push(send);
+            });
+        });
+        return {routes, errors};
+    };
+
+    const canRouteTo = (project, trackId, target) => {
+        const dest = trackById(project, target);
+        return !!dest && trackType(dest) === 'effect' &&
+            !reachesTrack(routePlan(project).routes, target, trackId);
+    };
+
+    const validRouteTargets = (project, trackId) => {
+        const targets = [{id: 'master', name: 'MASTER'}];
+        if (!trackById(project, trackId)) return targets;
+        const {routes} = routePlan(project);
+        effectTracks(project).forEach(track => {
+            if (!reachesTrack(routes, track.id, trackId)) targets.push({id: track.id, name: track.name});
         });
         return targets;
     };
 
-    const routeErrors = project => {
-        const errors = [];
-        const byId = new Map(project.tracks.map(track => [track.id, track]));
-        project.tracks.forEach(track => {
-            const target = track.routeTo || 'master';
-            if (target !== 'master') {
-                const dest = byId.get(target);
-                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：目标不存在或不是效果轨');
-            }
-            let cursor = track;
-            const seen = new Set();
-            while (cursor && (cursor.routeTo || 'master') !== 'master') {
-                if (seen.has(cursor.id)) { errors.push(track.name + '：连接有循环'); break; }
-                seen.add(cursor.id);
-                cursor = byId.get(cursor.routeTo);
-                if (!cursor) break;
-                if (trackType(cursor) !== 'effect') break;
-            }
-            (track.sends || []).forEach(send => {
-                const dest = byId.get(send.targetId);
-                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：发送目标不存在或不是效果轨');
-                if (send.targetId === track.id) errors.push(track.name + '：发送目标不能是自己');
-            });
-            const walk = (id, trail) => {
-                if (trail.has(id)) return true;
-                trail.add(id);
-                const current = byId.get(id);
-                if (!current) return false;
-                const next = [];
-                if (current.routeTo && current.routeTo !== 'master') next.push(current.routeTo);
-                (current.sends || []).forEach(send => next.push(send.targetId));
-                for (let i = 0; i < next.length; i += 1) {
-                    const dest = byId.get(next[i]);
-                    if (dest && trackType(dest) === 'effect' && walk(next[i], new Set(trail))) return true;
-                }
-                return false;
-            };
-            if (!errors.some(item => item.indexOf(track.name + '：连接有循环') === 0) && walk(track.id, new Set())) {
-                errors.push(track.name + '：连接有循环');
-            }
-        });
-        return errors;
-    };
+    const routeErrors = project => routePlan(project).errors;
 
     const connectTrack = (project, trackId, target) => {
-        const track = project.tracks.filter(item => item.id === trackId)[0];
-        if (!track) return false;
-        if (target !== 'master') {
-            const dest = project.tracks.filter(item => item.id === target)[0];
-            if (!dest || trackType(dest) !== 'effect') return false;
-            if (track.id === dest.id) return false;
-            let cursor = dest;
-            const seen = new Set();
-            while (cursor && cursor.routeTo && cursor.routeTo !== 'master') {
-                if (seen.has(cursor.id)) break;
-                seen.add(cursor.id);
-                if (cursor.routeTo === track.id) return false;
-                cursor = project.tracks.filter(item => item.id === cursor.routeTo)[0];
-            }
-        }
+        const track = trackById(project, trackId);
+        if (!track || (target !== 'master' && !canRouteTo(project, trackId, target))) return false;
         track.routeTo = target;
         return true;
     };
@@ -1463,7 +1453,7 @@ const Model = (() => {
     return {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
-        trackType, effectTracks, validRouteTargets, routeErrors, connectTrack,
+        trackType, effectTracks, validRouteTargets, routeErrors, routePlan, canRouteTo, connectTrack,
         FX_TYPES, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
@@ -2589,6 +2579,57 @@ const Engine = (() => {
         return {gain, panner, low, mid, high, send, analyser, route, modules};
     };
 
+    const disconnectTrackRoutes = bus => {
+        bus.route.disconnect();
+        (bus.aux || []).forEach(node => {
+            bus.analyser.disconnect(node);
+            node.disconnect();
+        });
+        bus.aux = [];
+    };
+
+    const connectTrackRoutes = (ac, bus, route, buses, master) => {
+        const target = buses.get(route.direct);
+        bus.route.connect(target ? target.gain : master);
+        bus.aux = [];
+        route.sends.forEach(send => {
+            const dest = buses.get(send.targetId);
+            if (!dest) return;
+            const gain = ac.createGain();
+            gain.gain.value = Core.clamp(Number(send.amount) || 0, 0, 2);
+            bus.analyser.connect(gain);
+            gain.connect(dest.gain);
+            bus.aux.push(gain);
+        });
+    };
+
+    const automationSegments = (clips, from, to) => {
+        if (!clips.length) return [{start: from, end: to, active: true}];
+        const boundaries = new Set([from, to]);
+        clips.forEach(clip => {
+            if (clip.start > from && clip.start < to) boundaries.add(clip.start);
+            if (clip.end > from && clip.end < to) boundaries.add(clip.end);
+        });
+        const ordered = Array.from(boundaries).sort((a, b) => a - b);
+        const segments = [];
+        for (let i = 1; i < ordered.length; i += 1) {
+            const start = ordered[i - 1];
+            const end = ordered[i];
+            const active = clips.some(clip => clip.start < end && clip.end > start);
+            const prev = segments[segments.length - 1];
+            if (prev && prev.active === active) prev.end = end;
+            else segments.push({start, end, active});
+        }
+        return segments;
+    };
+
+    const renderTracks = (project, onlyTrackId) => {
+        const tracks = project.tracks || [];
+        const anySolo = tracks.some(track => track.solo);
+        return tracks.filter(track => !track.mute &&
+            (onlyTrackId ? track.id === onlyTrackId : (!anySolo || track.solo)));
+    };
+
     const instOf = id => INSTRUMENTS[id] || INSTRUMENTS.piano;
 
     const instFor = track => {
@@ -3031,6 +3072,7 @@ const Engine = (() => {
             this.project = project;
             this.syncMaster(project);
             const anySolo = project.tracks.some(t => t.solo);
+            this.buses.forEach(disconnectTrackRoutes);
             const alive = new Set();
             project.tracks.forEach(track => {
                 alive.add(track.id);
@@ -3058,29 +3100,9 @@ const Engine = (() => {
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
                 bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
             });
-            const routingBroken = Model.routeErrors(project).length > 0;
+            const {routes} = Model.routePlan(project);
             project.tracks.forEach(track => {
-                const bus = this.buses.get(track.id);
-                if (!bus) return;
-                try { bus.route.disconnect(); } catch (e) { }
-                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
-                    ? null : this.buses.get(track.routeTo);
-                bus.route.connect(target ? target.gain : this.master);
-                if (!bus.aux) bus.aux = new Map();
-                bus.aux.forEach(node => { try { node.disconnect(); } catch (error) { } });
-                bus.aux.clear();
-                (track.sends || []).forEach(send => {
-                    if (send.on === false || !send.targetId) return;
-                    if (routingBroken) return;
-                    const targetTrack = project.tracks.filter(item => item.id === send.targetId)[0];
-                    const auxTarget = this.buses.get(send.targetId);
-                    if (!auxTarget || !targetTrack || Model.trackType(targetTrack) !== 'effect') return;
-                    const sendGain = ac.createGain();
-                    sendGain.gain.value = Core.clamp(Number(send.amount) || 0, 0, 2);
-                    bus.analyser.connect(sendGain);
-                    sendGain.connect(auxTarget.gain);
-                    bus.aux.set(send.targetId, sendGain);
-                });
+                connectTrackRoutes(ac, this.buses.get(track.id), routes.get(track.id), this.buses, this.master);
             });
             Array.from(this.buses.keys()).forEach(id => {
                 if (alive.has(id)) return;
@@ -3370,7 +3392,8 @@ const Engine = (() => {
             const total = Model.totalBeats(project);
             const fromBeat = Math.max(0, Number(opts.fromBeat) || 0);
             const toBeat = Math.min(total, opts.toBeat == null ? total : Number(opts.toBeat));
-            const span = Math.max(0.25, toBeat - fromBeat);
+            if (!(toBeat > fromBeat)) return Promise.reject(new Error('??????'));
+            const span = toBeat - fromBeat;
             const tail = opts.tail == null ? 1.6 : opts.tail;
             const seconds = Core.beatToTime(span, bpm) + tail;
             const Ctor = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
@@ -3408,13 +3431,19 @@ const Engine = (() => {
             send.connect(reverb);
             reverb.connect(master);
 
-            const anySolo = project.tracks.some(t => t.solo);
             const graph = {ac, buses: new Map(), noise};
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+            const sources = renderTracks(project, opts.onlyTrackId);
+            const {routes} = Model.routePlan(project);
+            const activeIds = new Set(sources.map(track => track.id));
+            activeIds.forEach(id => {
+                const route = routes.get(id);
+                if (route.direct) activeIds.add(route.direct);
+                route.sends.forEach(send => activeIds.add(send.targetId));
+            });
+            const tracks = project.tracks.filter(track => activeIds.has(track.id));
+            tracks.forEach(track => {
                 const bus = buildTrackChain(ac, track, master, send, bpm);
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo));
-                bus.gain.gain.value = audible ? track.vol : 0;
+                bus.gain.gain.value = track.mute ? 0 : track.vol;
                 if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
                 bus.low.gain.value = track.eq.low || 0;
                 bus.mid.gain.value = track.eq.mid || 0;
@@ -3422,83 +3451,69 @@ const Engine = (() => {
                 bus.send.gain.value = track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send);
                 graph.buses.set(track.id, bus);
             });
-
-            const routingBroken = Model.routeErrors(project).length > 0;
-            project.tracks.forEach(track => {
-                const bus = graph.buses.get(track.id);
-                if (!bus) return;
-                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
-                    ? null : graph.buses.get(track.routeTo);
-                bus.route.connect(target ? target.gain : master);
-                (track.sends || []).forEach(send => {
-                    if (send.on === false || !send.targetId) return;
-                    if (routingBroken) return;
-                    const targetTrack = project.tracks.filter(item => item.id === send.targetId)[0];
-                    const auxTarget = graph.buses.get(send.targetId);
-                    if (!auxTarget || !targetTrack || Model.trackType(targetTrack) !== 'effect') return;
-                    const sendGain = ac.createGain();
-                    sendGain.gain.value = Core.clamp(Number(send.amount) || 0, 0, 2);
-                    bus.analyser.connect(sendGain);
-                    sendGain.connect(auxTarget.gain);
-                });
-            });
-
-            const anySoloTrack = project.tracks.some(t => t.solo);
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
-                const bus = graph.buses.get(track.id);
-                if (!bus) return;
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo));
-                (track.automation || []).forEach(auto => {
-                    const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                    if (!points.length) return;
-                    if (auto.target === 'volume' && Model.trackType(track) === 'effect') {
-                        const startValue = !audible ? 0 : points[0].value;
-                        bus.gain.gain.setValueAtTime(startValue, 0);
-                        points.forEach(point => {
-                            const time = Core.beatToTime(Math.max(0, point.beat - fromBeat), bpm);
-                            if (time > 0) bus.gain.gain.linearRampToValueAtTime(audible ? point.value : 0, time);
-                        });
-                        return;
-                    }
-                    if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
-                        const parts = auto.target.split(':');
-                        const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
-                        if (module && module.apply) {
-                            const clips = auto.clips || [];
-                            const ranges = (clips.length ? clips : [{start: points[0].beat, end: points[points.length - 1].beat}])
-                                .slice().sort((a, b) => a.start - b.start);
-                            try {
-                                ranges.forEach(range => {
-                                    const steps = Math.max(1, Math.ceil((range.end - range.start) / 0.25));
-                                    for (let step = 0; step <= steps; step += 1) {
-                                        const beat = range.start + (range.end - range.start) * (step / steps);
-                                        const value = Model.automationValueAt(auto, beat);
-                                        if (value == null) continue;
-                                        fxClock = Math.max(0, Core.beatToTime(Math.max(0, beat - fromBeat), bpm));
-                                        module.apply(Object.assign({}, module.fx.params, {[parts[2]]: value}), bpm);
-                                    }
-                                });
-                            } finally {
-                                fxClock = null;
-                            }
-                        }
-                        return;
-                    }
-                    const param = auto.target === 'vol' ? bus.gain.gain
-                        : auto.target === 'pan' ? (bus.panner && bus.panner.pan)
-                            : auto.target === 'send' ? bus.send.gain : null;
-                    if (!param) return;
-                    const startValue = auto.target === 'vol' && !audible ? 0 : points[0].value;
-                    param.setValueAtTime(startValue, 0);
-                    points.forEach(point => {
-                        const time = Core.beatToTime(Math.max(0, point.beat - fromBeat), bpm);
-                        if (time > 0) param.linearRampToValueAtTime(point.value, time);
-                    });
-                });
+            tracks.forEach(track => {
+                connectTrackRoutes(ac, graph.buses.get(track.id), routes.get(track.id), graph.buses, master);
             });
 
             const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
+            const step = Math.max(0.25, (toBeat - fromBeat) / 2048);
+            tracks.forEach(track => {
+                if (track.mute) return;
+                const bus = graph.buses.get(track.id);
+                (track.automation || []).forEach(auto => {
+                    const points = auto.points || [];
+                    if (!points.length) return;
+                    const lane = {points};
+                    const valueAt = beat => Model.automationValueAt(lane, beat);
+                    const segments = automationSegments(auto.clips || [], fromBeat, toBeat);
+                    const volume = auto.target === 'vol' || (auto.target === 'volume' && Model.trackType(track) === 'effect');
+                    const param = volume ? bus.gain.gain
+                        : auto.target === 'pan' ? bus.panner.pan
+                            : auto.target === 'send' && track.sendOn !== false ? bus.send.gain : null;
+                    if (param) {
+                        const fallback = Number.isFinite(auto.def) ? auto.def : param.value;
+                        const curved = points.some(point => point.curve);
+                        segments.forEach(({start, end, active}) => {
+                            param.setValueAtTime(active ? valueAt(start) : fallback, beatTime(start));
+                            if (!active) return;
+                            const beats = new Set(points.filter(point => point.beat > start && point.beat < end).map(point => point.beat));
+                            if (curved) {
+                                for (let beat = start + step; beat < end; beat += step) beats.add(beat);
+                            }
+                            beats.add(end);
+                            Array.from(beats).sort((a, b) => a - b).forEach(beat => {
+                                param.linearRampToValueAtTime(valueAt(beat), beatTime(beat));
+                            });
+                        });
+                        return;
+                    }
+                    if (!auto.target || !auto.target.startsWith('fx:')) return;
+                    const [, id, key] = auto.target.split(':');
+                    const module = bus.modules.find(item => item.fx.id === id);
+                    if (!module) return;
+                    const fallback = Number.isFinite(auto.def) ? auto.def : module.fx.params[key];
+                    const apply = (beat, value) => {
+                        fxClock = beatTime(beat);
+                        module.apply({...module.fx.params, [key]: value}, bpm);
+                    };
+                    try {
+                        segments.forEach(({start, end, active}) => {
+                            if (!active) {
+                                apply(start, fallback);
+                                return;
+                            }
+                            const beats = new Set([start]);
+                            points.forEach(point => { if (point.beat > start && point.beat < end) beats.add(point.beat); });
+                            for (let beat = start + step; beat < end; beat += step) beats.add(beat);
+                            if (end === toBeat) beats.add(end);
+                            Array.from(beats).sort((a, b) => a - b).forEach(beat => apply(beat, valueAt(beat)));
+                        });
+                    } finally {
+                        fxClock = null;
+                    }
+                });
+            });
+
             const overlap = item => {
                 const start = Math.max(item.start, fromBeat);
                 const end = Math.min(item.start + item.dur, toBeat);
@@ -3507,8 +3522,7 @@ const Engine = (() => {
             const savedBpm = this.currentBpm;
             this.currentBpm = bpm;
             try {
-                project.tracks.forEach(track => {
-                    if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                sources.forEach(track => {
                     (track.audio || []).forEach(clip => {
                         const slice = overlap(clip);
                         if (!slice) return;
@@ -3549,10 +3563,6 @@ const Engine = (() => {
         });
         return ids;
     };
-
-    const renderTracks = (project, onlyTrackId) => onlyTrackId
-        ? (project.tracks || []).filter(track => track.id === onlyTrackId)
-        : (project.tracks || []);
 
     return {INSTRUMENTS, instOf, instFor, isDrumInst, sampleIds, renderTracks, MusicEngine};
 })();
@@ -6568,6 +6578,10 @@ const Panels = (() => {
                 el('button', {
                     class: 'gmw-switch' + (send.on === false ? '' : ' on'), title: '效果轨发送开关',
                     onclick: event => {
+                        if (send.on === false && !Model.canRouteTo(ui.state.project, track.id, send.targetId)) {
+                            ui.flash('?????');
+                            return;
+                        }
                         send.on = send.on === false;
                         event.currentTarget.classList.toggle('on', send.on !== false);
                         ui.liveMix();
@@ -6611,6 +6625,10 @@ const Panels = (() => {
                     action: () => {
                         if (track.sends.some(send => send.targetId === target.id)) {
                             ui.flash('已经发送到 ' + target.name);
+                            return;
+                        }
+                        if (!Model.canRouteTo(ui.state.project, track.id, target.id)) {
+                            ui.flash('?????');
                             return;
                         }
                         track.sends.push({targetId: target.id, amount: 0.2, on: true});
@@ -12155,7 +12173,7 @@ const UI = (() => {
                     const notice = api.notifications.loading('正在渲染分轨…');
                     const sampleRate = Core.clamp(Number(settings.get('exportRate', 44100)) || 44100, 8000, 96000);
                     try {
-                        await ui.engine.loadSamples(projectNow);
+                        await ui.engine.loadSamples({...projectNow, tracks: projectNow.tracks.filter(track => !track.mute)});
                         for (let i = 0; i < projectNow.tracks.length; i += 1) {
                             const track = projectNow.tracks[i];
                             const buffer = await ui.engine.render(projectNow, {
@@ -12221,7 +12239,7 @@ const UI = (() => {
                     if (!ok) return;
                     const notice = api.notifications.loading('正在渲染音频…');
                     try {
-                        await ui.engine.loadSamples(projectNow);
+                        await ui.engine.loadSamples({...projectNow, tracks: Engine.renderTracks(projectNow)});
                         const sampleRate = Core.clamp(Number(settings.get('exportRate', 44100)) || 44100, 8000, 96000);
                         const buffer = await ui.engine.render(projectNow, {sampleRate, fromBeat, toBeat});
                         if (api.lifecycle.disposed) return;
