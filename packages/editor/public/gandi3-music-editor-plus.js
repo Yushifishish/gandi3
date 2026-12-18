@@ -3233,7 +3233,7 @@ const Engine = (() => {
             this.metronome = !!opts.metronome;
             this.lastClickBeat = Math.floor(this.anchorBeat);
             this.activeSources = [];
-            this.scheduleWindow(this.anchorBeat, this.anchorBeat + 2);
+            this.scheduleWindow(this.anchorBeat, this.anchorBeat + 2, true);
             this.timer = setInterval(() => this.tick(), 30);
             return true;
         }
@@ -3302,7 +3302,7 @@ const Engine = (() => {
             let guard = 0;
             while (this.beatTime(this.scheduledBeat) < now + lookahead && guard < 32) {
                 const end = this.scheduledBeat + 2;
-                this.scheduleWindow(this.scheduledBeat, end);
+                this.scheduleWindow(this.scheduledBeat, end, false);
                 this.scheduledBeat = end;
                 guard += 1;
             }
@@ -3330,7 +3330,7 @@ const Engine = (() => {
             return pos;
         }
 
-        scheduleWindow(from, to) {
+        scheduleWindow(from, to, fresh) {
             const project = this.project;
             if (!project) return;
             if (!this.loop.on && from >= this.totalBeats) {
@@ -3370,8 +3370,26 @@ const Engine = (() => {
             project.tracks.forEach(track => {
                 (track.audio || []).forEach(clip => {
                     if (!this.loop.on) {
-                        if (clip.start >= from && clip.start < to) this.scheduleAudio(track, clip, this.beatTime(clip.start), null);
+                        if (clip.start >= from && clip.start < to) {
+                            this.scheduleAudio(track, clip, this.beatTime(clip.start), null);
+                            return;
+                        }
+                        if (fresh && clip.start < from && clip.start + clip.dur > from) {
+                            const skipped = Core.beatToTime(from - clip.start, project.bpm);
+                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
+                            const remaining = Math.max(0.02, clip.dur - (from - clip.start));
+                            this.scheduleAudio(track, Object.assign({}, clip, {offset, dur: remaining}), this.beatTime(from), null);
+                        }
                         return;
+                    }
+                    if (fresh) {
+                        const mappedFrom = this.mapBeat(from);
+                        if (clip.start < mappedFrom && clip.start + clip.dur > mappedFrom) {
+                            const skipped = Core.beatToTime(mappedFrom - clip.start, project.bpm);
+                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
+                            const remaining = Math.min(clip.dur - (mappedFrom - clip.start), Math.max(0.02, regionEnd - mappedFrom));
+                            this.scheduleAudio(track, Object.assign({}, clip, {offset, dur: remaining}), this.beatTime(from), null, Math.max(0.02, regionEnd - mappedFrom));
+                        }
                     }
                     if (clip.start < regionStart || clip.start >= regionEnd) return;
                     const base = clip.start - regionStart;
@@ -4953,6 +4971,11 @@ const Arrange = (() => {
             return top + 6 + (1 - Core.clamp(ratio, 0, 1)) * Math.max(1, this.rowH - 12);
         }
 
+        topForValue(auto, top, value) {
+            const spec = Model.automationSpec(auto);
+            return top + 6 + (1 - Core.clamp((value - spec.min) / Math.max(1e-6, spec.max - spec.min), 0, 1)) * Math.max(1, this.rowH - 14);
+        }
+
         automationPointAt(auto, x, y, top) {
             let best = null;
             let bestDist = 14;
@@ -4963,6 +4986,24 @@ const Arrange = (() => {
                 if (dist < bestDist) { bestDist = dist; best = point; }
             });
             return best;
+        }
+
+        volumeClipAt(x, y) {
+            const index = this.trackIndexAt(y);
+            if (index < 0) return null;
+            const track = this.project.tracks[index];
+            if (!track) return null;
+            const top = this.rowOf(this.trackRow(index));
+            if (y < top + 3 || y > top + this.rowH - 3) return null;
+            let hit = null;
+            Model.inlineVolumeAutos(track).forEach(auto => {
+                (auto.clips || []).forEach(clip => {
+                    const left = this.xOf(clip.start);
+                    const right = this.xOf(clip.end);
+                    if (x >= left - 4 && x <= right + 4) hit = {track, auto, clip, top, index};
+                });
+            });
+            return hit;
         }
 
         trackRow(index) {
@@ -5233,9 +5274,6 @@ const Arrange = (() => {
                         ctx.globalAlpha = 0.8;
                         ctx.strokeRect(x + 0.5, top + 4.5, w - 1, this.rowH - 9);
                         ctx.globalAlpha = 1;
-                        ctx.fillStyle = colors.dim;
-                        ctx.font = '10px system-ui, sans-serif';
-                        ctx.fillText('音量乐段', x + 6, top + 16);
                         const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
                         if (points.length) {
                             ctx.beginPath();
@@ -5243,7 +5281,7 @@ const Arrange = (() => {
                                 const value = Model.automationValueAt(auto, beat);
                                 if (value == null) continue;
                                 const px = this.xOf(beat);
-                                const py = top + 6 + (1 - Core.clamp((value - spec.min) / Math.max(1e-6, spec.max - spec.min), 0, 1)) * Math.max(1, this.rowH - 14);
+                                const py = this.autoYOf(auto, top, value);
                                 if (beat === clip.start) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                             }
                             ctx.strokeStyle = track.color || colors.accent;
@@ -5253,6 +5291,18 @@ const Arrange = (() => {
                             ctx.globalAlpha = 1;
                             ctx.lineWidth = 1;
                         }
+                        (auto.points || []).forEach(point => {
+                            const px = this.xOf(point.beat);
+                            if (px < x - 4 || px > x + w + 4) return;
+                            const py = this.autoYOf(auto, top, point.value);
+                            ctx.beginPath();
+                            ctx.arc(px, py, point.curve ? 3 : 3.8, 0, Math.PI * 2);
+                            ctx.fillStyle = point.curve ? '#ffd166' : (track.color || colors.accent);
+                            ctx.fill();
+                            ctx.strokeStyle = '#111';
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                        });
                     });
                 });
             });
@@ -5269,11 +5319,6 @@ const Arrange = (() => {
                     ctx.globalAlpha = 1;
                     ctx.strokeStyle = colors.line;
                     ctx.beginPath(); ctx.moveTo(0, top + this.rowH + 0.5); ctx.lineTo(width, top + this.rowH + 0.5); ctx.stroke();
-                    ctx.fillStyle = colors.dim;
-                    ctx.font = '10px system-ui, sans-serif';
-                    ctx.globalAlpha = 0.55;
-                    ctx.fillText('[自动化:' + (auto.name || auto.target) + ']', 10, top + this.rowH / 2 + 3);
-                    ctx.globalAlpha = 1;
                     const color = track.color || colors.accent;
                     (auto.clips || []).forEach(clip => {
                         const x = this.xOf(clip.start);
@@ -5779,6 +5824,41 @@ const Arrange = (() => {
                     return;
                 }
 
+                const volumeHit = this.volumeClipAt(p.x, p.y);
+                if (volumeHit) {
+                    const point = this.automationPointAt(volumeHit.auto, p.x, p.y, volumeHit.top);
+                    if (point) {
+                        this.drag = {
+                            mode: 'automation-point', auto: volumeHit.auto, track: volumeHit.track, point, top: volumeHit.top,
+                            startX: p.x, startY: p.y, beat0: point.beat, value0: point.value, moved: false, longTimer: null
+                        };
+                        this.drag.longTimer = setTimeout(() => {
+                            if (this.drag && this.drag.mode === 'automation-point' && !this.drag.moved) {
+                                const drag = this.drag;
+                                this.drag = null;
+                                if (this.onAutomationPointMenu) this.onAutomationPointMenu(drag.track, drag.auto, drag.point, event.clientX, event.clientY);
+                            }
+                        }, 500);
+                        this.render();
+                        return;
+                    }
+                    this.drag = {
+                        mode: 'volume-clip', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
+                        startX: p.x, startY: p.y, beat: Math.max(0, this.snap(this.beatAt(p.x))),
+                        value: this.autoValueAtY(volumeHit.auto, volumeHit.top, p.y),
+                        moved: false, longTimer: null
+                    };
+                    this.drag.longTimer = setTimeout(() => {
+                        if (this.drag && this.drag.mode === 'volume-clip' && !this.drag.moved) {
+                            const drag = this.drag;
+                            this.drag = null;
+                            if (this.onVolumeClipMenu) this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
+                        }
+                    }, 500);
+                    this.render();
+                    return;
+                }
+
                 const hit = this.clipAt(p.x, p.y);
                 if (hit) {
                     this.ensureClipId(hit.track, hit.clip);
@@ -5937,6 +6017,15 @@ const Arrange = (() => {
                     this.render();
                     return;
                 }
+                if (drag.mode === 'volume-clip') {
+                    drag.lastX = p.x;
+                    drag.lastY = p.y;
+                    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                        drag.moved = true;
+                        if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
+                    }
+                    return;
+                }
                 if (drag.mode === 'pan') {
                     this.state.aScrollBeat = Math.max(0, drag.scrollBeat - (p.x - drag.startX) / this.ppb);
                     this.render();
@@ -5979,6 +6068,14 @@ const Arrange = (() => {
 
             canvas.addEventListener('contextmenu', event => {
                 const p = this.pos(event);
+                const volumeHit = this.volumeClipAt(p.x, p.y);
+                if (volumeHit) {
+                    event.preventDefault();
+                    const point = this.automationPointAt(volumeHit.auto, p.x, p.y, volumeHit.top);
+                    if (point && this.onAutomationPointMenu) this.onAutomationPointMenu(volumeHit.track, volumeHit.auto, point, event.clientX, event.clientY);
+                    else if (this.onVolumeClipMenu) this.onVolumeClipMenu(volumeHit.track, volumeHit.auto, volumeHit.clip, event.clientX, event.clientY);
+                    return;
+                }
                 const autoRow = this.automationAt(p.y);
                 if (!autoRow) return;
                 const point = this.automationPointAt(autoRow.auto, p.x, p.y, autoRow.rowTop);
@@ -6005,6 +6102,13 @@ const Arrange = (() => {
                 if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
                 if (drag.mode === 'automation-point') {
                     if (drag.moved) this.onEdit();
+                    this.render();
+                    return;
+                }
+                if (drag.mode === 'volume-clip') {
+                    if (!drag.moved && this.onAutomationAddPoint) {
+                        this.onAutomationAddPoint(drag.track, drag.auto, drag.beat, drag.value);
+                    }
                     this.render();
                     return;
                 }
@@ -6650,9 +6754,10 @@ const Panels = (() => {
         node.append(modulePicker(ui, track.fx));
 
         if (!Array.isArray(track.fx)) track.fx = [];
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '发送'}), el('div', {class: 'gmw-send-row'}, [
+        node.append(el('div', {class: 'gmw-drawer-sub', text: '发送'}));
+        if (track.sendOn !== false) node.append(el('div', {class: 'gmw-send-row'}, [
             el('button', {
-                class: 'gmw-switch' + (track.sendOn === false ? '' : ' on'), title: '发送开关',
+                class: 'gmw-switch on', title: '发送开关',
                 onclick: event => {
                     track.sendOn = track.sendOn === false;
                     event.currentTarget.classList.toggle('on', track.sendOn);
@@ -6679,6 +6784,7 @@ const Panels = (() => {
                     track.send = 0;
                     track.sendOn = false;
                     ui.commit();
+                    ui.liveMix();
                     ui.renderFx();
                 }
             })
@@ -6724,14 +6830,18 @@ const Panels = (() => {
             class: 'gmw-add-module small',
             html: '<span class="gmw-plus-circle"></span>添加发送',
             onclick: event => {
-                const targets = ui.state.project.tracks.filter(item => Model.trackType(item) === 'effect' && item.id !== track.id);
-                if (!targets.length) {
-                    ui.flash('还没有可用的效果轨');
-                    return;
-                }
+                const targets = [{id: '__master__', name: 'MASTER · 混响'}].concat(ui.state.project.tracks.filter(item => Model.trackType(item) === 'effect' && item.id !== track.id));
                 ui.showMenu(event.currentTarget, targets.map(target => ({
                     label: target.name,
                     action: () => {
+                        if (target.id === '__master__') {
+                            track.sendOn = true;
+                            if (!(Number(track.send) > 0)) track.send = 0.2;
+                            ui.commit();
+                            ui.liveMix();
+                            ui.renderFx();
+                            return;
+                        }
                         if (track.sends.some(send => send.targetId === target.id)) {
                             ui.flash('已经发送到 ' + target.name);
                             return;
@@ -6743,45 +6853,14 @@ const Panels = (() => {
                         const added = after.filter(message => before.indexOf(message) < 0);
                         ui.commit();
                         ui.liveMix();
-                        ui.renderFx();
+                        ui.refreshAll();
                         if (added.length) ui.notifyError(added.join('\n'));
                     }
                 })));
             }
         }));
 
-        const last = ui.lastFxParam;
-        const ready = last && last.trackId === track.id;
-        node.append(el('div', {class: 'gmw-grid2'}, [
-            el('button', {
-                class: ready ? 'primary' : '',
-                html: '<span class="gmw-ico plus"></span>' + (ready ? '新建自动化：' + last.name : '先点一个 FX 参数'),
-                onclick: () => {
-                    if (!ready) { ui.flash('先点一个 FX 滑块/选项，再点这里建自动化'); return; }
-                    if (track.automation.length >= 8) { ui.flash('一条轨最多 8 条自动化'); return; }
-                    const auto = Model.createAutomation(last.target, {
-                        target: last.target, name: last.name, min: last.min, max: last.max, def: last.def
-                    });
-                    track.automation.push(auto);
-                    ui.commit();
-                    ui.refreshAll();
-                    ui.openAutomation(track.id, auto.id);
-                }
-            }),
-            Model.trackType(track) === 'effect' ? el('button', {
-                html: '<span class="gmw-ico plus"></span>音量自动化',
-                onclick: () => {
-                    if (track.automation.length >= 8) { ui.flash('一条轨最多 8 条自动化'); return; }
-                    const auto = Model.createAutomation('volume', {target: 'volume', name: '音量', min: 0, max: 1.2, def: track.vol});
-                    track.automation.push(auto);
-                    ui.commit();
-                    ui.refreshAll();
-                    ui.openAutomation(track.id, auto.id);
-                }
-            }) : null
-        ]));
-
-        node.append(el('div', {class: 'gmw-hint', text: '旋钮上下拖动改值，双击回默认。改动当场能听到。'}));
+        node.append(el('div', {class: 'gmw-hint', text: '旋钮上下拖动改值，长按旋钮/选项新建自动化。'}));
         return node;
     };
 
@@ -6867,6 +6946,31 @@ const Panels = (() => {
                     onInput: v => setParam(item.key, v)
                 });
                 element.addEventListener('pointerdown', () => ui.rememberFxParam(ui.activeTrack(), fx, item.key));
+                element.addEventListener('contextmenu', event => {
+                    event.preventDefault();
+                    ui.openFxParamAutomationMenu(element, fx, item.key);
+                });
+                let paramHold = null;
+                element.addEventListener('pointerdown', event => {
+                    ui.rememberFxParam(ui.activeTrack(), fx, item.key);
+                    paramHold = setTimeout(() => {
+                        paramHold = null;
+                        ui.openFxParamAutomationMenu(element, fx, item.key);
+                    }, 560);
+                    element.__paramHold = paramHold;
+                    element.__paramX = event.clientX;
+                    element.__paramY = event.clientY;
+                });
+                element.addEventListener('pointermove', event => {
+                    if (paramHold && Math.hypot(event.clientX - (element.__paramX || 0), event.clientY - (element.__paramY || 0)) > 8) {
+                        clearTimeout(paramHold);
+                        paramHold = null;
+                    }
+                });
+                ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => element.addEventListener(type, () => {
+                    if (paramHold) clearTimeout(paramHold);
+                    paramHold = null;
+                }));
                 return element;
             })));
         }
@@ -7435,6 +7539,7 @@ const UI = (() => {
                 audioSel: null,
                 audioEdit: null,
                 audioZoom: 1,
+                audioScroll: 0,
                 stripsExpanded: true,
                 stripsUserToggled: false,
                 recording: false,
@@ -7507,10 +7612,11 @@ const UI = (() => {
 .gmw-strip-sub { background:rgba(0,0,0,.18); }
 .gmw-strip-sub-name { font-size:10px; color:var(--gmw-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
 .gmw-strip-sub.active { background:var(--gmw-input); }
-.gmw-strip-error { border:0; background:transparent; color:#ff6b6b; font-size:8px; padding:0 2px; white-space:nowrap; cursor:pointer; }
+.gmw-strip-error { border:0; background:transparent; color:#ff6b6b; font-size:9px; font-weight:700; padding:0 2px; white-space:nowrap; cursor:pointer; }
+.gmw-sub-add { border:1px solid var(--gmw-line); background:var(--gmw-btn); color:var(--gmw-accent); border-radius:5px; font-size:9px; padding:1px 5px; flex:none; }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
 .gmw-audio-edit { display:flex; min-height:0; background:var(--gmw-panel); }
-.gmw-audio-edit-canvas { display:block; margin:12px; flex:0 0 auto; background:rgba(0,0,0,.12); }
+.gmw-audio-edit-canvas { display:block; margin:0; flex:0 0 auto; background:rgba(0,0,0,.12); touch-action:none; }
 .gmw-audio-menu { position:absolute; top:0; right:0; bottom:0; width:200px; padding:12px; display:flex; flex-direction:column; gap:12px; background:var(--gmw-panel); border-left:1px solid var(--gmw-line); overflow:auto; }
 .gmw-audio-menu-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .gmw-audio-control { display:flex; flex-direction:column; gap:6px; }
@@ -7523,7 +7629,7 @@ const UI = (() => {
 .gmw-audio-clips { display:flex; gap:6px; flex-wrap:wrap; overflow:auto; }
 .gmw-audio-clip { font-size:11px; padding:5px 8px; }
 .gmw-player { position:relative; height:100%; overflow:hidden; }
-.gmw-player-preview { position:absolute; inset:0; width:100%; height:100%; z-index:0; }
+.gmw-player-preview { position:absolute; left:50%; top:0; width:50%; height:100%; z-index:0; }
 .gmw-player-left { position:relative; z-index:2; width:50%; height:100%; padding:24px 20px; background:var(--gmw-panel); display:flex; flex-direction:column; gap:18px; min-width:0; overflow:hidden; }
 .gmw-player-fade { position:absolute; z-index:1; top:0; bottom:0; left:50%; width:25%; background:linear-gradient(to right, var(--gmw-panel), transparent); pointer-events:none; }
 .gmw-player-head { display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
@@ -8002,6 +8108,7 @@ const UI = (() => {
                 },
                 onAutomationAddClip: (track, auto, beat, x, y) => this.showAddAutomationClip(track, auto, beat, x, y),
                 onAutomationPointMenu: (track, auto, point, x, y) => this.openAutomationPointMenu(track, auto, point, x, y),
+                onVolumeClipMenu: (track, auto, clip, x, y) => this.openVolumeClipMenu(track, auto, clip, x, y),
                 onSeek: beat => this.seek(beat),
                 onRuler: beat => this.rulerTap(beat),
                 onEdit: () => this.commit(),
@@ -8038,11 +8145,102 @@ const UI = (() => {
         }
 
 
+        bindAudioEditor() {
+            const canvas = this.audioEditCanvas;
+            if (!canvas) return;
+            const pointers = new Map();
+            let pinch = null;
+            let pan = null;
+            const clipNow = () => {
+                if (!this.state.audioEdit) return null;
+                const track = this.state.project.tracks.filter(item => item.id === this.state.audioEdit.trackId)[0];
+                return track && (track.audio || []).filter(item => item.id === this.state.audioEdit.clipId)[0];
+            };
+            const zoomAt = (clientX, factor) => {
+                const clip = clipNow();
+                if (!clip) return;
+                const rect = canvas.getBoundingClientRect();
+                const width = Math.max(1, rect.width);
+                const x = Core.clamp(clientX - rect.left, 0, width);
+                const oldVisible = Math.max(0.05, (clip.dur || 1) / (this.state.audioZoom || 1));
+                const anchorBeat = (this.state.audioScroll || clip.start) + (x / width) * oldVisible;
+                const nextZoom = Core.clamp((this.state.audioZoom || 1) * factor, 1, 64);
+                const nextVisible = Math.max(0.05, (clip.dur || 1) / nextZoom);
+                this.state.audioZoom = nextZoom;
+                this.state.audioScroll = Core.clamp(anchorBeat - (x / width) * nextVisible, clip.start, Math.max(clip.start, clip.start + (clip.dur || 1) - nextVisible));
+                this.renderAudioClipEditor();
+            };
+            canvas.addEventListener('wheel', event => {
+                if (!this.state.audioEdit) return;
+                event.preventDefault();
+                if (event.ctrlKey || event.metaKey) {
+                    zoomAt(event.clientX, event.deltaY > 0 ? 1 / 1.12 : 1.12);
+                } else {
+                    const clip = clipNow();
+                    if (!clip) return;
+                    const visible = Math.max(0.05, (clip.dur || 1) / (this.state.audioZoom || 1));
+                    const step = event.deltaX || event.deltaY;
+                    this.state.audioScroll = Core.clamp((this.state.audioScroll || clip.start) + Math.sign(step) * visible * 0.12, clip.start, Math.max(clip.start, clip.start + (clip.dur || 1) - visible));
+                    this.renderAudioClipEditor();
+                }
+            }, {passive: false});
+            canvas.addEventListener('pointerdown', event => {
+                const rect = canvas.getBoundingClientRect();
+                pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+                if (pointers.size === 2) {
+                    const list = Array.from(pointers.values());
+                    pinch = {dx: Math.max(8, Math.abs(list[0].x - list[1].x)), dy: Math.max(8, Math.abs(list[0].y - list[1].y)), zoom: this.state.audioZoom || 1, focal: (this.state.audioScroll || 0)};
+                    pan = null;
+                } else if (pointers.size === 1) {
+                    pan = {x: event.clientX, scroll: this.state.audioScroll || 0};
+                }
+                try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
+            });
+            canvas.addEventListener('pointermove', event => {
+                if (!pointers.has(event.pointerId)) return;
+                pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
+                const clip = clipNow();
+                if (!clip) return;
+                if (pinch && pointers.size >= 2) {
+                    const list = Array.from(pointers.values());
+                    const dx = Math.max(8, Math.abs(list[0].x - list[1].x));
+                    if (Math.abs(dx / pinch.dx - 1) > 0.02) {
+                        const rect = canvas.getBoundingClientRect();
+                        const width = Math.max(1, rect.width);
+                        const centerX = (list[0].x + list[1].x) / 2;
+                        const oldVisible = Math.max(0.05, (clip.dur || 1) / pinch.zoom);
+                        const anchorBeat = pinch.focal + Core.clamp((centerX - rect.left) / width, 0, 1) * oldVisible;
+                        const nextZoom = Core.clamp(pinch.zoom * dx / pinch.dx, 1, 64);
+                        const nextVisible = Math.max(0.05, (clip.dur || 1) / nextZoom);
+                        this.state.audioZoom = nextZoom;
+                        this.state.audioScroll = Core.clamp(anchorBeat - Core.clamp((centerX - rect.left) / width, 0, 1) * nextVisible, clip.start, Math.max(clip.start, clip.start + (clip.dur || 1) - nextVisible));
+                        this.renderAudioClipEditor();
+                    }
+                    return;
+                }
+                if (pan && pointers.size === 1) {
+                    const rect = canvas.getBoundingClientRect();
+                    const visible = Math.max(0.05, (clip.dur || 1) / (this.state.audioZoom || 1));
+                    const delta = (event.clientX - pan.x) / Math.max(1, rect.width) * visible;
+                    this.state.audioScroll = Core.clamp(pan.scroll - delta, clip.start, Math.max(clip.start, clip.start + (clip.dur || 1) - visible));
+                    this.renderAudioClipEditor();
+                }
+            });
+            const end = event => {
+                pointers.delete(event.pointerId);
+                if (pointers.size < 2) pinch = null;
+                if (!pointers.size) pan = null;
+            };
+            canvas.addEventListener('pointerup', end);
+            canvas.addEventListener('pointercancel', end);
+        }
+
         bind() {
             this.keyHandler = event => this.handleKey(event);
             this.root.addEventListener('keydown', this.keyHandler);
 
             this.watchTheme();
+            this.bindAudioEditor();
             this.fullscreenHandler = () => this.syncFullscreenButton();
             document.addEventListener('fullscreenchange', this.fullscreenHandler);
             document.addEventListener('webkitfullscreenchange', this.fullscreenHandler);
@@ -8686,7 +8884,7 @@ const UI = (() => {
             const total = Math.max(0.25, Model.totalBeats(project));
             const playhead = Core.clamp(Number(this.state.playhead) || 0, 0, total);
             const viewBeats = Math.min(total, Math.max(4, (project.bars || 8) / 2));
-            const focusRatio = 0.625;
+            const focusRatio = 0.25;
             const start = Core.clamp(playhead - viewBeats * focusRatio, 0, Math.max(0, total - viewBeats));
             const end = start + viewBeats;
             const tracks = project.tracks || [];
@@ -8727,21 +8925,25 @@ const UI = (() => {
                     const x = xOf(clip.start);
                     const w = Math.max(2, (Math.min(clip.dur, end - clip.start) / Math.max(0.01, end - start)) * (width - pad));
                     ctx.fillStyle = '#f0a04b';
-                    ctx.globalAlpha = 0.35;
+                    ctx.globalAlpha = 0.22;
                     ctx.fillRect(x, top + 3, w, Math.max(1, laneH - 6));
                     const peaks = clip.peaks || [];
                     if (peaks.length) {
                         const mid = top + laneH / 2;
                         const amp = Math.max(1, laneH / 2 - 4);
-                        ctx.strokeStyle = '#f0a04b';
-                        ctx.globalAlpha = 0.8;
+                        const points = peaks.map((peak, i) => ({
+                            x: x + (i / Math.max(1, peaks.length - 1)) * w,
+                            peak: peak || 0
+                        }));
                         ctx.beginPath();
-                        peaks.forEach((peak, i) => {
-                            const px = x + (i / Math.max(1, peaks.length - 1)) * w;
-                            const py = mid - (peak || 0) * amp;
-                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                        points.forEach((item, i) => {
+                            const py = mid - Math.max(0.5, item.peak * amp);
+                            if (i === 0) ctx.moveTo(item.x, py); else ctx.lineTo(item.x, py);
                         });
-                        ctx.stroke();
+                        for (let i = points.length - 1; i >= 0; i -= 1) ctx.lineTo(points[i].x, mid + Math.max(0.5, points[i].peak * amp));
+                        ctx.closePath();
+                        ctx.fillStyle = 'rgba(240,160,75,.75)';
+                        ctx.fill();
                     }
                     ctx.globalAlpha = 1;
                 });
@@ -8788,6 +8990,7 @@ const UI = (() => {
             this.closeDrawers();
             this.state.audioEdit = {trackId, clipId};
             this.state.audioZoom = 1;
+            this.state.audioScroll = clip.start;
             this.state.audioSel = {trackId, clipId};
             this.setView('audioEdit');
             this.buildAudioMenu();
@@ -8821,11 +9024,6 @@ const UI = (() => {
                     this.renderAudioClipEditor();
                 }
             });
-            const zoom = el('input', {type: 'range', class: 'gmw-audio-zoom', min: '1', max: '8', step: '0.5', value: String(this.state.audioZoom || 1)});
-            zoom.addEventListener('input', () => {
-                this.state.audioZoom = Number(zoom.value) || 1;
-                this.renderAudioClipEditor();
-            });
             const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => {
                 this.state.audioEdit = null;
                 this.state.audioZoom = 1;
@@ -8836,8 +9034,7 @@ const UI = (() => {
                 row('音量', 0, 2, 0.01, clip.gain == null ? 1 : clip.gain, value => value.toFixed(2), value => { clip.gain = Core.clamp(value, 0, 2); }),
                 row('音调', -24, 24, 1, clip.pitch || 0, value => (value > 0 ? '+' : '') + value + ' 半音', value => { clip.pitch = Math.round(value); }),
                 row('速度', 0.25, 4, 0.01, clip.speed || 1, value => value.toFixed(2) + '×', value => { clip.speed = Core.clamp(value, 0.25, 4); }),
-                el('div', {class: 'gmw-audio-control gmw-audio-toggle'}, [el('label', {text: '反转'}), reverse]),
-                el('div', {class: 'gmw-audio-control'}, [el('label', {text: '缩放'}), zoom])
+                el('div', {class: 'gmw-audio-control gmw-audio-toggle'}, [el('label', {text: '反转'}), reverse])
             );
         }
 
@@ -8864,45 +9061,61 @@ const UI = (() => {
             ctx.clearRect(0, 0, width, height);
             ctx.fillStyle = 'rgba(0,0,0,.12)';
             ctx.fillRect(0, 0, width, height);
-            const zoom = Core.clamp(Number(this.state.audioZoom) || 1, 1, 8);
+            const zoom = Core.clamp(Number(this.state.audioZoom) || 1, 1, 64);
             const visible = Math.max(0.05, (clip.dur || 1) / zoom);
-            const origin = clip.start + Core.clamp((this.state.playhead || 0) - clip.start - visible / 2, 0, Math.max(0, (clip.dur || 1) - visible));
+            const maxOrigin = Math.max(clip.start, clip.start + (clip.dur || 1) - visible);
+            let origin = Core.clamp(Number(this.state.audioScroll) || clip.start, clip.start, maxOrigin);
+            if (this.playing && (this.state.playhead < origin || this.state.playhead > origin + visible)) {
+                origin = Core.clamp(this.state.playhead - visible * 0.25, clip.start, maxOrigin);
+            }
+            this.state.audioScroll = origin;
             const end = origin + visible;
             const xOf = beat => (beat - origin) / Math.max(1e-6, end - origin) * (width - 20) + 10;
             const mid = height / 2;
-            const amp = Math.min(mid - 36, 130);
+            const amp = Math.min(mid - 36, 140);
+            const bpb = this.state.project.beatsPerBar || 4;
+            ctx.strokeStyle = 'rgba(255,255,255,.09)';
+            ctx.lineWidth = 1;
+            for (let beat = Math.ceil(origin / bpb) * bpb; beat <= end; beat += bpb) {
+                const x = xOf(beat);
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,.45)';
+                ctx.font = '10px system-ui, sans-serif';
+                ctx.fillText(String(Math.round(beat / bpb) + 1), x + 4, 14);
+            }
             const peaks = clip.peaks || [];
-            if (peaks.length) {
+            const visiblePeaks = [];
+            for (let i = 0; i < peaks.length; i += 1) {
+                const beat = clip.start + (i / Math.max(1, peaks.length - 1)) * (clip.dur || 1);
+                if (beat < origin - 1e-6 || beat > end + 1e-6) continue;
+                visiblePeaks.push({x: xOf(beat), peak: peaks[i] || 0});
+            }
+            if (visiblePeaks.length) {
                 ctx.beginPath();
-                for (let i = 0; i < peaks.length; i += 1) {
-                    const beat = clip.start + (i / Math.max(1, peaks.length - 1)) * (clip.dur || 1);
-                    if (beat < origin || beat > end) continue;
-                    const px = xOf(beat);
-                    const py = mid - Math.max(0.5, (peaks[i] || 0) * amp);
-                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                }
-                for (let i = peaks.length - 1; i >= 0; i -= 1) {
-                    const beat = clip.start + (i / Math.max(1, peaks.length - 1)) * (clip.dur || 1);
-                    if (beat < origin || beat > end) continue;
-                    const px = xOf(beat);
-                    const py = mid + Math.max(0.5, (peaks[i] || 0) * amp);
-                    ctx.lineTo(px, py);
+                visiblePeaks.forEach((item, index) => {
+                    const pyr = mid - Math.max(0.5, item.peak * amp);
+                    if (index === 0) ctx.moveTo(item.x, pyr); else ctx.lineTo(item.x, pyr);
+                });
+                for (let i = visiblePeaks.length - 1; i >= 0; i -= 1) {
+                    const item = visiblePeaks[i];
+                    ctx.lineTo(item.x, mid + Math.max(0.5, item.peak * amp));
                 }
                 ctx.closePath();
-                ctx.fillStyle = 'rgba(100,190,255,.55)';
+                ctx.fillStyle = 'rgba(100,190,255,.45)';
                 ctx.fill();
                 ctx.strokeStyle = 'rgba(180,225,255,.85)';
                 ctx.stroke();
             }
             ctx.strokeStyle = 'rgba(255,255,255,.12)';
             ctx.beginPath(); ctx.moveTo(10, mid); ctx.lineTo(width - 10, mid); ctx.stroke();
-            ctx.fillStyle = 'rgba(255,255,255,.7)';
+            ctx.fillStyle = 'rgba(255,255,255,.8)';
             ctx.font = '11px system-ui, sans-serif';
-            ctx.fillText((track.name || '') + ' · ' + (clip.name || '音频'), 12, 20);
-            ctx.fillText('音调 ' + (clip.pitch || 0) + ' 半音 · 速度 ' + (clip.speed || 1).toFixed(2) + '× · ' + (clip.reverse ? '反转' : '正常'), 12, 38);
+            ctx.fillText((track.name || '') + ' · ' + (clip.name || '音频'), 12, 34);
+            ctx.fillText('音调 ' + (clip.pitch || 0) + ' 半音 · 速度 ' + (clip.speed || 1).toFixed(2) + '× · ' + (clip.reverse ? '反转' : '正常'), 12, 52);
             const px = xOf(this.state.playhead || 0);
             if (px >= 10 && px <= width - 10) {
                 ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 1.5;
                 ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, height); ctx.stroke();
             }
         }
@@ -9166,7 +9379,20 @@ const UI = (() => {
                         el('span', {class: 'gmw-track-marker'}),
                         el('div', {class: 'gmw-strip-detail'}, [
                             el('div', {class: 'gmw-strip-top'}, [
-                                el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'})
+                                el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'}),
+                                el('button', {
+                                    class: 'gmw-sub-add', text: '+Clip', title: '添加自动化 clip',
+                                    onclick: event => {
+                                        event.stopPropagation();
+                                        if (!Array.isArray(auto.clips)) auto.clips = [];
+                                        const start = Math.max(0, Number(this.state.playhead) || 0);
+                                        auto.clips.push({id: Core.uid('aclip'), start, end: start + (this.state.project.beatsPerBar || 4)});
+                                        this.commit();
+                                        this.buildStrips();
+                                        this.arrange.render();
+                                        this.flash('已添加自动化 clip');
+                                    }
+                                })
                             ])
                         ])
                     ]);
@@ -10124,7 +10350,7 @@ const UI = (() => {
                 item('链接到调制轮（CC1）', () => this.bindMidi(param, 1), !param),
                 item(link ? '解除链接（CC' + link.cc + '）' : '解除 MIDI 链接', () => this.unlinkMidi(), !link),
                 item(fxReady ? '新建自动化轨：' + this.lastFxParam.name : '新建自动化轨', () => this.addAutomationForParam(), !(param || fxReady)),
-                item('效果轨音量自动化', () => this.addVolumeAutomation(), !track || Model.trackType(track) !== 'effect'),
+                item('效果轨音量乐段', () => this.addVolumeAutomation(), !track || Model.trackType(track) !== 'effect'),
                 item(this.lastCc ? '链接最近参数（CC' + this.lastCc + '）' : '链接最近参数', () => this.bindMidi(param, this.lastCc || 1), !(param && this.lastCc)),
                 el('div', {class: 'gmw-menu-sep'}),
                 item('生成器 / 编辑 / 和弦', () => this.openDrawer('tools'))
@@ -10270,6 +10496,16 @@ const UI = (() => {
             track.ccLinks = (track.ccLinks || []).filter(item => item.param !== param.kind);
             this.commit();
             this.flash('已解除 MIDI 链接');
+        }
+
+        openFxParamAutomationMenu(anchor, fx, key) {
+            const track = this.activeTrack();
+            if (!track || !fx) return;
+            this.rememberFxParam(track, fx, key);
+            if (!this.lastFxParam) return;
+            this.showMenu(anchor, [
+                {label: '新建自动化：' + this.lastFxParam.name, action: () => this.addAutomationForParam()}
+            ]);
         }
 
         addAutomationForParam() {
@@ -11151,7 +11387,7 @@ const UI = (() => {
                 ? ((this.state.project.tracks.filter(item => item.id === track.routeTo)[0] || {}).name || 'MASTER')
                 : 'MASTER';
             add('连接目标：' + targetName, () => {
-                const targets = [{id: 'master', name: 'MASTER'}].concat(Model.effectTracks(this.state.project).filter(item => item.id !== track.id));
+                const targets = [{id: 'master', name: 'MASTER'}].concat(Model.effectTracks(this.state.project).filter(item => item.id !== track.id)).concat([{id: '__disconnected__', name: '断开连接'}]);
                 this.openPickList('连接到', targets.map(item => ({id: item.id, label: item.name})), id => {
                     Model.connectTrack(this.state.project, track.id, id);
                     this.commit();
@@ -11202,7 +11438,7 @@ const UI = (() => {
                 ? ((this.state.project.tracks.filter(item => item.id === track.routeTo)[0] || {}).name || 'MASTER')
                 : 'MASTER';
             add('连接目标：' + targetName, () => {
-                const targets = [{id: 'master', name: 'MASTER'}].concat(Model.effectTracks(this.state.project).filter(item => item.id !== track.id));
+                const targets = [{id: 'master', name: 'MASTER'}].concat(Model.effectTracks(this.state.project).filter(item => item.id !== track.id)).concat([{id: '__disconnected__', name: '断开连接'}]);
                 this.openPickList('连接到', targets.map(item => ({id: item.id, label: item.name})), id => {
                     Model.connectTrack(this.state.project, track.id, id);
                     this.commit();
@@ -11398,6 +11634,32 @@ const UI = (() => {
                 this.closeAddClip();
             };
             setTimeout(() => document.addEventListener('pointerdown', this.addClipOutside, true), 0);
+        }
+
+        openVolumeClipMenu(track, auto, clip, clientX, clientY) {
+            const anchor = Widgets.el('span');
+            anchor.style.cssText = 'position:absolute;width:1px;height:1px;';
+            const rootRect = this.root.getBoundingClientRect();
+            anchor.style.left = (clientX - rootRect.left) + 'px';
+            anchor.style.top = (clientY - rootRect.top) + 'px';
+            this.root.append(anchor);
+            this.showMenu(anchor, [
+                {label: '删除音量片段', action: () => {
+                    auto.clips = (auto.clips || []).filter(item => item !== clip);
+                    this.commit();
+                    this.buildStrips();
+                    this.arrange.render();
+                    this.flash('已删除音量片段');
+                }},
+                {label: '删除整条音量控制', action: () => {
+                    track.automation = (track.automation || []).filter(item => item !== auto);
+                    this.commit();
+                    this.buildStrips();
+                    this.arrange.render();
+                    this.flash('已删除音量控制');
+                }}
+            ]);
+            setTimeout(() => anchor.remove(), 0);
         }
 
         openAutomationPointMenu(track, auto, point, clientX, clientY) {
@@ -12001,9 +12263,18 @@ const UI = (() => {
         }
 
         notifyError(text) {
+            const message = String(text || '错误');
+            const notify = typeof window !== 'undefined' ? window.__GMW_NOTIFY__ : null;
+            if (notify) {
+                try {
+                    if (typeof notify.error === 'function') { notify.error(message); return; }
+                    if (typeof notify.warn === 'function') { notify.warn(message); return; }
+                } catch (error) {
+                }
+            }
             const toast = this.errorToast;
-            if (!toast) { this.flash(text); return; }
-            toast.textContent = String(text || '错误');
+            if (!toast) { this.flash(message); return; }
+            toast.textContent = message;
             toast.hidden = false;
             clearTimeout(this.errorToastTimer);
             this.errorToastTimer = setTimeout(() => { toast.hidden = true; }, 5000);
@@ -12276,6 +12547,7 @@ const UI = (() => {
             if (!api || String(api.apiVersion || '').split('.')[0] !== '1') {
                 throw new Error('Gandi3 音乐编辑器 Plus 需要 Editor SDK 1.x');
             }
+            if (typeof window !== 'undefined' && api.notifications) window.__GMW_NOTIFY__ = api.notifications;
 
             const settings = ctx.settings;
             let project = null;
