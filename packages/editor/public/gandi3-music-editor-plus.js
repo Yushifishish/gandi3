@@ -621,6 +621,7 @@ const Model = (() => {
 
     const createAudioClip = (options) => {
         const opts = options || {};
+        const gain = opts.gain == null ? 1 : Number(opts.gain);
         return {
             id: Core.uid('ac'),
             sampleId: opts.sampleId || '',
@@ -628,7 +629,7 @@ const Model = (() => {
             start: Math.max(0, Number(opts.start) || 0),
             dur: Core.clamp(Number(opts.dur) || 1, 0.05, 600),
             offset: Core.clamp(Number(opts.offset) || 0, 0, 3600),
-            gain: Core.clamp(Number(opts.gain) == null ? 1 : Number(opts.gain), 0, 2),
+            gain: Core.clamp(Number.isFinite(gain) ? gain : 1, 0, 2),
             pitch: Core.clamp(Number(opts.pitch) || 0, -24, 24),
             reverse: !!opts.reverse,
             peaks: (opts.peaks || []).slice(0, 512).map(value => Core.clamp(Number(value) || 0, 0, 1))
@@ -1221,7 +1222,6 @@ const Model = (() => {
             clip.name = typeof item.name === 'string' ? item.name.slice(0, 60) : '音频';
             clip.dur = Core.clamp(Number(item.dur) || 1, 0.05, 600);
             clip.offset = Core.clamp(Number(item.offset) || 0, 0, 3600);
-            clip.gain = Core.clamp(Number(item.gain) == null ? 1 : Number(item.gain), 0, 2);
             clip.pitch = Core.clamp(Number(item.pitch) || 0, -24, 24);
             clip.reverse = !!item.reverse;
             clip.peaks = (Array.isArray(item.peaks) ? item.peaks : []).slice(0, 512)
