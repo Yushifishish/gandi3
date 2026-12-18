@@ -1436,6 +1436,11 @@ const Model = (() => {
                 if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：发送目标不存在或不是效果轨');
                 if (send.targetId === track.id) errors.push(track.name + '：发送目标不能是自己');
             });
+            if (trackType(track) === 'effect') {
+                const hasRoute = track.routeTo && track.routeTo !== 'master';
+                const hasSend = track.sendOn !== false || (track.sends || []).some(send => send && send.on !== false && send.targetId);
+                if (!hasRoute && !hasSend) errors.push(track.name + '：未连接发送或效果轨');
+            }
             const walk = (id, trail, path) => {
                 if (trail.has(id)) return path.concat(id);
                 trail.add(id);
@@ -3120,7 +3125,7 @@ const Engine = (() => {
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
                 bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
             });
-            const routingBroken = Model.routeErrors(project).length > 0;
+            const routingBroken = Model.routeErrors(project).some(message => message.indexOf('未连接发送或效果轨') < 0);
             project.tracks.forEach(track => {
                 const bus = this.buses.get(track.id);
                 if (!bus) return;
@@ -3511,7 +3516,7 @@ const Engine = (() => {
                 graph.buses.set(track.id, bus);
             });
 
-            const routingBroken = Model.routeErrors(project).length > 0;
+            const routingBroken = Model.routeErrors(project).some(message => message.indexOf('未连接发送或效果轨') < 0);
             project.tracks.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
@@ -11529,25 +11534,15 @@ const UI = (() => {
                     this.createClip(trackId, beat);
                 }
             });
+            button.disabled = true;
+            setTimeout(() => { button.disabled = false; }, 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
                 if (button.contains(event.target)) return;
                 this.closeAddClip();
             };
-            this.addClipUp = event => {
-                if (!button.isConnected) return;
-                const bounds = button.getBoundingClientRect();
-                if (event.clientX >= bounds.left && event.clientX <= bounds.right &&
-                    event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
-                    event.preventDefault();
-                    button.click();
-                }
-            };
-            setTimeout(() => {
-                document.addEventListener('pointerdown', this.addClipOutside, true);
-                document.addEventListener('pointerup', this.addClipUp, true);
-            }, 0);
+            setTimeout(() => document.addEventListener('pointerdown', this.addClipOutside, true), 0);
         }
 
         showAddAutomationClip(track, auto, beat, clientX, clientY) {
@@ -11570,35 +11565,20 @@ const UI = (() => {
                 this.arrange.render();
                 this.flash('已添加自动化 clip');
             };
-            button.addEventListener('pointerdown', event => {
-                event.preventDefault();
-                event.stopPropagation();
-                add();
-            });
             button.addEventListener('click', event => {
                 event.preventDefault();
                 event.stopPropagation();
                 add();
             });
+            button.disabled = true;
+            setTimeout(() => { button.disabled = false; }, 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
                 if (button.contains(event.target)) return;
                 this.closeAddClip();
             };
-            this.addClipUp = event => {
-                if (!button.isConnected) return;
-                const bounds = button.getBoundingClientRect();
-                if (event.clientX >= bounds.left && event.clientX <= bounds.right &&
-                    event.clientY >= bounds.top && event.clientY <= bounds.bottom) {
-                    event.preventDefault();
-                    add();
-                }
-            };
-            setTimeout(() => {
-                document.addEventListener('pointerdown', this.addClipOutside, true);
-                document.addEventListener('pointerup', this.addClipUp, true);
-            }, 0);
+            setTimeout(() => document.addEventListener('pointerdown', this.addClipOutside, true), 0);
         }
 
         openVolumeClipMenu(track, auto, clip, clientX, clientY) {
