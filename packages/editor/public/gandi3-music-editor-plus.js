@@ -1163,9 +1163,14 @@ const Model = (() => {
         track.type = ['keyboard', 'drum', 'effect', 'audio'].indexOf(raw.type) >= 0
             ? raw.type : inferTrackType(raw);
         track.routeTo = typeof raw.routeTo === 'string' && raw.routeTo ? raw.routeTo : 'master';
-        track.sends = (Array.isArray(raw.sends) ? raw.sends : []).slice(0, 16).map(send => ({
-            targetId: send && send.targetId, amount: Core.clamp(Number(send && send.amount) || 0.2, 0, 2), on: !send || send.on !== false
-        })).filter(send => typeof send.targetId === 'string' && send.targetId && send.targetId !== track.id);
+        track.sends = (Array.isArray(raw.sends) ? raw.sends : []).slice(0, 16).map(send => {
+            const amount = send && send.amount != null ? Number(send.amount) : NaN;
+            return {
+                targetId: send && send.targetId,
+                amount: Core.clamp(Number.isFinite(amount) ? amount : 0.2, 0, 2),
+                on: !send || send.on !== false
+            };
+        }).filter(send => typeof send.targetId === 'string' && send.targetId && send.targetId !== track.id);
         track.solo = !!raw.solo;
         track.sendOn = raw.sendOn !== false;
         track.eq = {
@@ -1987,6 +1992,7 @@ const Zip = (() => {
 
 /* GMW · 音频引擎：合成器、鼓机、混音总线、播放调度、离线渲染 */
 const Engine = (() => {
+    const audioPlaybackRate = clip => Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12);
     const INSTRUMENTS = {
         piano: {name: '钢琴', group: '键盘', kind: 'synth', gm: 0, osc: 'triangle', filter: {freq: 4200, q: 0.7}, env: {a: 0.004, d: 0.6, s: 0.2, r: 0.45}, gain: 0.9},
         epiano: {name: '电钢琴', group: '键盘', kind: 'fm', gm: 4, ratio: 3, index: 1.6, env: {a: 0.004, d: 1.1, s: 0.12, r: 0.7}, filter: {freq: 6000, q: 0.5}, gain: 0.55},
@@ -2917,6 +2923,7 @@ const Engine = (() => {
 
         replaceProjectSamples(samples) {
             this.projectSamples = samples ? new Map(samples) : new Map();
+            this.projectSamples.forEach((record, id) => this.buffers.delete(id));
         }
 
         async sampleRecord(id) {
@@ -2957,13 +2964,11 @@ const Engine = (() => {
             const dest = this.busFor(track, graph);
             if (!dest) return;
             const beatSeconds = 60 / (this.currentBpm || 120);
-            const offset = Math.min(Math.max(0, clip.offset), Math.max(0, buffer.duration - 0.01));
-            const available = Math.max(0.02, buffer.duration - offset);
-            const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12);
-            const availableOut = available / rate;
-            const wanted = Math.max(0.02, clip.dur * beatSeconds);
-            const limit = maxDuration == null ? Infinity : Math.max(0.02, maxDuration * beatSeconds);
-            const duration = Math.max(0.02, Math.min(wanted, availableOut, limit));
+            const offset = Math.max(0, clip.offset || 0);
+            const rate = audioPlaybackRate(clip);
+            const beats = Math.min(clip.dur, maxDuration == null ? Infinity : maxDuration);
+            const sourceDuration = Math.min(buffer.duration - offset, beats * beatSeconds * rate);
+            if (sourceDuration <= 0) return;
             let sourceBuffer = buffer;
             if (clip.reverse) {
                 const reversed = ac.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
@@ -2979,28 +2984,15 @@ const Engine = (() => {
                 clipGain.gain.value = clip.gain == null ? 1 : Core.clamp(Number(clip.gain), 0, 2);
                 clipGain.connect(dest.gain);
             }
-            let played = 0;
-            let index = 0;
-            while (played < duration - 0.001 && index < 256) {
-                const seg = Math.min(available, duration - played);
-                if (seg <= 0.01) break;
-                const source = ac.createBufferSource();
-                source.buffer = sourceBuffer;
-                if (source.playbackRate) source.playbackRate.value = rate;
-                source.connect(clipGain || dest.gain);
-                const startOffset = index === 0 ? offset : 0;
-                try {
-                    source.start(when + played, startOffset, seg);
-                } catch (error) {
-                    try { source.start(when + played, startOffset); } catch (e) { }
-                }
-                this.activeSources.push({
-                    endTime: when + played + seg + 0.1,
-                    stop: time => { try { source.stop(time); } catch (e) { } }
-                });
-                played += seg;
-                index += 1;
-            }
+            const source = ac.createBufferSource();
+            source.buffer = sourceBuffer;
+            if (source.playbackRate) source.playbackRate.value = rate;
+            source.connect(clipGain || dest.gain);
+            source.start(when, offset, sourceDuration);
+            this.activeSources.push({
+                endTime: when + sourceDuration / rate + 0.1,
+                stop: time => { try { source.stop(time); } catch (e) { } }
+            });
         }
 
         setMasterVolume(value) {
@@ -3506,25 +3498,32 @@ const Engine = (() => {
                 });
             });
 
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
-                (track.audio || []).forEach(clip => {
-                    if (clip.start < fromBeat - 1e-6 || clip.start >= toBeat) return;
-                    this.scheduleAudio(track, clip, Core.beatToTime(clip.start - fromBeat, bpm), graph);
-                });
-            });
-
+            const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
+            const overlap = item => {
+                const start = Math.max(item.start, fromBeat);
+                const end = Math.min(item.start + item.dur, toBeat);
+                return end > start ? {start, dur: end - start} : null;
+            };
             const savedBpm = this.currentBpm;
             this.currentBpm = bpm;
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
-                track.notes.forEach(note => {
-                    if (note.start < fromBeat - 1e-6 || note.start >= toBeat) return;
-                    const when = Core.beatToTime(note.start - fromBeat, bpm);
-                    this.voice(track, note, when, graph);
+            try {
+                project.tracks.forEach(track => {
+                    if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                    (track.audio || []).forEach(clip => {
+                        const slice = overlap(clip);
+                        if (!slice) return;
+                        const skipped = Core.beatToTime(slice.start - clip.start, bpm);
+                        const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
+                        this.scheduleAudio(track, {...clip, ...slice, offset}, beatTime(slice.start), graph);
+                    });
+                    track.notes.forEach(note => {
+                        const slice = overlap(note);
+                        if (slice) this.voice(track, {...note, ...slice}, beatTime(slice.start), graph);
+                    });
                 });
-            });
-            this.currentBpm = savedBpm;
+            } finally {
+                this.currentBpm = savedBpm;
+            }
             return ac.startRendering();
         }
 
@@ -11842,10 +11841,11 @@ const UI = (() => {
                     const path = String(audioFiles[id]);
                     const entry = entries.filter(item => item.name === path)[0];
                     if (!entry) continue;
+                    const bytes = entry.bytes.slice().buffer;
                     try {
                         const ac = this.engine.ensure();
                         const buffer = await Promise.race([
-                            ac.decodeAudioData(entry.bytes.slice(0)),
+                            ac.decodeAudioData(bytes.slice(0)),
                             new Promise((resolve, reject) => setTimeout(() => reject(new Error('decode-timeout')), 20000))
                         ]);
                         if (!buffer || !buffer.length || !buffer.numberOfChannels || (buffer.duration != null && !(buffer.duration > 0))) throw new Error('bad-audio');
@@ -11853,11 +11853,11 @@ const UI = (() => {
                         this.flash('这是错误的音频文件');
                         return;
                     }
-                    const record = {bytes: entry.bytes, name: path.split('/').pop()};
-                    map.set(id, record);
-                    if (Samples.put) await Samples.put(id, entry.bytes, record.name);
+                    map.set(id, {bytes, name: path.split('/').pop()});
                 }
-                if (map.size) this.engine.replaceProjectSamples(map);
+                for (const [id, record] of map) {
+                    await Samples.put(id, record.bytes, record.name);
+                }
                 this.setProject(project, map);
                 this.flash('已导入 ZIP：' + (file.name || ''));
             } catch (error) {
