@@ -1412,6 +1412,35 @@ const Model = (() => {
         return ids;
     };
 
+    const soloFailureIds = project => {
+        const failed = new Set();
+        const byId = new Map(project.tracks.map(track => [track.id, track]));
+        const hasNonSoloEffect = source => {
+            const seen = new Set();
+            const walk = track => {
+                if (!track || seen.has(track.id)) return false;
+                seen.add(track.id);
+                const targets = [];
+                if (track.routeTo && track.routeTo !== 'master') targets.push(track.routeTo);
+                (track.sends || []).forEach(send => {
+                    if (send && send.on !== false && send.targetId) targets.push(send.targetId);
+                });
+                for (let i = 0; i < targets.length; i += 1) {
+                    const target = byId.get(targets[i]);
+                    if (!target || trackType(target) !== 'effect') continue;
+                    if (!target.solo) return true;
+                    if (walk(target)) return true;
+                }
+                return false;
+            };
+            return walk(source);
+        };
+        project.tracks.forEach(track => {
+            if (track.solo && hasNonSoloEffect(track)) failed.add(track.id);
+        });
+        return failed;
+    };
+
     const validRouteTargets = (project, trackId) => {
         const self = project.tracks.filter(track => track.id === trackId)[0];
         const targets = [{id: 'master', name: 'MASTER'}];
@@ -1653,7 +1682,7 @@ const Model = (() => {
     return {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
-        trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, soloEffectIds, connectError, connectTrack, inlineVolumeAutos,
+        trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, soloEffectIds, soloFailureIds, connectError, connectTrack, inlineVolumeAutos,
         FX_TYPES, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
@@ -3274,6 +3303,7 @@ const Engine = (() => {
             this.syncMaster(project);
             const anySolo = project.tracks.some(t => t.solo);
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
+            const failedSolo = Model.soloFailureIds(project);
             const disconnected = Model.disconnectedTrackIds(project);
             const routePlan = Model.routePlan(project);
             const alive = new Set();
@@ -3293,8 +3323,8 @@ const Engine = (() => {
                     bus.sig = sig;
                     this.buses.set(track.id, bus);
                 }
-                const audible = !track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
-                const target = audible && !disconnected.has(track.id) ? track.vol : 0;
+                const audible = !track.mute && !failedSolo.has(track.id) && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
+                const target = audible && !disconnected.has(track.id) && !failedSolo.has(track.id) ? track.vol : 0;
                 bus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.02);
                 if (bus.panner.pan) bus.panner.pan.setTargetAtTime(track.pan || 0, ac.currentTime, 0.02);
                 else if (bus.panner.setPosition) bus.panner.setPosition(track.pan || 0, 0, 1 - Math.abs(track.pan || 0));
@@ -3432,12 +3462,13 @@ const Engine = (() => {
             if (!project || !this.ac) return;
             const anySolo = project.tracks.some(t => t.solo);
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
+            const failedSolo = Model.soloFailureIds(project);
             const fxUpdates = new Map();
             project.tracks.forEach(track => {
                 if (!track.automation || !track.automation.length) return;
                 const bus = this.buses.get(track.id);
                 if (!bus) return;
-                const audible = !track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
+                const audible = !track.mute && !failedSolo.has(track.id) && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
                 track.automation.forEach(auto => {
                     const value = Model.automationValueAt(auto, beat);
                     if (value == null) {
@@ -3695,18 +3726,19 @@ const Engine = (() => {
 
             const anySolo = project.tracks.some(t => t.solo);
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
+            const failedSolo = Model.soloFailureIds(project);
             const disconnected = Model.disconnectedTrackIds(project);
             const routePlan = Model.routePlan(project);
             const renderList = renderTracks(project, opts.onlyTrackId);
             const anySoloTrack = project.tracks.some(t => t.solo);
-            const audibleList = renderList.filter(track => opts.onlyTrackId
+            const audibleList = renderList.filter(track => !failedSolo.has(track.id) && (opts.onlyTrackId
                 ? !track.mute
-                : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)))));
+                : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))))));
             const graph = {ac, buses: new Map(), noise};
             renderList.forEach(track => {
                 const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
                 const bus = buildTrackChain(ac, track, master, send, bpm, bypassFx);
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
+                const audible = !failedSolo.has(track.id) && (opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)))));
                 bus.gain.gain.value = audible && !disconnected.has(track.id) ? track.vol : 0;
                 if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
                 bus.low.gain.value = track.eq.low || 0;
@@ -3745,7 +3777,7 @@ const Engine = (() => {
             audibleList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
+                const audible = !failedSolo.has(track.id) && (opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)))));
                 (track.automation || []).forEach(auto => {
                     const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
                     if (!points.length) return;
@@ -5152,6 +5184,10 @@ const Arrange = (() => {
             this.onMultiMenu = opts.onMultiMenu || null;
             this.onEmptyLongPress = opts.onEmptyLongPress || null;
             this.onEmptyTap = opts.onEmptyTap || null;
+            this.onAutomationAddPoint = opts.onAutomationAddPoint || null;
+            this.onAutomationAddClip = opts.onAutomationAddClip || null;
+            this.onAutomationPointMenu = opts.onAutomationPointMenu || null;
+            this.onVolumeClipMenu = opts.onVolumeClipMenu || null;
             this.isPlaying = opts.isPlaying || null;
             this.onPause = opts.onPause || null;
             this.pointers = new Map();
@@ -5504,69 +5540,6 @@ const Arrange = (() => {
                 ctx.moveTo(0, top + this.rowH + 0.5);
                 ctx.lineTo(width, top + this.rowH + 0.5);
                 ctx.stroke();
-                Model.inlineVolumeAutos(track).forEach(auto => {
-                    const spec = Model.automationSpec(auto);
-                    (auto.clips || []).forEach(clip => {
-                        const x = this.xOf(clip.start);
-                        const w = Math.max(8, (clip.end - clip.start) * this.ppb);
-                        if (x > width || x + w < 0) return;
-                        const y = top + 4;
-                        const h = this.rowH - 9;
-                        roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
-                        ctx.fillStyle = track.color || colors.accent;
-                        ctx.globalAlpha = 0.62;
-                        ctx.fill();
-                        ctx.globalAlpha = 1;
-                        if (w > 24) {
-                            ctx.globalAlpha = 0.95;
-                            ctx.fillStyle = 'rgba(0,0,0,0.72)';
-                            ctx.font = '10px system-ui, sans-serif';
-                            const text = (track.name || '') + ' · 音量';
-                            ctx.save();
-                            ctx.beginPath();
-                            ctx.rect(x + 4, y + 1, w - 8, 12);
-                            ctx.clip();
-                            ctx.fillText(text, x + 4, y + 11);
-                            ctx.restore();
-                        }
-                        if (state.clipSel && state.clipSel.kind === 'volume' && state.clipSel.clipId === clip.id) {
-                            roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.min(6, w / 4));
-                            ctx.strokeStyle = '#ffffff';
-                            ctx.lineWidth = 2;
-                            ctx.stroke();
-                            ctx.lineWidth = 1;
-                        }
-                        const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                        if (points.length) {
-                            ctx.beginPath();
-                            for (let beat = clip.start; beat <= clip.end + 1e-6; beat += Math.max(0.0625, (clip.end - clip.start) / 200)) {
-                                const value = Model.automationValueAt(auto, beat);
-                                if (value == null) continue;
-                                const px = this.xOf(beat);
-                                const py = this.autoYOf(auto, top, value);
-                                if (beat === clip.start) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-                            }
-                            ctx.strokeStyle = track.color || colors.accent;
-                            ctx.globalAlpha = 0.9;
-                            ctx.lineWidth = 1.2;
-                            ctx.stroke();
-                            ctx.globalAlpha = 1;
-                            ctx.lineWidth = 1;
-                        }
-                        (auto.points || []).forEach(point => {
-                            const px = this.xOf(point.beat);
-                            if (px < x - 4 || px > x + w + 4) return;
-                            const py = this.autoYOf(auto, top, point.value);
-                            ctx.beginPath();
-                            ctx.arc(px, py, point.curve ? 3 : 3.8, 0, Math.PI * 2);
-                            ctx.fillStyle = point.curve ? '#ffd166' : (track.color || colors.accent);
-                            ctx.fill();
-                            ctx.strokeStyle = '#111';
-                            ctx.lineWidth = 1;
-                            ctx.stroke();
-                        });
-                    });
-                });
             });
 
             project.tracks.forEach((track, index) => {
@@ -5579,60 +5552,6 @@ const Arrange = (() => {
                     ctx.fillRect(0, top, 3, this.rowH);
                     ctx.strokeStyle = colors.line;
                     ctx.beginPath(); ctx.moveTo(0, top + this.rowH + 0.5); ctx.lineTo(width, top + this.rowH + 0.5); ctx.stroke();
-                    const color = track.color || colors.accent;
-                    (auto.clips || []).forEach(clip => {
-                        const x = this.xOf(clip.start);
-                        const w = Math.max(8, (clip.end - clip.start) * this.ppb);
-                        if (x > width || x + w < 0) return;
-                        const y = top + 4;
-                        const h = this.rowH - 9;
-                        roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
-                        ctx.fillStyle = color;
-                        ctx.globalAlpha = 0.62;
-                        ctx.fill();
-                        ctx.globalAlpha = 1;
-                    });
-                    const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                    if (points.length) {
-                        const ranges = (auto.clips || []).length
-                            ? (auto.clips || []).map(clip => ({start: clip.start, end: clip.end}))
-                            : [{start: 0, end: Model.totalBeats(project)}];
-                        ctx.save();
-                        ranges.forEach(range => {
-                            ctx.beginPath();
-                            ctx.rect(this.xOf(range.start), top, Math.max(1, (range.end - range.start) * this.ppb), this.rowH);
-                            ctx.clip();
-                            ctx.beginPath();
-                            let started = false;
-                            const step = Math.max(0.0625, (range.end - range.start) / 400);
-                            for (let beat = range.start; beat <= range.end + 1e-6; beat += step) {
-                                const value = Model.automationValueAt(auto, beat);
-                                if (value == null) continue;
-                                const x = this.xOf(beat);
-                                const y = this.autoYOf(auto, top, value);
-                                if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-                            }
-                            ctx.strokeStyle = color;
-                            ctx.globalAlpha = 0.95;
-                            ctx.lineWidth = 1.5;
-                            ctx.stroke();
-                            ctx.globalAlpha = 1;
-                            ctx.restore();
-                            ctx.save();
-                        });
-                        ctx.restore();
-                        points.forEach(point => {
-                            const x = this.xOf(point.beat);
-                            const y = this.autoYOf(auto, top, point.value);
-                            ctx.beginPath();
-                            ctx.arc(x, y, point.curve ? 3.2 : 4, 0, Math.PI * 2);
-                            ctx.fillStyle = point.curve ? '#ffd166' : color;
-                            ctx.fill();
-                            ctx.strokeStyle = '#111';
-                            ctx.lineWidth = 1;
-                            ctx.stroke();
-                        });
-                    }
                 });
             });
 
@@ -5652,6 +5571,139 @@ const Arrange = (() => {
                 ctx.lineTo(x, height);
             }
             ctx.stroke();
+
+            project.tracks.forEach((track, index) => {
+                const top = this.rowOf(this.trackRow(index));
+                if (top > height || top + this.rowH < RULER_H) return;
+                const inlineVolume = Model.inlineVolumeAutos(track);
+                if (!inlineVolume.length) return;
+                inlineVolume.forEach(auto => {
+                    Model.inlineVolumeAutos(track).forEach(auto => {
+                        const spec = Model.automationSpec(auto);
+                        (auto.clips || []).forEach(clip => {
+                            const x = this.xOf(clip.start);
+                            const w = Math.max(8, (clip.end - clip.start) * this.ppb);
+                            if (x > width || x + w < 0) return;
+                            const y = top + 4;
+                            const h = this.rowH - 9;
+                            roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
+                            ctx.fillStyle = track.color || colors.accent;
+                            ctx.globalAlpha = 1;
+                            ctx.fill();
+                            ctx.globalAlpha = 1;
+                            if (w > 24) {
+                                ctx.globalAlpha = 0.95;
+                                ctx.fillStyle = 'rgba(0,0,0,0.72)';
+                                ctx.font = '10px system-ui, sans-serif';
+                                const text = (track.name || '') + ' · 音量';
+                                ctx.save();
+                                ctx.beginPath();
+                                ctx.rect(x + 4, y + 1, w - 8, 12);
+                                ctx.clip();
+                                ctx.fillText(text, x + 4, y + 11);
+                                ctx.restore();
+                            }
+                            if (state.clipSel && state.clipSel.kind === 'volume' && state.clipSel.clipId === clip.id) {
+                                roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.min(6, w / 4));
+                                ctx.strokeStyle = '#ffffff';
+                                ctx.lineWidth = 2;
+                                ctx.stroke();
+                                ctx.lineWidth = 1;
+                            }
+                            const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+                            if (points.length) {
+                                ctx.beginPath();
+                                for (let beat = clip.start; beat <= clip.end + 1e-6; beat += Math.max(0.0625, (clip.end - clip.start) / 200)) {
+                                    const value = Model.automationValueAt(auto, beat);
+                                    if (value == null) continue;
+                                    const px = this.xOf(beat);
+                                    const py = this.autoYOf(auto, top, value);
+                                    if (beat === clip.start) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                                }
+                                ctx.strokeStyle = track.color || colors.accent;
+                                ctx.globalAlpha = 0.9;
+                                ctx.lineWidth = 1.2;
+                                ctx.stroke();
+                                ctx.globalAlpha = 1;
+                                ctx.lineWidth = 1;
+                            }
+                            (auto.points || []).forEach(point => {
+                                const px = this.xOf(point.beat);
+                                if (px < x - 4 || px > x + w + 4) return;
+                                const py = this.autoYOf(auto, top, point.value);
+                                ctx.beginPath();
+                                ctx.arc(px, py, point.curve ? 3 : 3.8, 0, Math.PI * 2);
+                                ctx.fillStyle = point.curve ? '#ffd166' : (track.color || colors.accent);
+                                ctx.fill();
+                                ctx.strokeStyle = '#111';
+                                ctx.lineWidth = 1;
+                                ctx.stroke();
+                            });
+                        });
+                    });
+                });
+            });
+
+            project.tracks.forEach((track, index) => {
+                (track.automation || []).filter(auto => !Model.inlineVolumeAutos(track).some(item => item.id === auto.id)).forEach((auto, autoIndex) => {
+                    const top = this.rowOf(this.trackRow(index) + 1 + autoIndex);
+                    if (top > height || top + this.rowH < RULER_H) return;
+                        const color = track.color || colors.accent;
+                        (auto.clips || []).forEach(clip => {
+                            const x = this.xOf(clip.start);
+                            const w = Math.max(8, (clip.end - clip.start) * this.ppb);
+                            if (x > width || x + w < 0) return;
+                            const y = top + 4;
+                            const h = this.rowH - 9;
+                            roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
+                            ctx.fillStyle = color;
+                            ctx.globalAlpha = 1;
+                            ctx.fill();
+                            ctx.globalAlpha = 1;
+                        });
+                        const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+                        if (points.length) {
+                            const ranges = (auto.clips || []).length
+                                ? (auto.clips || []).map(clip => ({start: clip.start, end: clip.end}))
+                                : [{start: 0, end: Model.totalBeats(project)}];
+                            ctx.save();
+                            ranges.forEach(range => {
+                                ctx.beginPath();
+                                ctx.rect(this.xOf(range.start), top, Math.max(1, (range.end - range.start) * this.ppb), this.rowH);
+                                ctx.clip();
+                                ctx.beginPath();
+                                let started = false;
+                                const step = Math.max(0.0625, (range.end - range.start) / 400);
+                                for (let beat = range.start; beat <= range.end + 1e-6; beat += step) {
+                                    const value = Model.automationValueAt(auto, beat);
+                                    if (value == null) continue;
+                                    const x = this.xOf(beat);
+                                    const y = this.autoYOf(auto, top, value);
+                                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+                                }
+                                ctx.strokeStyle = color;
+                                ctx.globalAlpha = 0.95;
+                                ctx.lineWidth = 1.5;
+                                ctx.stroke();
+                                ctx.globalAlpha = 1;
+                                ctx.restore();
+                                ctx.save();
+                            });
+                            ctx.restore();
+                            points.forEach(point => {
+                                const x = this.xOf(point.beat);
+                                const y = this.autoYOf(auto, top, point.value);
+                                ctx.beginPath();
+                                ctx.arc(x, y, point.curve ? 3.2 : 4, 0, Math.PI * 2);
+                                ctx.fillStyle = point.curve ? '#ffd166' : color;
+                                ctx.fill();
+                                ctx.strokeStyle = '#111';
+                                ctx.lineWidth = 1;
+                                ctx.stroke();
+                            });
+                        }
+                });
+            });
 
             if (this.drag && this.drag.mode === 'move' && this.drag.moved && this.drag.clip) {
                 const targetId = this.drag.targetTrackId || this.drag.track.id;
@@ -5747,7 +5799,7 @@ const Arrange = (() => {
                     const selected = sel && sel.trackId === track.id && Math.abs(sel.start - clip.start) < 0.01;
                     ctx.globalAlpha = track.mute ? 0.35 : 1;
                     ctx.fillStyle = track.color;
-                    ctx.globalAlpha *= 0.8;
+                    ctx.globalAlpha *= 1;
                     ctx.beginPath();
                     const radius = Math.min(6, w / 4);
                     ctx.moveTo(x + radius, y);
@@ -5842,7 +5894,7 @@ const Arrange = (() => {
                     const h = this.rowH - 9;
                     if (x > width || x + w < 0) return;
                     const selected = state.audioSel && state.audioSel.trackId === track.id && state.audioSel.clipId === clip.id;
-                    ctx.globalAlpha = track.mute ? 0.35 : 0.92;
+                    ctx.globalAlpha = track.mute ? 0.35 : 1;
                     ctx.fillStyle = track.color;
                     ctx.beginPath();
                     const radius = Math.min(5, w / 4);
@@ -6376,6 +6428,7 @@ const Arrange = (() => {
                 if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
                 if (drag.mode === 'automation-point') {
                     if (drag.moved) this.onEdit();
+                    else if (this.onAutomationPointMenu) this.onAutomationPointMenu(drag.track, drag.auto, drag.point, event.clientX, event.clientY);
                     this.render();
                     return;
                 }
@@ -7879,7 +7932,7 @@ const UI = (() => {
 .gmw-strip-sub { background:rgba(0,0,0,.18); }
 .gmw-strip-sub-name { font-size:10px; color:var(--gmw-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
 .gmw-strip-sub.active { background:var(--gmw-input); }
-.gmw-sub-edge { flex:none; width:10px; min-width:10px; height:100%; border:0; border-radius:0; padding:0; color:rgba(0,0,0,.75); font-size:10px; line-height:1; }
+.gmw-sub-color { flex:none; width:4px; min-width:4px; height:100%; border-radius:0; opacity:.85; }
 .gmw-strip-warn { color:#ffd166; font-size:9px; white-space:nowrap; }
 .gmw button.gmw-strip-error { border:0; background:transparent; color:#ff3b3b; font-size:9px; font-weight:700; padding:0 2px; white-space:nowrap; cursor:pointer; }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
@@ -8379,7 +8432,7 @@ const UI = (() => {
                 onVolumeClipMenu: (track, auto, clip, x, y) => this.openVolumeClipMenu(track, auto, clip, x, y),
                 onSeek: beat => this.seek(beat),
                 onRuler: beat => this.rulerTap(beat),
-                onEdit: () => this.commit(),
+                onEdit: () => { this.adoptEditedNotes(); this.commit(); },
                 onChange: () => { this.updateMetersSoon(); this.updateCounter(); },
                 onLoop: (start, end) => this.setLoopPoint(start, end),
                 onScroll: () => { if (this.stripList) this.stripList.scrollTop = this.state.aScrollY || 0; },
@@ -8395,7 +8448,7 @@ const UI = (() => {
                 velCanvas: this.velCanvas,
                 state: this.state,
                 onChange: () => { this.updateCounter(); if (this.engine.ac) this.engine.sync(this.state.project); },
-                onEdit: () => this.commit(),
+                onEdit: () => { this.adoptEditedNotes(); this.commit(); },
                 onAudition: (track, pitch) => this.audition(track, pitch),
                 onSeek: beat => this.seek(beat),
                 onLoop: (start, end) => this.setLoopPoint(start, end)
@@ -9437,7 +9490,7 @@ const UI = (() => {
             }
             if (clip && kind !== 'audio') {
                 this.state.scrollBeat = Math.max(0, clip.start);
-                this.state.clipEdit = {trackId: id, start: clip.start, end: clip.end};
+                this.state.clipEdit = {trackId: id, start: clip.start, end: clip.end, clipId: clip.id || null, regionId: clip.region ? clip.id : null};
                 const notes = (clip.notes || []).filter(note => note.start >= clip.start - 1e-6 && note.start < clip.end - 1e-6);
                 if (notes.length) {
                     const top = Math.max.apply(null, notes.map(note => note.pitch));
@@ -9451,6 +9504,26 @@ const UI = (() => {
             }
         }
 
+
+        adoptEditedNotes() {
+            const edit = this.state.clipEdit;
+            if (!edit || !edit.clipId) return;
+            const track = this.state.project.tracks.filter(item => item.id === edit.trackId)[0];
+            if (!track) return;
+            let adopted = false;
+            track.notes.forEach(note => {
+                if (note.clipId) return;
+                if (note.start >= edit.start - 1e-6 && note.start < edit.end - 1e-6) {
+                    note.clipId = edit.clipId;
+                    adopted = true;
+                }
+            });
+            if (edit.regionId && adopted) {
+                track.clipRegions = (track.clipRegions || []).filter(region => region.id !== edit.regionId);
+                edit.regionId = null;
+            }
+            if (adopted) this.arrange.render();
+        }
 
         buildStrips() {
             const el = Widgets.el;
@@ -9574,29 +9647,7 @@ const UI = (() => {
 
                 const disconnectedTracks = Model.disconnectedTrackIds(project);
                 const isDisconnected = disconnectedTracks.has(track.id);
-                const anySolo = project.tracks.some(item => item.solo);
-                const hasNonSoloEffect = source => {
-                    const byId = new Map(project.tracks.map(item => [item.id, item]));
-                    const seen = new Set();
-                    const walk = item => {
-                        if (!item || seen.has(item.id)) return false;
-                        seen.add(item.id);
-                        const targets = [];
-                        if (item.routeTo && item.routeTo !== 'master') targets.push(item.routeTo);
-                        (item.sends || []).forEach(send => {
-                            if (send && send.on !== false && send.targetId) targets.push(send.targetId);
-                        });
-                        for (let i = 0; i < targets.length; i += 1) {
-                            const target = byId.get(targets[i]);
-                            if (!target || Model.trackType(target) !== 'effect') continue;
-                            if (!target.solo) return true;
-                            if (walk(target)) return true;
-                        }
-                        return false;
-                    };
-                    return walk(source);
-                };
-                const failedSolo = anySolo && track.solo && !isDisconnected && hasNonSoloEffect(track);
+                const failedSolo = Model.soloFailureIds(project).has(track.id) && !isDisconnected;
                 const routeMessages = Model.routeErrors(project).filter(message => message.indexOf(track.name + '：') === 0);
                 const name = el('input', {
                     class: 'name', value: track.name, maxlength: '24',
@@ -9719,15 +9770,7 @@ const UI = (() => {
                                 el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'})
                             ])
                         ]),
-                        el('button', {
-                            class: 'gmw-sub-edge', title: '添加自动化 Clip',
-                            style: 'background:' + (track.color || '#4ea1ff'),
-                            text: '+',
-                            onclick: event => {
-                                event.stopPropagation();
-                                this.addAutomationClipAt(auto, this.state.playhead);
-                            }
-                        })
+                        el('span', {class: 'gmw-sub-color', style: 'background:' + (track.color || '#4ea1ff')})
                     ]);
                     let subHold = null;
                     let subX = 0;
@@ -11904,8 +11947,16 @@ const UI = (() => {
 
         addAutomationClipAt(auto, beat) {
             if (!Array.isArray(auto.clips)) auto.clips = [];
-            const start = Math.max(0, Number(beat) || 0);
-            auto.clips.push({id: Core.uid('aclip'), start, end: start + (this.state.project.beatsPerBar || 4)});
+            const bpb = this.state.project.beatsPerBar || 4;
+            let start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
+            const overlaps = value => (auto.clips || []).some(clip => value < clip.end - 1e-6 && value + bpb > clip.start + 1e-6);
+            if (overlaps(start)) {
+                for (let i = 1; i < 128; i += 1) {
+                    if (!overlaps(start + i * bpb)) { start += i * bpb; break; }
+                    if (start - i * bpb >= 0 && !overlaps(start - i * bpb)) { start -= i * bpb; break; }
+                }
+            }
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + bpb});
             this.commit();
             this.buildStrips();
             this.arrange.render();
@@ -11931,8 +11982,6 @@ const UI = (() => {
                 event.stopPropagation();
                 add();
             });
-            button.disabled = true;
-            setTimeout(() => { button.disabled = false; }, 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
@@ -12042,8 +12091,16 @@ const UI = (() => {
                 track.automation.push(auto);
             }
             if (!Array.isArray(auto.clips)) auto.clips = [];
-            const start = Math.max(0, Number(beat) || 0);
-            auto.clips.push({id: Core.uid('aclip'), start, end: start + (this.state.project.beatsPerBar || 4)});
+            const bpb = this.state.project.beatsPerBar || 4;
+            let start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
+            const overlaps = value => (auto.clips || []).some(clip => value < clip.end - 1e-6 && value + bpb > clip.start + 1e-6);
+            if (overlaps(start)) {
+                for (let i = 1; i < 128; i += 1) {
+                    if (!overlaps(start + i * bpb)) { start += i * bpb; break; }
+                    if (start - i * bpb >= 0 && !overlaps(start - i * bpb)) { start -= i * bpb; break; }
+                }
+            }
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + bpb});
             this.commit();
             this.buildStrips();
             this.arrange.render();
