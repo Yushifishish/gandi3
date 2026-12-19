@@ -5517,6 +5517,18 @@ const Arrange = (() => {
                         ctx.globalAlpha = 0.62;
                         ctx.fill();
                         ctx.globalAlpha = 1;
+                        if (w > 24) {
+                            ctx.globalAlpha = 0.95;
+                            ctx.fillStyle = 'rgba(0,0,0,0.72)';
+                            ctx.font = '10px system-ui, sans-serif';
+                            const text = (track.name || '') + ' · 音量';
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.rect(x + 4, y + 1, w - 8, 12);
+                            ctx.clip();
+                            ctx.fillText(text, x + 4, y + 11);
+                            ctx.restore();
+                        }
                         if (state.clipSel && state.clipSel.kind === 'volume' && state.clipSel.clipId === clip.id) {
                             roundRectPath(ctx, x + 0.5, y + 0.5, w - 1, h - 1, Math.min(6, w / 4));
                             ctx.strokeStyle = '#ffffff';
@@ -5563,6 +5575,8 @@ const Arrange = (() => {
                     if (top > height || top + this.rowH < RULER_H) return;
                     ctx.fillStyle = colors.row;
                     ctx.fillRect(0, top, width, this.rowH);
+                    ctx.fillStyle = track.color || colors.accent;
+                    ctx.fillRect(0, top, 3, this.rowH);
                     ctx.strokeStyle = colors.line;
                     ctx.beginPath(); ctx.moveTo(0, top + this.rowH + 0.5); ctx.lineTo(width, top + this.rowH + 0.5); ctx.stroke();
                     const color = track.color || colors.accent;
@@ -6090,15 +6104,19 @@ const Arrange = (() => {
                         return;
                     }
                     this.state.clipSel = {trackId: volumeHit.track.id, start: volumeHit.clip.start, end: volumeHit.clip.end, kind: 'volume', clipId: volumeHit.clip.id, autoId: volumeHit.auto.id};
+                    const editing = this.state.volumeEdit &&
+                        this.state.volumeEdit.trackId === volumeHit.track.id &&
+                        this.state.volumeEdit.autoId === volumeHit.auto.id &&
+                        this.state.volumeEdit.clipId === volumeHit.clip.id;
                     this.render();
                     this.drag = {
-                        mode: 'volume-clip', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
+                        mode: editing ? 'volume-clip' : 'volume-menu', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
                         startX: p.x, startY: p.y, beat: Math.max(0, this.snap(this.beatAt(p.x))),
                         value: this.autoValueAtY(volumeHit.auto, volumeHit.top, p.y),
                         moved: false, longTimer: null
                     };
                     this.drag.longTimer = setTimeout(() => {
-                        if (this.drag && this.drag.mode === 'volume-clip' && !this.drag.moved) {
+                        if (this.drag && (this.drag.mode === 'volume-clip' || this.drag.mode === 'volume-menu') && !this.drag.moved) {
                             const drag = this.drag;
                             this.drag = null;
                             if (this.onVolumeClipMenu) this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
@@ -6275,6 +6293,13 @@ const Arrange = (() => {
                     }
                     return;
                 }
+                if (drag.mode === 'volume-menu') {
+                    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+                        drag.moved = true;
+                        if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
+                    }
+                    return;
+                }
                 if (drag.mode === 'pan') {
                     this.state.aScrollBeat = Math.max(0, drag.scrollBeat - (p.x - drag.startX) / this.ppb);
                     this.render();
@@ -6357,6 +6382,13 @@ const Arrange = (() => {
                 if (drag.mode === 'volume-clip') {
                     if (!drag.moved && this.onAutomationAddPoint) {
                         this.onAutomationAddPoint(drag.track, drag.auto, drag.beat, drag.value);
+                    }
+                    this.render();
+                    return;
+                }
+                if (drag.mode === 'volume-menu') {
+                    if (!drag.moved && this.onVolumeClipMenu) {
+                        this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
                     }
                     this.render();
                     return;
@@ -7774,6 +7806,7 @@ const UI = (() => {
                 audioEdit: null,
                 audioZoom: 1,
                 audioScroll: 0,
+                volumeEdit: null,
                 stripsExpanded: true,
                 stripsUserToggled: false,
                 recording: false,
@@ -7846,6 +7879,7 @@ const UI = (() => {
 .gmw-strip-sub { background:rgba(0,0,0,.18); }
 .gmw-strip-sub-name { font-size:10px; color:var(--gmw-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
 .gmw-strip-sub.active { background:var(--gmw-input); }
+.gmw-sub-edge { flex:none; width:10px; min-width:10px; height:100%; border:0; border-radius:0; padding:0; color:rgba(0,0,0,.75); font-size:10px; line-height:1; }
 .gmw-strip-warn { color:#ffd166; font-size:9px; white-space:nowrap; }
 .gmw button.gmw-strip-error { border:0; background:transparent; color:#ff3b3b; font-size:9px; font-weight:700; padding:0 2px; white-space:nowrap; cursor:pointer; }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
@@ -9227,6 +9261,7 @@ const UI = (() => {
 
         selectTrack(id, clip) {
             if (this.state.autoTrackId && this.state.autoTrackId !== id) this.closeAutomation();
+            this.state.volumeEdit = null;
             this.state.activeTrackId = id;
             this.state.masterSelected = false;
             this.state.clipSel = clip ? {trackId: id, start: clip.start, end: clip.end, kind: 'notes'} : null;
@@ -9539,8 +9574,29 @@ const UI = (() => {
 
                 const disconnectedTracks = Model.disconnectedTrackIds(project);
                 const isDisconnected = disconnectedTracks.has(track.id);
-                const soloEffects = Model.soloEffectIds(project);
-                const failedSolo = project.tracks.some(item => item.solo) && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id) && !isDisconnected;
+                const anySolo = project.tracks.some(item => item.solo);
+                const hasNonSoloEffect = source => {
+                    const byId = new Map(project.tracks.map(item => [item.id, item]));
+                    const seen = new Set();
+                    const walk = item => {
+                        if (!item || seen.has(item.id)) return false;
+                        seen.add(item.id);
+                        const targets = [];
+                        if (item.routeTo && item.routeTo !== 'master') targets.push(item.routeTo);
+                        (item.sends || []).forEach(send => {
+                            if (send && send.on !== false && send.targetId) targets.push(send.targetId);
+                        });
+                        for (let i = 0; i < targets.length; i += 1) {
+                            const target = byId.get(targets[i]);
+                            if (!target || Model.trackType(target) !== 'effect') continue;
+                            if (!target.solo) return true;
+                            if (walk(target)) return true;
+                        }
+                        return false;
+                    };
+                    return walk(source);
+                };
+                const failedSolo = anySolo && track.solo && !isDisconnected && hasNonSoloEffect(track);
                 const routeMessages = Model.routeErrors(project).filter(message => message.indexOf(track.name + '：') === 0);
                 const name = el('input', {
                     class: 'name', value: track.name, maxlength: '24',
@@ -9559,6 +9615,8 @@ const UI = (() => {
                         event.currentTarget.classList.toggle('on', track.solo);
                         this.engine.sync(project);
                         this.commit();
+                        if (this.playing) this.startPlayback(this.state.playhead);
+                        this.buildStrips();
                         this.arrange.render();
                     }
                 });
@@ -9660,7 +9718,16 @@ const UI = (() => {
                             el('div', {class: 'gmw-strip-top'}, [
                                 el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'})
                             ])
-                        ])
+                        ]),
+                        el('button', {
+                            class: 'gmw-sub-edge', title: '添加自动化 Clip',
+                            style: 'background:' + (track.color || '#4ea1ff'),
+                            text: '+',
+                            onclick: event => {
+                                event.stopPropagation();
+                                this.addAutomationClipAt(auto, this.state.playhead);
+                            }
+                        })
                     ]);
                     let subHold = null;
                     let subX = 0;
@@ -11835,6 +11902,16 @@ const UI = (() => {
             setTimeout(() => document.addEventListener('pointerdown', this.addClipOutside, true), 0);
         }
 
+        addAutomationClipAt(auto, beat) {
+            if (!Array.isArray(auto.clips)) auto.clips = [];
+            const start = Math.max(0, Number(beat) || 0);
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + (this.state.project.beatsPerBar || 4)});
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+            this.flash('已添加自动化 clip');
+        }
+
         showAddAutomationClip(track, auto, beat, clientX, clientY) {
             const el = Widgets.el;
             this.closeAddClip();
@@ -11846,14 +11923,8 @@ const UI = (() => {
             const add = () => {
                 if (done) return;
                 done = true;
-                if (!Array.isArray(auto.clips)) auto.clips = [];
-                const start = Math.max(0, Number(beat) || 0);
-                auto.clips.push({id: Core.uid('aclip'), start, end: start + (this.state.project.beatsPerBar || 4)});
                 this.closeAddClip();
-                this.commit();
-                this.buildStrips();
-                this.arrange.render();
-                this.flash('已添加自动化 clip');
+                this.addAutomationClipAt(auto, beat);
             };
             button.addEventListener('click', event => {
                 event.preventDefault();
@@ -11882,14 +11953,17 @@ const UI = (() => {
             this.root.append(anchor);
             this.showMenu(anchor, [
                 {label: '选择音量片段', action: () => {
+                    this.state.volumeEdit = null;
                     this.arrange.render();
-                    this.flash('已选中音量乐段；点击乐段添加点，拖动点调整');
+                    this.flash('已选中音量乐段');
                 }},
                 {label: '编辑音量点', action: () => {
+                    this.state.volumeEdit = {trackId: track.id, autoId: auto.id, clipId: clip.id};
                     this.arrange.render();
                     this.flash('点击音量乐段添加点，拖动点调整');
                 }},
                 {label: '删除音量片段', action: () => {
+                    this.state.volumeEdit = null;
                     auto.clips = (auto.clips || []).filter(item => item !== clip);
                     this.commit();
                     this.buildStrips();
