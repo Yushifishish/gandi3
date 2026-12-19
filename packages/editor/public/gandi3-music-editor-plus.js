@@ -1098,8 +1098,9 @@ const Model = (() => {
                 track.audio.forEach(clip => {
                     if (clip.start < at - 1e-6 && clip.start + clip.dur > at + 1e-6) {
                         const rest = clip.start + clip.dur - at;
-                        const offset = clip.offset + Core.beatToTime(at - clip.start, project.bpm);
-                        const total = Math.max(1, clip.peaks.length);
+                        const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+                        const offset = (clip.offset || 0) + Core.beatToTime(at - clip.start, project.bpm) * rate;
+                        const total = Math.max(1, (clip.peaks || []).length);
                         const cut = Math.max(1, Math.min(total - 1, Math.round(((at - clip.start) / clip.dur) * total)));
                         const leftPeaks = clip.peaks.slice(0, cut);
                         const rightPeaks = clip.peaks.slice(cut);
@@ -1107,7 +1108,8 @@ const Model = (() => {
                         clip.peaks = leftPeaks;
                         extraClips.push(createAudioClip({
                             sampleId: clip.sampleId, name: clip.name, start: at, dur: rest,
-                            offset, peaks: rightPeaks
+                            offset, peaks: rightPeaks,
+                            gain: clip.gain, pitch: clip.pitch, speed: clip.speed, reverse: clip.reverse
                         }));
                         changed += 1;
                     }
@@ -1432,6 +1434,7 @@ const Model = (() => {
                 if (trackType(cursor) !== 'effect') break;
             }
             (track.sends || []).forEach(send => {
+                if (!send || send.on === false) return;
                 const dest = byId.get(send.targetId);
                 if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：发送目标不存在或不是效果轨');
                 if (send.targetId === track.id) errors.push(track.name + '：发送目标不能是自己');
@@ -1448,7 +1451,7 @@ const Model = (() => {
                 if (!current) return null;
                 const next = [];
                 if (current.routeTo && current.routeTo !== 'master') next.push(current.routeTo);
-                (current.sends || []).forEach(send => next.push(send.targetId));
+                (current.sends || []).forEach(send => { if (send && send.on !== false && send.targetId) next.push(send.targetId); });
                 for (let i = 0; i < next.length; i += 1) {
                     const dest = byId.get(next[i]);
                     if (dest && trackType(dest) === 'effect') {
@@ -1514,11 +1517,88 @@ const Model = (() => {
         return '';
     };
 
-    // 故意不自动拒绝循环或失效连接：自动拒绝会把真实问题藏起来；
+    const routePlan = project => {
+        const routes = new Map();
+        const errors = [];
+        const byId = new Map(project.tracks.map(track => [track.id, track]));
+        const routeEdges = new Map();
+        project.tracks.forEach(track => {
+            let direct = 'master';
+            const target = track.routeTo || 'master';
+            if (target !== 'master') {
+                const dest = byId.get(target);
+                if (dest && trackType(dest) === 'effect') {
+                    direct = target;
+                    routeEdges.set(track.id, target);
+                } else {
+                    direct = null;
+                    errors.push(track.name + '：目标不存在或不是效果轨');
+                }
+            }
+            routes.set(track.id, {direct, sends: []});
+        });
+        const reaches = (fromId, toId, sendMap) => {
+            const seen = new Set();
+            const walk = id => {
+                if (!id || seen.has(id)) return false;
+                if (id === toId) return true;
+                seen.add(id);
+                const route = routeEdges.get(id);
+                if (route && walk(route)) return true;
+                const sends = sendMap.get(id) || [];
+                return sends.some(send => send && send.targetId && walk(send.targetId));
+            };
+            return walk(fromId);
+        };
+        const sendMap = new Map();
+        project.tracks.forEach(track => {
+            (track.sends || []).forEach(send => {
+                if (!send || send.on === false || !send.targetId) return;
+                const target = byId.get(send.targetId);
+                if (!target || trackType(target) !== 'effect' || send.targetId === track.id) {
+                    errors.push(track.name + '：发送目标无效');
+                    return;
+                }
+                const existing = sendMap.get(track.id) || [];
+                if (reaches(send.targetId, track.id, sendMap)) {
+                    errors.push(track.name + '：连接有循环');
+                    return;
+                }
+                existing.push(send);
+                sendMap.set(track.id, existing);
+                routes.get(track.id).sends.push(send);
+            });
+        });
+        return {routes, errors};
+    };
+
+    const canRouteTo = (project, trackId, target) => {
+        const track = project.tracks.filter(item => item.id === trackId)[0];
+        const byId = new Map(project.tracks.map(item => [item.id, item]));
+        if (!track) return false;
+        if (target === 'master') return true;
+        const dest = byId.get(target);
+        if (!dest || trackType(dest) !== 'effect' || dest.id === track.id) return false;
+        const plan = routePlan(project);
+        const seen = new Set();
+        const walk = id => {
+            if (!id || seen.has(id)) return false;
+            if (id === track.id) return true;
+            seen.add(id);
+            const route = plan.routes.get(id) && plan.routes.get(id).direct;
+            if (route && route !== 'master' && walk(route)) return true;
+            const sends = (plan.routes.get(id) || {sends: []}).sends;
+            return sends.some(send => walk(send.targetId));
+        };
+        return !walk(target);
+    };
+
+    // 故意不自动拒绝无效的发送：自动拒绝会把真实问题藏起来；
     // 保留连接并通过 disconnected 红字显示环路/失效 Aux，用户才能判断问题来源。
     const connectTrack = (project, trackId, target) => {
         const track = project.tracks.filter(item => item.id === trackId)[0];
         if (!track || typeof target !== 'string' || !target) return false;
+        if (!canRouteTo(project, trackId, target)) return false;
         track.routeTo = target;
         return true;
     };
@@ -1526,7 +1606,7 @@ const Model = (() => {
     return {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
-        trackType, effectTracks, validRouteTargets, routeErrors, disconnectedTrackIds, connectError, connectTrack, inlineVolumeAutos,
+        trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, connectError, connectTrack, inlineVolumeAutos,
         FX_TYPES, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
@@ -1765,6 +1845,7 @@ const Midi = (() => {
             pos = end;
         }
 
+        if (pos !== bytes.length) throw new Error('MIDI 文件末尾有多余数据');
         if (!parsedTracks.length) throw new Error('MIDI 里没有轨道');
 
         const project = Model.createProject({bpm, bars: 8});
@@ -2056,6 +2137,28 @@ const Zip = (() => {
 /* GMW · 音频引擎：合成器、鼓机、混音总线、播放调度、离线渲染 */
 const Engine = (() => {
     const audioPlaybackRate = clip => Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+
+    const soloEffectIds = project => {
+        const ids = new Set();
+        const byId = new Map((project.tracks || []).map(track => [track.id, track]));
+        const add = id => {
+            if (!id || ids.has(id)) return;
+            const track = byId.get(id);
+            if (!track || Model.trackType(track) !== 'effect') return;
+            ids.add(id);
+            if (track.routeTo && track.routeTo !== 'master') add(track.routeTo);
+            (track.sends || []).forEach(send => {
+                if (send && send.on !== false && send.targetId) add(send.targetId);
+            });
+        };
+        (project.tracks || []).filter(track => track.solo).forEach(track => {
+            if (track.routeTo && track.routeTo !== 'master') add(track.routeTo);
+            (track.sends || []).forEach(send => {
+                if (send && send.on !== false && send.targetId) add(send.targetId);
+            });
+        });
+        return ids;
+    };
 
     const automationSegments = (clips, from, to) => {
         if (!clips.length) return [{start: from, end: to, active: true}];
@@ -3123,6 +3226,7 @@ const Engine = (() => {
             this.project = project;
             this.syncMaster(project);
             const anySolo = project.tracks.some(t => t.solo);
+            const soloEffects = anySolo ? soloEffectIds(project) : new Set();
             const disconnected = Model.disconnectedTrackIds(project);
             const alive = new Set();
             project.tracks.forEach(track => {
@@ -3140,7 +3244,7 @@ const Engine = (() => {
                     bus.sig = sig;
                     this.buses.set(track.id, bus);
                 }
-                const audible = !track.mute && (!anySolo || track.solo);
+                const audible = !track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
                 const target = audible && !disconnected.has(track.id) ? track.vol : 0;
                 bus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.02);
                 if (bus.panner.pan) bus.panner.pan.setTargetAtTime(track.pan || 0, ac.currentTime, 0.02);
@@ -3161,7 +3265,10 @@ const Engine = (() => {
                     bus.route.connect(target ? target.gain : this.master);
                 }
                 if (!bus.aux) bus.aux = new Map();
-                bus.aux.forEach(node => { try { node.disconnect(); } catch (error) { } });
+                bus.aux.forEach(node => {
+                    try { if (bus.analyser && bus.analyser.disconnect) bus.analyser.disconnect(node); } catch (error) { }
+                    try { node.disconnect(); } catch (error) { }
+                });
                 bus.aux.clear();
                 (track.sends || []).forEach(send => {
                     if (send.on === false || !send.targetId) return;
@@ -3273,11 +3380,13 @@ const Engine = (() => {
             const project = this.project;
             if (!project || !this.ac) return;
             const anySolo = project.tracks.some(t => t.solo);
+            const soloEffects = anySolo ? soloEffectIds(project) : new Set();
+            const fxUpdates = new Map();
             project.tracks.forEach(track => {
                 if (!track.automation || !track.automation.length) return;
                 const bus = this.buses.get(track.id);
                 if (!bus) return;
-                const audible = !track.mute && (!anySolo || track.solo);
+                const audible = !track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
                 track.automation.forEach(auto => {
                     const value = Model.automationValueAt(auto, beat);
                     if (value == null) {
@@ -3291,7 +3400,7 @@ const Engine = (() => {
                         else if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
                             const parts = auto.target.split(':');
                             const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
-                            if (module && module.apply) module.apply(Object.assign({}, module.fx.params, {[parts[2]]: fallback}), project.bpm);
+                            if (module && module.apply) { let params = fxUpdates.get(module); if (!params) { params = Object.assign({}, module.fx.params); fxUpdates.set(module, params); } params[parts[2]] = fallback; }
                         }
                         return;
                     }
@@ -3307,10 +3416,15 @@ const Engine = (() => {
                         const parts = auto.target.split(':');
                         const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
                         if (module && module.apply) {
-                            module.apply(Object.assign({}, module.fx.params, {[parts[2]]: value}), project.bpm);
+                            let params = fxUpdates.get(module);
+                            if (!params) { params = Object.assign({}, module.fx.params); fxUpdates.set(module, params); }
+                            params[parts[2]] = value;
                         }
                     }
                 });
+            });
+            fxUpdates.forEach((params, module) => {
+                if (module && module.apply) module.apply(params, project.bpm);
             });
         }
 
@@ -3529,12 +3643,17 @@ const Engine = (() => {
             reverb.connect(master);
 
             const anySolo = project.tracks.some(t => t.solo);
+            const soloEffects = anySolo ? soloEffectIds(project) : new Set();
             const disconnected = Model.disconnectedTrackIds(project);
+            const renderList = renderTracks(project, opts.onlyTrackId);
+            const anySoloTrack = project.tracks.some(t => t.solo);
+            const audibleList = renderList.filter(track => opts.onlyTrackId
+                ? !track.mute
+                : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)))));
             const graph = {ac, buses: new Map(), noise};
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+            renderList.forEach(track => {
                 const bus = buildTrackChain(ac, track, master, send, bpm);
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo));
+                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
                 bus.gain.gain.value = audible && !disconnected.has(track.id) ? track.vol : 0;
                 if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
                 bus.low.gain.value = track.eq.low || 0;
@@ -3544,7 +3663,7 @@ const Engine = (() => {
                 graph.buses.set(track.id, bus);
             });
 
-            project.tracks.forEach(track => {
+            renderList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
                 if (!disconnected.has(track.id)) {
@@ -3565,14 +3684,13 @@ const Engine = (() => {
                 });
             });
 
-            const anySoloTrack = project.tracks.some(t => t.solo);
             const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
             const step = Math.max(0.25, (toBeat - fromBeat) / 2048);
-            project.tracks.forEach(track => {
-                if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+            const fxEvents = new Map();
+            audibleList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
-                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo));
+                const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
                 (track.automation || []).forEach(auto => {
                     const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
                     if (!points.length) return;
@@ -3606,27 +3724,42 @@ const Engine = (() => {
                     const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
                     if (!module || !module.apply) return;
                     const fallback = Number.isFinite(auto.def) ? auto.def : module.fx.params[parts[2]];
-                    const apply = (beat, value) => {
-                        fxClock = beatTime(beat);
-                        module.apply(Object.assign({}, module.fx.params, {[parts[2]]: value}), bpm);
+                    const queue = (beat, value) => {
+                        const time = beatTime(beat);
+                        let times = fxEvents.get(module);
+                        if (!times) {
+                            times = new Map();
+                            fxEvents.set(module, times);
+                        }
+                        let params = times.get(time);
+                        if (!params) {
+                            params = {};
+                            times.set(time, params);
+                        }
+                        params[parts[2]] = value;
                     };
-                    try {
-                        segments.forEach(({start, end, active}) => {
-                            if (!active) {
-                                apply(start, fallback);
-                                return;
-                            }
-                            const beats = new Set([start]);
-                            points.forEach(point => { if (point.beat > start && point.beat < end) beats.add(point.beat); });
-                            for (let beat = start + step; beat < end; beat += step) beats.add(beat);
-                            if (end === toBeat) beats.add(end);
-                            Array.from(beats).sort((a, b) => a - b).forEach(beat => apply(beat, valueAt(beat)));
-                        });
-                    } finally {
-                        fxClock = null;
-                    }
+                    segments.forEach(({start, end, active}) => {
+                        if (!active) {
+                            queue(start, fallback);
+                            return;
+                        }
+                        const beats = new Set([start]);
+                        points.forEach(point => { if (point.beat > start && point.beat < end) beats.add(point.beat); });
+                        for (let beat = start + step; beat < end; beat += step) beats.add(beat);
+                        if (end === toBeat) beats.add(end);
+                        Array.from(beats).sort((a, b) => a - b).forEach(beat => queue(beat, valueAt(beat)));
+                    });
                 });
             });
+            fxEvents.forEach((times, module) => {
+                const current = Object.assign({}, module.fx.params);
+                Array.from(times.keys()).sort((a, b) => a - b).forEach(time => {
+                    Object.assign(current, times.get(time));
+                    fxClock = time;
+                    module.apply(Object.assign({}, current), bpm);
+                });
+            });
+            fxClock = null;
 
             const overlap = item => {
                 const start = Math.max(item.start, fromBeat);
@@ -3636,8 +3769,7 @@ const Engine = (() => {
             const savedBpm = this.currentBpm;
             this.currentBpm = bpm;
             try {
-                project.tracks.forEach(track => {
-                    if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                audibleList.forEach(track => {
                     (track.audio || []).forEach(clip => {
                         const slice = overlap(clip);
                         if (!slice) return;
@@ -3646,8 +3778,7 @@ const Engine = (() => {
                         this.scheduleAudio(track, {...clip, ...slice, offset}, beatTime(slice.start), graph);
                     });
                 });
-                project.tracks.forEach(track => {
-                    if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
+                audibleList.forEach(track => {
                     track.notes.forEach(note => {
                         const slice = overlap(note);
                         if (slice) this.voice(track, {...note, ...slice}, beatTime(slice.start), graph);
@@ -3682,9 +3813,17 @@ const Engine = (() => {
         return ids;
     };
 
-    const renderTracks = (project, onlyTrackId) => onlyTrackId
-        ? (project.tracks || []).filter(track => track.id === onlyTrackId)
-        : (project.tracks || []);
+    const renderTracks = (project, onlyTrackId) => {
+        const tracks = project.tracks || [];
+        if (onlyTrackId) return tracks.filter(track => track.id === onlyTrackId);
+        const anySolo = tracks.some(track => track.solo);
+        const effects = anySolo ? soloEffectIds(project) : new Set();
+        return tracks.filter(track => {
+            if (track.mute) return false;
+            if (!anySolo) return true;
+            return track.solo || (Model.trackType(track) === 'effect' && effects.has(track.id));
+        });
+    };
 
     return {INSTRUMENTS, instOf, instFor, isDrumInst, sampleIds, renderTracks, MusicEngine};
 })();
@@ -7142,16 +7281,18 @@ const Panels = (() => {
         ]));
 
         const seconds = Core.beatToTime(Model.totalBeats(project), project.bpm);
+        const lastSavedEl = el('b', {class: 'gmw-last-saved', text: fmtDate(project.lastSavedAt)});
+        ui.lastSavedEl = lastSavedEl;
         const info = el('div', {class: 'gmw-info'}, [
             ['时长', Core.formatDuration(seconds) + ' · ' + project.bars + ' 小节'],
             ['创建', fmtDate(project.createdAt)],
-            ['上次保存', fmtDate(project.lastSavedAt)],
+            ['上次保存', lastSavedEl],
             ['本次编辑', Math.max(1, Math.round((Date.now() - ui.startedAt) / 60000)) + ' 分钟'],
             ['音符', String(project.tracks.reduce((sum, track) => sum + track.notes.length, 0))],
             ['轨道', String(project.tracks.length)]
         ].map(row => el('div', {class: 'gmw-info-row'}, [
             el('span', {text: row[0]}),
-            el('b', {text: row[1]})
+            typeof row[1] === 'string' ? el('b', {text: row[1]}) : row[1]
         ])));
         node.append(el('div', {class: 'gmw-drawer-sub', text: '工程信息'}), info);
 
@@ -12038,11 +12179,13 @@ const UI = (() => {
             }
             if (kind === 'audio') {
                 const rest = bounds.end - at;
-                const offset = clip.offset + Core.beatToTime(at - clip.start, this.state.project.bpm);
+                const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+                const offset = (clip.offset || 0) + Core.beatToTime(at - clip.start, this.state.project.bpm) * rate;
                 const total = Math.max(1, clip.peaks.length);
                 const cut = Math.max(1, Math.min(total - 1, Math.round(((at - clip.start) / clip.dur) * total)));
                 const right = Model.createAudioClip({
                     sampleId: clip.sampleId, name: clip.name, start: at, dur: rest, offset,
+                    gain: clip.gain, pitch: clip.pitch, speed: clip.speed, reverse: clip.reverse,
                     peaks: clip.peaks.slice(cut)
                 });
                 clip.dur = at - clip.start;
@@ -12333,7 +12476,9 @@ const UI = (() => {
             this.state.project.lastSavedAt = Number(timestamp) || Date.now();
             this.updateTitle();
             this.updateCounter();
-            if (this.drawers.project) this.openDrawerContent('project');
+            if (this.lastSavedEl && this.lastSavedEl.isConnected) {
+                this.lastSavedEl.textContent = Panels.fmtDate(this.state.project.lastSavedAt);
+            }
         }
 
         sampleIdsOfProject(project) {
