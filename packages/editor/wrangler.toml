@@ -1,0 +1,8 @@
+name = "gandi3"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
