@@ -1464,7 +1464,32 @@ const Model = (() => {
                 errors.push(track.name + '：连接有循环（' + names.join(' → ') + '）');
             }
         });
+        const bad = new Set();
+        project.tracks.forEach(track => {
+            if (errors.some(message => message.indexOf(track.name + '：') === 0)) bad.add(track.id);
+        });
+        let changed = true;
+        while (changed) {
+            changed = false;
+            project.tracks.forEach(track => {
+                if (bad.has(track.id)) return;
+                const routeBad = track.routeTo && track.routeTo !== 'master' && bad.has(track.routeTo);
+                const sendBad = (track.sends || []).some(send => send && send.on !== false && send.targetId && bad.has(send.targetId));
+                if (routeBad || sendBad) {
+                    errors.push(track.name + '：上游连接已断开');
+                    bad.add(track.id);
+                    changed = true;
+                }
+            });
+        }
         return errors;
+    };
+
+    const disconnectedTrackIds = project => {
+        const names = new Set(routeErrors(project).map(message => message.slice(0, Math.max(0, message.indexOf('：')))));
+        const ids = new Set();
+        project.tracks.forEach(track => { if (names.has(track.name)) ids.add(track.id); });
+        return ids;
     };
 
     const connectError = (project, trackId, target) => {
@@ -1501,7 +1526,7 @@ const Model = (() => {
     return {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
-        trackType, effectTracks, validRouteTargets, routeErrors, connectError, connectTrack, inlineVolumeAutos,
+        trackType, effectTracks, validRouteTargets, routeErrors, disconnectedTrackIds, connectError, connectTrack, inlineVolumeAutos,
         FX_TYPES, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
@@ -3098,6 +3123,7 @@ const Engine = (() => {
             this.project = project;
             this.syncMaster(project);
             const anySolo = project.tracks.some(t => t.solo);
+            const disconnected = Model.disconnectedTrackIds(project);
             const alive = new Set();
             project.tracks.forEach(track => {
                 alive.add(track.id);
@@ -3115,7 +3141,7 @@ const Engine = (() => {
                     this.buses.set(track.id, bus);
                 }
                 const audible = !track.mute && (!anySolo || track.solo);
-                const target = audible ? track.vol : 0;
+                const target = audible && !disconnected.has(track.id) ? track.vol : 0;
                 bus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.02);
                 if (bus.panner.pan) bus.panner.pan.setTargetAtTime(track.pan || 0, ac.currentTime, 0.02);
                 else if (bus.panner.setPosition) bus.panner.setPosition(track.pan || 0, 0, 1 - Math.abs(track.pan || 0));
@@ -3125,20 +3151,21 @@ const Engine = (() => {
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
                 bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
             });
-            const routingBroken = Model.routeErrors(project).some(message => message.indexOf('未连接发送或效果轨') < 0);
             project.tracks.forEach(track => {
                 const bus = this.buses.get(track.id);
                 if (!bus) return;
                 try { bus.route.disconnect(); } catch (e) { }
-                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
-                    ? null : this.buses.get(track.routeTo);
-                bus.route.connect(target ? target.gain : this.master);
+                if (!disconnected.has(track.id)) {
+                    const target = !track.routeTo || track.routeTo === 'master'
+                        ? null : this.buses.get(track.routeTo);
+                    bus.route.connect(target ? target.gain : this.master);
+                }
                 if (!bus.aux) bus.aux = new Map();
                 bus.aux.forEach(node => { try { node.disconnect(); } catch (error) { } });
                 bus.aux.clear();
                 (track.sends || []).forEach(send => {
                     if (send.on === false || !send.targetId) return;
-                    if (routingBroken) return;
+                    if (disconnected.has(track.id) || disconnected.has(send.targetId)) return;
                     const targetTrack = project.tracks.filter(item => item.id === send.targetId)[0];
                     const auxTarget = this.buses.get(send.targetId);
                     if (!auxTarget || !targetTrack || Model.trackType(targetTrack) !== 'effect') return;
@@ -3502,12 +3529,13 @@ const Engine = (() => {
             reverb.connect(master);
 
             const anySolo = project.tracks.some(t => t.solo);
+            const disconnected = Model.disconnectedTrackIds(project);
             const graph = {ac, buses: new Map(), noise};
             project.tracks.forEach(track => {
                 if (opts.onlyTrackId && track.id !== opts.onlyTrackId) return;
                 const bus = buildTrackChain(ac, track, master, send, bpm);
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo));
-                bus.gain.gain.value = audible ? track.vol : 0;
+                bus.gain.gain.value = audible && !disconnected.has(track.id) ? track.vol : 0;
                 if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
                 bus.low.gain.value = track.eq.low || 0;
                 bus.mid.gain.value = track.eq.mid || 0;
@@ -3516,16 +3544,17 @@ const Engine = (() => {
                 graph.buses.set(track.id, bus);
             });
 
-            const routingBroken = Model.routeErrors(project).some(message => message.indexOf('未连接发送或效果轨') < 0);
             project.tracks.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
-                const target = routingBroken || !track.routeTo || track.routeTo === 'master'
-                    ? null : graph.buses.get(track.routeTo);
-                bus.route.connect(target ? target.gain : master);
+                if (!disconnected.has(track.id)) {
+                    const target = !track.routeTo || track.routeTo === 'master'
+                        ? null : graph.buses.get(track.routeTo);
+                    bus.route.connect(target ? target.gain : master);
+                }
                 (track.sends || []).forEach(send => {
                     if (send.on === false || !send.targetId) return;
-                    if (routingBroken) return;
+                    if (disconnected.has(track.id) || disconnected.has(send.targetId)) return;
                     const targetTrack = project.tracks.filter(item => item.id === send.targetId)[0];
                     const auxTarget = graph.buses.get(send.targetId);
                     if (!auxTarget || !targetTrack || Model.trackType(targetTrack) !== 'effect') return;
@@ -4823,6 +4852,21 @@ const Arrange = (() => {
     const ROW_H = 54;
     const GAP = 0.75;          // 两个音之间超过这个空隙就算新片段
 
+    const roundRectPath = (ctx, x, y, w, h, radius) => {
+        const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    };
+
     const ensureClip = (track, start, end) => {
         const notes = track.notes.filter(note => note.start >= start - 1e-6 && note.start < end - 1e-6);
         const existing = notes.filter(note => note.clipId)[0];
@@ -5272,11 +5316,12 @@ const Arrange = (() => {
                         const x = this.xOf(clip.start);
                         const w = Math.max(8, (clip.end - clip.start) * this.ppb);
                         if (x > width || x + w < 0) return;
+                        const y = top + 4;
+                        const h = this.rowH - 9;
+                        roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
                         ctx.fillStyle = track.color || colors.accent;
-                        ctx.globalAlpha = 0.16;
-                        ctx.fillRect(x, top + 4, w, this.rowH - 8);
-                        ctx.globalAlpha = 0.8;
-                        ctx.strokeRect(x + 0.5, top + 4.5, w - 1, this.rowH - 9);
+                        ctx.globalAlpha = 0.62;
+                        ctx.fill();
                         ctx.globalAlpha = 1;
                         const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
                         if (points.length) {
@@ -5324,12 +5369,12 @@ const Arrange = (() => {
                         const x = this.xOf(clip.start);
                         const w = Math.max(8, (clip.end - clip.start) * this.ppb);
                         if (x > width || x + w < 0) return;
+                        const y = top + 4;
+                        const h = this.rowH - 9;
+                        roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
                         ctx.fillStyle = color;
-                        ctx.globalAlpha = 0.18;
-                        ctx.fillRect(x, top + 5, w, this.rowH - 10);
-                        ctx.globalAlpha = 0.75;
-                        ctx.strokeStyle = color;
-                        ctx.strokeRect(x + 0.5, top + 5.5, w - 1, this.rowH - 11);
+                        ctx.globalAlpha = 0.62;
+                        ctx.fill();
                         ctx.globalAlpha = 1;
                     });
                     const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
@@ -8223,7 +8268,34 @@ const UI = (() => {
                 this.state.aScrollY = this.stripList.scrollTop;
                 this.arrange.render();
             }, true);
+            const resetRange = input => {
+                if (!input || !input._gmwDefault) return;
+                input.value = input._gmwDefault;
+                input.dispatchEvent(new Event('input', {bubbles: true}));
+                input.dispatchEvent(new Event('change', {bubbles: true}));
+            };
+            this.root.addEventListener('dblclick', event => {
+                const range = event.target && event.target.closest && event.target.closest('input[type=range]');
+                if (range) {
+                    if (range._gmwDefault == null) range._gmwDefault = range.defaultValue || range.value;
+                    resetRange(range);
+                }
+            });
             this.root.addEventListener('pointerdown', event => {
+                const range = event.target && event.target.closest && event.target.closest('input[type=range]');
+                if (range) {
+                    if (range._gmwDefault == null) range._gmwDefault = range.value;
+                    const now = Date.now();
+                    if (this.lastRange === range && now - (this.lastRangeAt || 0) < 380) {
+                        resetRange(range);
+                        this.lastRange = null;
+                        this.lastRangeAt = 0;
+                        event.preventDefault();
+                        return;
+                    }
+                    this.lastRange = range;
+                    this.lastRangeAt = now;
+                }
                 setTimeout(() => this.checkRouteStatus(), 0);
                 if (event.target === this.root || event.target === this.surface) this.root.focus({preventScroll: true});
                 const onCanvas = event.target && event.target.tagName === 'CANVAS';
@@ -8280,7 +8352,7 @@ const UI = (() => {
                 dockDrag.moved = true;
                 if (this.state.dockKind === 'none') return;
                 const next = dockDrag.height + dy;
-                if (next < 48) {
+                if (next < 32) {
                     if (!this.vizOpen) this.setKeysVisible(false);
                 } else {
                     this.setKeyboardHeight(next);
@@ -9779,7 +9851,7 @@ const UI = (() => {
         }
 
         syncPadsHeight() {
-            if (this.padsBox) this.padsBox.style.height = Math.max(72, this.state.keysH) + 'px';
+            if (this.padsBox) this.padsBox.style.height = Math.max(32, this.state.keysH) + 'px';
         }
 
         buildAudioDock() {
@@ -9800,13 +9872,10 @@ const UI = (() => {
             });
             if (!clips.length) list.append(el('span', {class: 'gmw-hint', text: '还没有音频片段'}));
             this.audioBox.replaceChildren(
-                el('div', {class: 'gmw-audio-head'}, [
-                    el('b', {text: 'Audio Clip Track'}),
-                    el('button', {class: 'gmw-mini', text: '＋ 导入音频', onclick: () => this.importAudio()})
-                ]),
+                el('div', {class: 'gmw-audio-head'}, [el('b', {text: 'Audio Clip Track'})]),
                 list
             );
-            this.audioBox.style.height = Math.max(72, this.state.keysH) + 'px';
+            this.audioBox.style.height = Math.max(32, this.state.keysH) + 'px';
         }
 
         buildPads() {
@@ -9959,8 +10028,9 @@ const UI = (() => {
         }
 
         setKeyboardHeight(height) {
-            this.state.keysH = Core.clamp(height, 72, 340);
+            this.state.keysH = Core.clamp(height, 32, 340);
             this.keysBox.style.height = this.state.keysH + 'px';
+            if (this.audioBox) this.audioBox.style.height = Math.max(32, this.state.keysH) + 'px';
             this.syncPadsHeight();
             this.resizeViews();
         }
