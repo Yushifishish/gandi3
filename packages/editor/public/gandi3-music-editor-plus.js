@@ -5266,6 +5266,11 @@ const Arrange = (() => {
             return best;
         }
 
+        volumeFits(auto, start, duration, exclude) {
+            const end = start + duration;
+            return !((auto.clips || []).some(clip => clip !== exclude && start < clip.end - 1e-6 && end > clip.start + 1e-6));
+        }
+
         volumeClipAt(x, y) {
             const index = this.trackIndexAt(y);
             if (index < 0) return null;
@@ -5521,14 +5526,14 @@ const Arrange = (() => {
             project.tracks.forEach((track, index) => {
                 const top = this.rowOf(this.trackRow(index));
                 if (top > height || top + this.rowH < RULER_H) return;
-                if (track.id === state.activeTrackId && !state.masterSelected) {
+                if (track.id === state.activeTrackId && !state.masterSelected && !state.autoEdit) {
                     ctx.fillStyle = track.color;
                     ctx.globalAlpha = 0.07;
                     ctx.fillRect(0, top, width, this.rowH);
                     ctx.globalAlpha = 1;
                 }
                 if (top > height || top + this.rowH < RULER_H) return;
-                const active = track.id === state.activeTrackId;
+                const active = track.id === state.activeTrackId && !state.masterSelected && !state.autoEdit;
                 ctx.fillStyle = active ? (colors.rowActive || colors.row) : (index % 2 ? colors.row : colors.blackRow);
                 ctx.fillRect(0, top, width, this.rowH);
                 ctx.fillStyle = track.color;
@@ -5546,10 +5551,19 @@ const Arrange = (() => {
                 (track.automation || []).filter(auto => !Model.inlineVolumeAutos(track).some(item => item.id === auto.id)).forEach((auto, autoIndex) => {
                     const top = this.rowOf(this.trackRow(index) + 1 + autoIndex);
                     if (top > height || top + this.rowH < RULER_H) return;
-                    ctx.fillStyle = colors.row;
+                    const autoActive = state.autoEdit && state.autoEdit.trackId === track.id && state.autoEdit.id === auto.id;
+                    if (autoActive) {
+                        ctx.fillStyle = track.color;
+                        ctx.globalAlpha = 0.07;
+                        ctx.fillRect(0, top, width, this.rowH);
+                        ctx.globalAlpha = 1;
+                    }
+                    ctx.fillStyle = autoActive ? (colors.rowActive || colors.row) : (index % 2 ? colors.row : colors.blackRow);
                     ctx.fillRect(0, top, width, this.rowH);
                     ctx.fillStyle = track.color || colors.accent;
+                    ctx.globalAlpha = autoActive ? 0.9 : 0.45;
                     ctx.fillRect(0, top, 3, this.rowH);
+                    ctx.globalAlpha = 1;
                     ctx.strokeStyle = colors.line;
                     ctx.beginPath(); ctx.moveTo(0, top + this.rowH + 0.5); ctx.lineTo(width, top + this.rowH + 0.5); ctx.stroke();
                 });
@@ -6156,19 +6170,17 @@ const Arrange = (() => {
                         return;
                     }
                     this.state.clipSel = {trackId: volumeHit.track.id, start: volumeHit.clip.start, end: volumeHit.clip.end, kind: 'volume', clipId: volumeHit.clip.id, autoId: volumeHit.auto.id};
-                    const editing = this.state.volumeEdit &&
-                        this.state.volumeEdit.trackId === volumeHit.track.id &&
-                        this.state.volumeEdit.autoId === volumeHit.auto.id &&
-                        this.state.volumeEdit.clipId === volumeHit.clip.id;
                     this.render();
                     this.drag = {
-                        mode: editing ? 'volume-clip' : 'volume-menu', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
-                        startX: p.x, startY: p.y, beat: Math.max(0, this.snap(this.beatAt(p.x))),
-                        value: this.autoValueAtY(volumeHit.auto, volumeHit.top, p.y),
+                        mode: 'volume-move', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
+                        startX: p.x, startY: p.y,
+                        grabBeat: this.beatAt(p.x) - volumeHit.clip.start,
+                        duration: volumeHit.clip.end - volumeHit.clip.start,
+                        lastStart: volumeHit.clip.start,
                         moved: false, longTimer: null
                     };
                     this.drag.longTimer = setTimeout(() => {
-                        if (this.drag && (this.drag.mode === 'volume-clip' || this.drag.mode === 'volume-menu') && !this.drag.moved) {
+                        if (this.drag && this.drag.mode === 'volume-move' && !this.drag.moved) {
                             const drag = this.drag;
                             this.drag = null;
                             if (this.onVolumeClipMenu) this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
@@ -6336,19 +6348,20 @@ const Arrange = (() => {
                     this.render();
                     return;
                 }
-                if (drag.mode === 'volume-clip') {
-                    drag.lastX = p.x;
-                    drag.lastY = p.y;
+                if (drag.mode === 'volume-move') {
                     if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
                         drag.moved = true;
                         if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
                     }
-                    return;
-                }
-                if (drag.mode === 'volume-menu') {
-                    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
-                        drag.moved = true;
-                        if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
+                    if (drag.moved) {
+                        const start = Math.max(0, this.snap(this.beatAt(p.x) - drag.grabBeat));
+                        if (this.volumeFits(drag.auto, start, drag.duration, drag.clip)) {
+                            drag.clip.start = start;
+                            drag.clip.end = start + drag.duration;
+                            drag.lastStart = start;
+                            this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
+                            this.render();
+                        }
                     }
                     return;
                 }
@@ -6432,15 +6445,9 @@ const Arrange = (() => {
                     this.render();
                     return;
                 }
-                if (drag.mode === 'volume-clip') {
-                    if (!drag.moved && this.onAutomationAddPoint) {
-                        this.onAutomationAddPoint(drag.track, drag.auto, drag.beat, drag.value);
-                    }
-                    this.render();
-                    return;
-                }
-                if (drag.mode === 'volume-menu') {
-                    if (!drag.moved && this.onVolumeClipMenu) {
+                if (drag.mode === 'volume-move') {
+                    if (drag.moved) this.onEdit();
+                    else if (this.onVolumeClipMenu) {
                         this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
                     }
                     this.render();
@@ -7860,6 +7867,8 @@ const UI = (() => {
                 audioZoom: 1,
                 audioScroll: 0,
                 volumeEdit: null,
+                volumeZoom: 1,
+                volumeCenter: 0,
                 stripsExpanded: true,
                 stripsUserToggled: false,
                 recording: false,
@@ -7929,10 +7938,7 @@ const UI = (() => {
 .gmw-pad.on { background:var(--gmw-accent); color:#08121f; }
 .gmw-pad.dragging { opacity:.45; }
 .gmw-pad-name { pointer-events:none; }
-.gmw-strip-sub { background:rgba(0,0,0,.18); }
 .gmw-strip-sub-name { font-size:10px; color:var(--gmw-dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
-.gmw-strip-sub.active { background:var(--gmw-input); }
-.gmw-sub-color { flex:none; width:4px; min-width:4px; height:100%; border-radius:0; opacity:.85; }
 .gmw-strip-warn { color:#ffd166; font-size:9px; white-space:nowrap; }
 .gmw button.gmw-strip-error { border:0; background:transparent; color:#ff3b3b; font-size:9px; font-weight:700; padding:0 2px; white-space:nowrap; cursor:pointer; }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
@@ -7945,6 +7951,9 @@ const UI = (() => {
 .gmw-audio-control input[type=range] { width:100%; accent-color:var(--gmw-accent); }
 .gmw-audio-toggle { flex-direction:row; align-items:center; justify-content:space-between; }
 .gmw-audio-value { color:var(--gmw-text); }
+.gmw-audio-kv { font-size:11px; color:var(--gmw-dim); line-height:1.5; }
+.gmw-volume-zoom-btns { display:flex; gap:6px; }
+.gmw-volume-zoom-btns .gmw-mini { flex:1; }
 .gmw-audio-dock { padding:8px 10px; display:flex; flex-direction:column; gap:6px; background:var(--gmw-panel); }
 .gmw-audio-head { display:flex; justify-content:space-between; align-items:center; }
 .gmw-audio-clips { display:flex; gap:6px; flex-wrap:wrap; overflow:auto; }
@@ -8317,8 +8326,11 @@ const UI = (() => {
             this.audioEditCanvas = el('canvas', {class: 'gmw-audio-edit-canvas'});
             this.audioMenuEl = el('div', {class: 'gmw-audio-menu'});
             this.audioEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.audioEditCanvas, this.audioMenuEl]);
+            this.volumeEditCanvas = el('canvas', {class: 'gmw-audio-edit-canvas'});
+            this.volumeMenuEl = el('div', {class: 'gmw-audio-menu'});
+            this.volumeEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.volumeEditCanvas, this.volumeMenuEl]);
             this.rollBox.append(this.rollCloseBtn);
-            this.surface = el('div', {class: 'gmw-surface'}, [this.arrangeView, this.rollBox, this.mixerEl, this.audioEditView]);
+            this.surface = el('div', {class: 'gmw-surface'}, [this.arrangeView, this.rollBox, this.mixerEl, this.audioEditView, this.volumeEditView]);
 
             this.playBtn = el('button', {class: 'gmw-play', html: '<span class="gmw-ico play"></span>', title: '播放 / 暂停（空格）', onclick: () => this.togglePlay()});
             this.recBtn = el('button', {class: 'gmw-tbtn gmw-rec', title: '录音：边放边把弹的音录进当前轨道', onclick: () => this.toggleRecord()}, [
@@ -8556,12 +8568,236 @@ const UI = (() => {
             canvas.addEventListener('pointercancel', end);
         }
 
+        volumeRange(auto, clip) {
+            const duration = Math.max(0.25, clip.end - clip.start);
+            const zoom = Core.clamp(this.state.volumeZoom || 1, 1, 8);
+            const span = duration / zoom;
+            let start = (this.state.volumeCenter || (clip.start + duration / 2)) - span / 2;
+            start = Core.clamp(start, clip.start, Math.max(clip.start, clip.end - span));
+            if (clip.end - clip.start <= span + 1e-6) start = clip.start;
+            return {start, end: start + span, span, zoom};
+        }
+
+        volumeEditorHit(event) {
+            const editor = this.state.volumeEdit;
+            if (!editor) return null;
+            const track = this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
+            const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
+            const clip = auto && (auto.clips || []).filter(item => item.id === editor.clipId)[0];
+            if (!track || !auto || !clip) return null;
+            const canvas = this.volumeEditCanvas;
+            const rect = canvas.getBoundingClientRect();
+            const width = Math.max(1, rect.width || 1);
+            const height = Math.max(1, rect.height || 1);
+            const range = this.volumeRange(auto, clip);
+            const spec = Model.automationSpec(auto);
+            const x = (event ? event.clientX : 0) - rect.left;
+            const y = (event ? event.clientY : 0) - rect.top;
+            const beat = range.start + Core.clamp(x / width, 0, 1) * (range.end - range.start);
+            const value = spec.max - Core.clamp((y - 24) / Math.max(1, height - 48), 0, 1) * (spec.max - spec.min);
+            return {track, auto, clip, range, spec, beat, value, x, y, width, height};
+        }
+
+        openVolumeEditor(track, auto, clip) {
+            if (!track || !auto || !clip) return;
+            this.closeDrawers();
+            this.closeClipMenu();
+            this.state.volumeEdit = {trackId: track.id, autoId: auto.id, clipId: clip.id};
+            this.state.volumeZoom = 1;
+            this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
+            this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
+            this.setView('volumeEdit');
+            this.buildVolumeEditorMenu();
+            this.renderVolumeEditor();
+        }
+
+        closeVolumeEditor() {
+            this.state.volumeEdit = null;
+            this.state.volumeZoom = 1;
+            this.setView('arrange');
+            if (this.arrange) this.arrange.render();
+        }
+
+        buildVolumeEditorMenu() {
+            const el = Widgets.el;
+            const editor = this.state.volumeEdit;
+            const track = editor && this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
+            const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
+            const clip = auto && (auto.clips || []).filter(item => item.id === editor.clipId)[0];
+            if (!track || !auto || !clip) return;
+            const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => this.closeVolumeEditor()});
+            this.volumeZoomLabel = el('span', {class: 'gmw-audio-value', text: (this.state.volumeZoom || 1).toFixed(1) + '×'});
+            const zoom = factor => {
+                this.state.volumeZoom = Core.clamp((this.state.volumeZoom || 1) * factor, 1, 8);
+                if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = this.state.volumeZoom.toFixed(1) + '×';
+                this.renderVolumeEditor();
+            };
+            this.volumeMenuEl.replaceChildren(
+                el('div', {class: 'gmw-audio-menu-head'}, [el('b', {text: (track.name || '') + ' · 音量'}), close]),
+                el('div', {class: 'gmw-audio-kv'}, [el('span', {text: '在画布上按住拖动即可划线加点'})]),
+                el('div', {class: 'gmw-audio-control'}, [
+                    el('label', {}, [el('span', {text: '缩放'}), this.volumeZoomLabel]),
+                    el('div', {class: 'gmw-volume-zoom-btns'}, [
+                        el('button', {class: 'gmw-mini', text: '−', title: '缩小', onclick: () => zoom(0.8)}),
+                        el('button', {class: 'gmw-mini', text: '+', title: '放大', onclick: () => zoom(1.25)}),
+                        el('button', {class: 'gmw-mini', text: '适合', title: '显示整段', onclick: () => {
+                            this.state.volumeZoom = 1;
+                            this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
+                            if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = '1.0×';
+                            this.renderVolumeEditor();
+                        }})
+                    ])
+                ])
+            );
+        }
+
+        bindVolumeEditor() {
+            const canvas = this.volumeEditCanvas;
+            if (!canvas) return;
+            let drag = null;
+            const addAt = event => {
+                const hit = this.volumeEditorHit(event);
+                if (!hit) return null;
+                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return null;
+                const point = Model.addAutomationPoint(hit.auto, hit.beat, hit.value);
+                this.renderVolumeEditor();
+                return {point, hit};
+            };
+            canvas.addEventListener('pointerdown', event => {
+                if (!this.state.volumeEdit || event.button === 2) return;
+                event.preventDefault();
+                const hit = this.volumeEditorHit(event);
+                if (!hit) return;
+                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
+                drag = {pointerId: event.pointerId, lastBeat: hit.beat};
+                try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
+                addAt(event);
+            });
+            canvas.addEventListener('pointermove', event => {
+                if (!drag || event.pointerId !== drag.pointerId) return;
+                const hit = this.volumeEditorHit(event);
+                if (!hit) return;
+                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
+                if (Math.abs(hit.beat - drag.lastBeat) < 0.03) return;
+                drag.lastBeat = hit.beat;
+                addAt(event);
+            });
+            const end = event => {
+                if (!drag || event.pointerId !== drag.pointerId) return;
+                drag = null;
+                this.commit();
+                this.renderVolumeEditor();
+            };
+            canvas.addEventListener('pointerup', end);
+            canvas.addEventListener('pointercancel', end);
+            canvas.addEventListener('wheel', event => {
+                if (!this.state.volumeEdit) return;
+                event.preventDefault();
+                const hit = this.volumeEditorHit(event);
+                if (!hit) return;
+                this.state.volumeCenter = hit.beat;
+                this.state.volumeZoom = Core.clamp((this.state.volumeZoom || 1) * (event.deltaY < 0 ? 1.2 : 0.8), 1, 8);
+                if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = this.state.volumeZoom.toFixed(1) + '×';
+                this.renderVolumeEditor();
+            }, {passive: false});
+        }
+
+        renderVolumeEditor() {
+            const editor = this.state.volumeEdit;
+            const canvas = this.volumeEditCanvas;
+            if (!editor || !canvas) return;
+            const track = this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
+            const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
+            const clip = auto && (auto.clips || []).filter(item => item.id === editor.clipId)[0];
+            if (!track || !auto || !clip) {
+                this.closeVolumeEditor();
+                return;
+            }
+            const rect = this.volumeEditView.getBoundingClientRect();
+            const width = Math.max(180, Math.floor((rect.width || 1000) - 220));
+            const height = Math.max(160, Math.floor(rect.height || 360));
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            canvas.style.width = width + 'px';
+            canvas.style.height = height + 'px';
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+            const colors = this.state.colors || Widgets.DARK;
+            const range = this.volumeRange(auto, clip);
+            const spec = Model.automationSpec(auto);
+            const top = 24;
+            const bottom = height - 24;
+            const xOf = beat => (beat - range.start) / Math.max(1e-6, range.end - range.start) * (width - 20) + 10;
+            const yOf = value => bottom - Core.clamp((value - spec.min) / Math.max(1e-6, spec.max - spec.min), 0, 1) * (bottom - top);
+            ctx.fillStyle = colors.panel || '#151515';
+            ctx.fillRect(0, 0, width, height);
+            ctx.strokeStyle = colors.line || 'rgba(255,255,255,.12)';
+            const bpb = this.state.project.beatsPerBar || 4;
+            for (let beat = Math.ceil(range.start); beat <= range.end + 1e-6; beat += 1) {
+                const x = xOf(beat);
+                ctx.globalAlpha = beat % bpb === 0 ? 0.6 : 0.16;
+                ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+            }
+            for (let i = 0; i <= 4; i += 1) {
+                const y = top + (bottom - top) * i / 4;
+                ctx.globalAlpha = 0.16;
+                ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(width - 10, y); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = track.color || colors.accent || '#4ea1ff';
+            ctx.globalAlpha = 0.12;
+            const clipLeft = xOf(Math.max(range.start, clip.start));
+            const clipRight = xOf(Math.min(range.end, clip.end));
+            ctx.fillRect(clipLeft, top, Math.max(0, clipRight - clipLeft), bottom - top);
+            ctx.globalAlpha = 1;
+            const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+            if (points.length) {
+                ctx.beginPath();
+                let started = false;
+                const step = Math.max(0.0625, (range.end - range.start) / 500);
+                for (let beat = range.start; beat <= range.end + 1e-6; beat += step) {
+                    const value = Model.automationValueAt(auto, beat);
+                    if (value == null) continue;
+                    const x = xOf(beat);
+                    const y = yOf(value);
+                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+                }
+                if (started) {
+                    ctx.strokeStyle = track.color || colors.accent || '#4ea1ff';
+                    ctx.lineWidth = 1.8;
+                    ctx.stroke();
+                }
+                points.forEach(point => {
+                    const x = xOf(point.beat);
+                    if (x < -10 || x > width + 10) return;
+                    const y = yOf(point.value);
+                    ctx.beginPath();
+                    ctx.arc(x, y, point.curve ? 4 : 4.8, 0, Math.PI * 2);
+                    ctx.fillStyle = point.curve ? '#ffd166' : (track.color || colors.accent || '#4ea1ff');
+                    ctx.fill();
+                    ctx.strokeStyle = '#111';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                });
+            }
+            ctx.fillStyle = colors.text || '#ddd';
+            ctx.font = '11px system-ui, sans-serif';
+            ctx.fillText((track.name || '') + ' · ' + (auto.name || '音量'), 12, 16);
+            ctx.globalAlpha = 0.7;
+            ctx.fillText('缩放 ' + (range.zoom || 1).toFixed(1) + '× · 拖动划线加点', width - 210, 16);
+            ctx.globalAlpha = 1;
+        }
+
         bind() {
             this.keyHandler = event => this.handleKey(event);
             this.root.addEventListener('keydown', this.keyHandler);
 
             this.watchTheme();
             this.bindAudioEditor();
+            this.bindVolumeEditor();
+            this.soloCheckTimer = setInterval(() => this.checkSoloWarnings(), 50);
             this.fullscreenHandler = () => this.syncFullscreenButton();
             document.addEventListener('fullscreenchange', this.fullscreenHandler);
             document.addEventListener('webkitfullscreenchange', this.fullscreenHandler);
@@ -8731,6 +8967,7 @@ const UI = (() => {
             this.piano.resize();
             if (this.state.view === 'mix' && this.player) this.renderPlayerPreview();
             if (this.state.view === 'audioEdit') this.renderAudioClipEditor();
+            if (this.state.view === 'volumeEdit') this.renderVolumeEditor();
             this.syncStripPadding();
         }
 
@@ -8778,18 +9015,20 @@ const UI = (() => {
         setView(view, keepClipEdit) {
             this.state.view = view;
             if (view === 'roll' && !keepClipEdit) this.state.clipEdit = null;
-            const mode = ['arrange', 'roll', 'mix', 'audioEdit'].indexOf(view) >= 0 ? view : 'arrange';
+            const mode = ['arrange', 'roll', 'mix', 'audioEdit', 'volumeEdit'].indexOf(view) >= 0 ? view : 'arrange';
             this.arrangeView.hidden = mode !== 'arrange';
             this.rollBox.hidden = mode !== 'roll';
             if (this.rollCloseBtn) this.rollCloseBtn.hidden = mode !== 'roll';
             this.mixerEl.hidden = mode !== 'mix';
             if (this.audioEditView) this.audioEditView.hidden = mode !== 'audioEdit';
+            if (this.volumeEditView) this.volumeEditView.hidden = mode !== 'volumeEdit';
             this.strips.style.display = mode === 'arrange' ? '' : 'none';
             this.segMix.classList.toggle('on', mode === 'mix');
             this.root.classList.toggle('roll', mode === 'roll');
             this.syncTrackSelect();
             if (mode === 'mix') this.buildMixer();
             if (mode === 'audioEdit') this.renderAudioClipEditor();
+            if (mode === 'volumeEdit') this.renderVolumeEditor();
             this.resizeViews();
             if (mode === 'arrange') this.arrange.render();
             else if (mode === 'roll') this.roll.render();
@@ -9313,7 +9552,7 @@ const UI = (() => {
         }
 
         selectTrack(id, clip) {
-            if (this.state.autoTrackId && this.state.autoTrackId !== id) this.closeAutomation();
+            if (this.state.autoEdit) this.closeAutomation();
             this.state.volumeEdit = null;
             this.state.activeTrackId = id;
             this.state.masterSelected = false;
@@ -9705,7 +9944,7 @@ const UI = (() => {
                 });
 
                 const strip = el('div', {
-                    class: 'gmw-strip' + (track.id === this.state.activeTrackId && !this.state.masterSelected ? ' active' : ''),
+                    class: 'gmw-strip' + (track.id === this.state.activeTrackId && !this.state.masterSelected && !this.state.autoEdit ? ' active' : ''),
                     style: 'height:' + (this.state.rowH || Arrange.ROW_H) + 'px',
                     onclick: event => {
                         if (event.target.tagName === 'INPUT' || event.target.tagName === 'BUTTON') return;
@@ -9769,8 +10008,7 @@ const UI = (() => {
                             el('div', {class: 'gmw-strip-top'}, [
                                 el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'})
                             ])
-                        ]),
-                        el('span', {class: 'gmw-sub-color', style: 'background:' + (track.color || '#4ea1ff')})
+                        ])
                     ]);
                     let subHold = null;
                     let subX = 0;
@@ -9828,6 +10066,21 @@ const UI = (() => {
             this.strips.append(head, this.stripList);
             this.stripList.scrollTop = this.state.aScrollY || 0;
             this.syncStripPadding();
+            this.soloWarningSignature = this.soloWarningState();
+        }
+
+        soloWarningState() {
+            const project = this.state.project;
+            if (!project) return '';
+            return Array.from(Model.soloFailureIds(project)).sort().join(',') + '|' +
+                Array.from(Model.disconnectedTrackIds(project)).sort().join(',');
+        }
+
+        checkSoloWarnings() {
+            if (!this.root || !this.state.project) return;
+            const signature = this.soloWarningState();
+            if (signature === this.soloWarningSignature) return;
+            this.buildStrips();
         }
 
         fullscreenElement() {
@@ -10061,6 +10314,8 @@ const UI = (() => {
             this.updatePianoActive();
             if (this.state.view === 'audioEdit') {
                 this.renderAudioClipEditor();
+            } else if (this.state.view === 'volumeEdit') {
+                this.renderVolumeEditor();
             } else if (this.state.view === 'mix') {
                 this.updatePlayer();
             } else if (this.state.view === 'arrange') {
@@ -10091,6 +10346,7 @@ const UI = (() => {
             if (this.playing) this.startPlayback(this.state.playhead);
             if (this.state.view === 'arrange') this.arrange.render();
             else if (this.state.view === 'audioEdit') this.renderAudioClipEditor();
+            else if (this.state.view === 'volumeEdit') this.renderVolumeEditor();
             else if (this.state.view === 'mix') {
                 if (this.player) this.updatePlayer();
             } else this.roll.render();
@@ -10546,6 +10802,7 @@ const UI = (() => {
             if (this.drawers.fx) this.renderFx();
             if (this.state.view === 'mix') this.buildMixer();
             if (this.state.view === 'audioEdit') this.renderAudioClipEditor();
+            if (this.state.view === 'volumeEdit') this.renderVolumeEditor();
             this.liveMix();
         }
 
@@ -11945,18 +12202,22 @@ const UI = (() => {
             setTimeout(() => document.addEventListener('pointerdown', this.addClipOutside, true), 0);
         }
 
+        availableClipLength(auto, start, wanted, exclude) {
+            if ((auto.clips || []).some(clip => clip !== exclude && start >= clip.start - 1e-6 && start < clip.end - 1e-6)) return 0;
+            const next = (auto.clips || []).filter(clip => clip !== exclude && clip.start > start + 1e-6).sort((a, b) => a.start - b.start)[0];
+            return Math.max(0, Math.min(wanted, next ? next.start - start : wanted));
+        }
+
         addAutomationClipAt(auto, beat) {
             if (!Array.isArray(auto.clips)) auto.clips = [];
             const bpb = this.state.project.beatsPerBar || 4;
-            let start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
-            const overlaps = value => (auto.clips || []).some(clip => value < clip.end - 1e-6 && value + bpb > clip.start + 1e-6);
-            if (overlaps(start)) {
-                for (let i = 1; i < 128; i += 1) {
-                    if (!overlaps(start + i * bpb)) { start += i * bpb; break; }
-                    if (start - i * bpb >= 0 && !overlaps(start - i * bpb)) { start -= i * bpb; break; }
-                }
+            const start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
+            const length = this.availableClipLength(auto, start, bpb);
+            if (length < 0.25) {
+                this.flash('当前位置没有足够空间添加自动化 clip');
+                return;
             }
-            auto.clips.push({id: Core.uid('aclip'), start, end: start + bpb});
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
             this.commit();
             this.buildStrips();
             this.arrange.render();
@@ -11992,42 +12253,111 @@ const UI = (() => {
         }
 
         openVolumeClipMenu(track, auto, clip, clientX, clientY) {
+            const el = Widgets.el;
+            this.closeClipMenu();
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
             this.arrange.render();
-            const anchor = Widgets.el('span');
-            anchor.style.cssText = 'position:absolute;width:1px;height:1px;';
-            const rootRect = this.root.getBoundingClientRect();
-            anchor.style.left = (clientX - rootRect.left) + 'px';
-            anchor.style.top = (clientY - rootRect.top) + 'px';
-            this.root.append(anchor);
-            this.showMenu(anchor, [
-                {label: '选择音量片段', action: () => {
-                    this.state.volumeEdit = null;
-                    this.arrange.render();
-                    this.flash('已选中音量乐段');
-                }},
-                {label: '编辑音量点', action: () => {
-                    this.state.volumeEdit = {trackId: track.id, autoId: auto.id, clipId: clip.id};
-                    this.arrange.render();
-                    this.flash('点击音量乐段添加点，拖动点调整');
-                }},
-                {label: '删除音量片段', action: () => {
-                    this.state.volumeEdit = null;
-                    auto.clips = (auto.clips || []).filter(item => item !== clip);
-                    this.commit();
-                    this.buildStrips();
-                    this.arrange.render();
-                    this.flash('已删除音量片段');
-                }},
-                {label: '删除整条音量控制', action: () => {
+            const item = (label, handler) => el('button', {
+                class: 'gmw-clip-item', text: label,
+                onclick: () => {
+                    this.closeClipMenu();
+                    handler();
+                }
+            });
+            const menu = el('div', {class: 'gmw-clip-menu'}, [
+                item('编辑', () => this.openVolumeEditor(track, auto, clip)),
+                item('复制', () => this.copyVolumeClip(track, auto, clip)),
+                item('吸附', () => this.snapVolumeClip(auto, clip)),
+                item('删除', () => this.deleteVolumeClip(track, auto, clip)),
+                item('更多…', () => this.openVolumeMoreMenu(track, auto, clip, clientX, clientY))
+            ]);
+            this.root.append(menu);
+            this.placeMenu(menu, clientX, clientY, 150, 190);
+            this.clipMenu = menu;
+            this.clipOutside = event => {
+                if (menu.contains(event.target)) return;
+                this.closeClipMenu();
+            };
+            setTimeout(() => document.addEventListener('pointerdown', this.clipOutside, true), 0);
+        }
+
+        openVolumeMoreMenu(track, auto, clip, clientX, clientY) {
+            const el = Widgets.el;
+            const menu = el('div', {class: 'gmw-clip-menu'});
+            const item = (label, handler) => el('button', {
+                class: 'gmw-clip-item', text: label,
+                onclick: () => {
+                    this.closeClipMenu();
+                    handler();
+                }
+            });
+            menu.append(
+                item('删除整条音量控制', () => {
                     track.automation = (track.automation || []).filter(item => item !== auto);
+                    if (this.state.volumeEdit) this.closeVolumeEditor();
                     this.commit();
                     this.buildStrips();
                     this.arrange.render();
                     this.flash('已删除音量控制');
-                }}
-            ]);
-            setTimeout(() => anchor.remove(), 0);
+                }),
+                item('返回', () => this.openVolumeClipMenu(track, auto, clip, clientX, clientY))
+            );
+            this.root.append(menu);
+            this.placeMenu(menu, clientX, clientY, 170, 100);
+            this.clipMenu = menu;
+            this.clipOutside = event => {
+                if (menu.contains(event.target)) return;
+                this.closeClipMenu();
+            };
+            setTimeout(() => document.addEventListener('pointerdown', this.clipOutside, true), 0);
+        }
+
+        copyVolumeClip(track, auto, clip) {
+            if (!Array.isArray(auto.clips)) auto.clips = [];
+            const duration = clip.end - clip.start;
+            let start = Math.max(0, Number(this.state.playhead) || clip.end);
+            if (auto.clips.some(item => start < item.end - 1e-6 && start + duration > item.start + 1e-6)) start = clip.end;
+            const next = auto.clips.filter(item => item.start > start + 1e-6).sort((a, b) => a.start - b.start)[0];
+            const length = Math.min(duration, next ? next.start - start : duration);
+            if (length < 0.25) {
+                this.flash('后面没有足够空间复制音量片段');
+                return;
+            }
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+            this.flash('已复制音量片段');
+        }
+
+        snapVolumeClip(auto, clip) {
+            const bpb = this.state.project.beatsPerBar || 4;
+            const target = Math.round(clip.start / bpb) * bpb;
+            if (Math.abs(target - clip.start) < 1e-6) {
+                this.flash('已经在小节线上');
+                return;
+            }
+            const duration = clip.end - clip.start;
+            const next = (auto.clips || []).filter(item => item !== clip && item.start > target + 1e-6).sort((a, b) => a.start - b.start)[0];
+            const length = Math.min(duration, next ? next.start - target : duration);
+            if (length < 0.25) {
+                this.flash('吸附后没有足够空间');
+                return;
+            }
+            clip.start = target;
+            clip.end = target + length;
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+        }
+
+        deleteVolumeClip(track, auto, clip) {
+            auto.clips = (auto.clips || []).filter(item => item !== clip);
+            if (this.state.volumeEdit) this.closeVolumeEditor();
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+            this.flash('已删除音量片段');
         }
 
         openAutomationPointMenu(track, auto, point, clientX, clientY) {
@@ -12092,15 +12422,13 @@ const UI = (() => {
             }
             if (!Array.isArray(auto.clips)) auto.clips = [];
             const bpb = this.state.project.beatsPerBar || 4;
-            let start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
-            const overlaps = value => (auto.clips || []).some(clip => value < clip.end - 1e-6 && value + bpb > clip.start + 1e-6);
-            if (overlaps(start)) {
-                for (let i = 1; i < 128; i += 1) {
-                    if (!overlaps(start + i * bpb)) { start += i * bpb; break; }
-                    if (start - i * bpb >= 0 && !overlaps(start - i * bpb)) { start -= i * bpb; break; }
-                }
+            const start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
+            const length = this.availableClipLength(auto, start, bpb);
+            if (length < 0.25) {
+                this.flash('当前位置没有足够空间添加音量乐段');
+                return;
             }
-            auto.clips.push({id: Core.uid('aclip'), start, end: start + bpb});
+            auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
             this.commit();
             this.buildStrips();
             this.arrange.render();
@@ -12838,6 +13166,7 @@ const UI = (() => {
             this.stopFrame();
             this.stopMeters();
             clearTimeout(this.toastTimer);
+            if (this.soloCheckTimer) { clearInterval(this.soloCheckTimer); this.soloCheckTimer = null; }
             if (this.closeViz) this.closeViz();
             if (this.closeDrawers) this.closeDrawers();
             if (this.closeCtrlMenu) this.closeCtrlMenu();
