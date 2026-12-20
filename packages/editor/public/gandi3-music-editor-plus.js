@@ -950,42 +950,28 @@ const Model = (() => {
         if (clips.length && !clips.some(clip => beat >= clip.start - 1e-6 && beat <= clip.end + 1e-6)) return null;
         const points = ((auto && auto.points) || []).slice().sort((a, b) => a.beat - b.beat);
         if (!points.length) return null;
-        const anchors = points.filter(pt => !pt.curve);
-        if (!anchors.length) {
-            if (beat <= points[0].beat) return points[0].value;
-            const last = points[points.length - 1];
-            if (beat >= last.beat) return last.value;
-            for (let i = 0; i < points.length - 1; i += 1) {
-                const a = points[i];
-                const b = points[i + 1];
-                if (beat >= a.beat && beat <= b.beat) {
-                    const span = b.beat - a.beat;
-                    return span <= 1e-9 ? b.value : a.value + (b.value - a.value) * ((beat - a.beat) / span);
-                }
-            }
-            return last.value;
-        }
-        if (beat <= anchors[0].beat) return anchors[0].value;
-        const last = anchors[anchors.length - 1];
+        if (beat <= points[0].beat) return points[0].value;
+        const last = points[points.length - 1];
         if (beat >= last.beat) return last.value;
-        for (let i = 0; i < anchors.length - 1; i += 1) {
-            const a = anchors[i];
-            const b = anchors[i + 1];
+        for (let i = 0; i < points.length - 1; i += 1) {
+            const a = points[i];
+            const b = points[i + 1];
             if (beat < a.beat || beat > b.beat) continue;
-            const controls = points.filter(pt => pt.curve && pt.beat > a.beat && pt.beat < b.beat);
             const span = b.beat - a.beat;
             if (span <= 1e-9) return b.value;
             const t = (beat - a.beat) / span;
-            if (controls.length) {
-                const c = controls[0];
-                const u = 1 - t;
-                return u * u * a.value + 2 * u * t * c.value + t * t * b.value;
-            }
-            return a.value + (b.value - a.value) * t;
+            if (!a.curve && !b.curve) return a.value + (b.value - a.value) * t;
+            const prev = points[i - 1] || a;
+            const next = points[i + 2] || b;
+            const m0 = ((b.value - prev.value) / Math.max(1e-6, b.beat - prev.beat)) * span;
+            const m1 = ((next.value - a.value) / Math.max(1e-6, next.beat - a.beat)) * span;
+            const t2 = t * t;
+            const t3 = t2 * t;
+            return (2 * t3 - 3 * t2 + 1) * a.value + (t3 - 2 * t2 + t) * m0 +
+                (-2 * t3 + 3 * t2) * b.value + (t3 - t2) * m1;
         }
         return last.value;
     };
-
     const addAutomationPoint = (auto, beat, value, curve) => {
         const spec = automationSpec(auto);
         const point = {
@@ -4198,6 +4184,7 @@ const PianoRoll = (() => {
             this.state = options.state;
             this.onChange = options.onChange || (() => {});
             this.onEdit = options.onEdit || (() => {});
+            this.onNoteAdded = options.onNoteAdded || null;
             this.onAudition = options.onAudition || (() => {});
             this.onSeek = options.onSeek || (() => {});
             this.onLoop = options.onLoop || null;
@@ -4344,6 +4331,7 @@ const PianoRoll = (() => {
             const length = dur && dur > 0 ? Math.max(snap, Math.round(dur / snap) * snap) : snap;
             const note = Model.addNote(track, clampPitch(pitch), start, length, 0.8);
             this.setSelection([{trackId: track.id, noteId: note.id}]);
+            if (this.onNoteAdded) this.onNoteAdded(note);
             this.onEdit();
             this.onAudition(track, note.pitch);
             return note;
@@ -5163,6 +5151,13 @@ const Arrange = (() => {
         });
 
         (track.clipRegions || []).forEach(region => {
+            const same = clips.filter(clip => clip.id && clip.id === region.id)[0];
+            if (same) {
+                same.start = Math.min(same.start, region.start);
+                same.end = Math.max(same.end, region.end);
+                same.region = false;
+                return;
+            }
             const overlapping = clips.filter(clip => !clip.explicit && clip.start < region.end - 1e-6 && clip.end > region.start + 1e-6);
             if (!overlapping.length) {
                 clips.push({trackId: track.id, id: region.id, start: region.start, end: region.end, notes: [], region: true});
@@ -5216,6 +5211,7 @@ const Arrange = (() => {
             this.onAutomationAddClip = opts.onAutomationAddClip || null;
             this.onAutomationPointMenu = opts.onAutomationPointMenu || null;
             this.onVolumeClipMenu = opts.onVolumeClipMenu || null;
+            this.onClipShift = opts.onClipShift || null;
             this.isPlaying = opts.isPlaying || null;
             this.onPause = opts.onPause || null;
             this.pointers = new Map();
@@ -5292,6 +5288,66 @@ const Arrange = (() => {
                 if (dist < bestDist) { bestDist = dist; best = point; }
             });
             return best;
+        }
+
+        resolveClipStart(others, start, length, direction) {
+            let resolved = start;
+            let dir = direction >= 0 ? 1 : -1;
+            for (let i = 0; i < 160; i += 1) {
+                const hits = others.filter(clip => resolved < clip.end - 1e-6 && resolved + length > clip.start + 1e-6);
+                if (!hits.length) return resolved;
+                if (dir >= 0) {
+                    resolved = Math.max.apply(null, hits.map(clip => clip.end));
+                } else {
+                    resolved = Math.min.apply(null, hits.map(clip => clip.start)) - length;
+                    if (resolved < 0) {
+                        dir = 1;
+                        resolved = Math.max.apply(null, hits.map(clip => clip.end));
+                    }
+                }
+            }
+            return resolved;
+        }
+
+        resolveMovedClipOverlap(drag, targetId) {
+            const target = this.project.tracks.filter(track => track.id === targetId)[0];
+            if (!target || !drag || !drag.clip) return 0;
+            const clip = drag.clip;
+            const currentNotes = new Set(clip.notes || []);
+            const audioTarget = Model.trackType(target) === 'audio';
+            const others = audioTarget
+                ? (target.audio || []).filter(item => item !== clip).map(item => ({start: item.start, end: item.start + item.dur}))
+                : groupClips(target).filter(other => {
+                    if (other.id && clip.id && other.id === clip.id) return false;
+                    if (currentNotes.size && other.notes.some(note => currentNotes.has(note))) return false;
+                    return true;
+                });
+            let start, length, apply;
+            if (Model.trackType(target) === 'audio') {
+                start = clip.start;
+                length = clip.dur;
+                apply = shift => { clip.start += shift; };
+            } else if (clip.region) {
+                const region = (target.clipRegions || []).filter(item => item.id === clip.id)[0];
+                if (!region) return 0;
+                start = region.start;
+                length = region.end - region.start;
+                apply = shift => { region.start += shift; region.end += shift; };
+            } else {
+                const notes = (clip.notes || []).filter(note => target.notes.indexOf(note) >= 0);
+                if (!notes.length) return 0;
+                start = Math.min.apply(null, notes.map(note => note.start));
+                const end = Math.max.apply(null, notes.map(note => note.start + note.dur));
+                length = end - start;
+                apply = shift => { notes.forEach(note => { note.start += shift; }); };
+            }
+            const direction = drag.previewDelta != null ? drag.previewDelta : (clip.start - (drag.originStart == null ? clip.start : drag.originStart));
+            const resolved = this.resolveClipStart(others, start, length, direction);
+            const shift = resolved - start;
+            if (Math.abs(shift) < 1e-6) return 0;
+            apply(shift);
+            if (this.onClipShift) this.onClipShift('乐段重叠，已移动到旁边的空位');
+            return shift;
         }
 
         volumeFits(auto, start, duration, exclude) {
@@ -5586,7 +5642,7 @@ const Arrange = (() => {
                         ctx.fillRect(0, top, width, this.rowH);
                         ctx.globalAlpha = 1;
                     }
-                    ctx.fillStyle = autoActive ? (colors.rowActive || colors.row) : (index % 2 ? colors.row : colors.blackRow);
+                    ctx.fillStyle = autoActive ? (colors.rowActive || colors.row) : colors.row;
                     ctx.fillRect(0, top, width, this.rowH);
                     ctx.fillStyle = track.color || colors.accent;
                     ctx.globalAlpha = autoActive ? 0.9 : 0.45;
@@ -5618,6 +5674,7 @@ const Arrange = (() => {
                 const top = this.rowOf(this.trackRow(index));
                 if (top > height || top + this.rowH < RULER_H) return;
                 Model.inlineVolumeAutos(track).forEach(auto => {
+                    const spec = Model.automationSpec(auto);
                     (auto.clips || []).forEach(clip => {
                         const x = this.xOf(clip.start);
                         const w = Math.max(8, (clip.end - clip.start) * this.ppb);
@@ -5660,9 +5717,9 @@ const Arrange = (() => {
                             });
                         }
                         const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+                        ctx.beginPath();
+                        let started = false;
                         if (points.length) {
-                            ctx.beginPath();
-                            let started = false;
                             for (let beat = clip.start; beat <= clip.end + 1e-6; beat += Math.max(0.0625, (clip.end - clip.start) / 200)) {
                                 const value = Model.automationValueAt(auto, beat);
                                 if (value == null) continue;
@@ -5670,6 +5727,13 @@ const Arrange = (() => {
                                 const py = this.autoYOf(auto, top, value);
                                 if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
                             }
+                        } else {
+                            const py = this.autoYOf(auto, top, spec.def);
+                            ctx.moveTo(x, py);
+                            ctx.lineTo(x + w, py);
+                            started = true;
+                        }
+                        if (started) {
                             ctx.strokeStyle = track.color || colors.accent;
                             ctx.globalAlpha = 0.9;
                             ctx.lineWidth = 1.2;
@@ -5694,9 +5758,39 @@ const Arrange = (() => {
                             const h = this.rowH - 9;
                             roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
                             ctx.fillStyle = color;
-                            ctx.globalAlpha = 1;
+                            ctx.globalAlpha = track.mute ? 0.35 : 1;
                             ctx.fill();
                             ctx.globalAlpha = 1;
+                            if (w > 30) {
+                                ctx.globalAlpha = 0.95;
+                                ctx.fillStyle = 'rgba(0,0,0,0.62)';
+                                ctx.font = '10px system-ui, sans-serif';
+                                const label = (track.name || '') + ' · ' + (auto.name || auto.target || '自动化');
+                                ctx.save();
+                                ctx.beginPath();
+                                ctx.rect(x + 4, y + 1, w - 8, 12);
+                                ctx.clip();
+                                ctx.fillText(label, x + 4, y + 11);
+                                ctx.restore();
+                            }
+                            if (state.clipSel && state.clipSel.autoId === auto.id && state.clipSel.clipId === clip.id) {
+                                ctx.globalAlpha = 1;
+                                ctx.strokeStyle = '#ffffff';
+                                ctx.lineWidth = 2;
+                                ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                                ctx.fillRect(x + w - 4, y + 3, 3, h - 6);
+                                const cy = y + h / 2;
+                                [x, x + w + 12].forEach(hx => {
+                                    ctx.beginPath();
+                                    ctx.arc(hx, cy, 9, 0, Math.PI * 2);
+                                    ctx.fillStyle = '#23282f';
+                                    ctx.fill();
+                                    ctx.strokeStyle = '#ffffff';
+                                    ctx.lineWidth = 1.5;
+                                    ctx.stroke();
+                                });
+                            }
                         });
                         const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
                         if (points.length) {
@@ -5728,6 +5822,7 @@ const Arrange = (() => {
                             });
                             ctx.restore();
                             points.forEach(point => {
+                                if ((auto.clips || []).some(item => point.beat >= item.start - 1e-6 && point.beat <= item.end + 1e-6)) return;
                                 const x = this.xOf(point.beat);
                                 const y = this.autoYOf(auto, top, point.value);
                                 ctx.beginPath();
@@ -5737,6 +5832,21 @@ const Arrange = (() => {
                                 ctx.strokeStyle = '#111';
                                 ctx.lineWidth = 1;
                                 ctx.stroke();
+                            });
+                        } else {
+                            (auto.clips || []).forEach(clip => {
+                                const x = this.xOf(clip.start);
+                                const w = Math.max(8, (clip.end - clip.start) * this.ppb);
+                                const y = this.autoYOf(auto, top, Model.automationSpec(auto).def);
+                                ctx.beginPath();
+                                ctx.moveTo(x, y);
+                                ctx.lineTo(x + w, y);
+                                ctx.strokeStyle = color;
+                                ctx.globalAlpha = 0.9;
+                                ctx.lineWidth = 1.2;
+                                ctx.stroke();
+                                ctx.globalAlpha = 1;
+                                ctx.lineWidth = 1;
                             });
                         }
                 });
@@ -6148,7 +6258,14 @@ const Arrange = (() => {
                     const point = this.automationPointAt(auto, p.x, p.y, top);
                     const beat = Math.max(0, this.snap(this.beatAt(p.x)));
                     const clips = auto.clips || [];
-                    const inside = clips.some(clip => beat >= clip.start - 1e-6 && beat <= clip.end + 1e-6);
+                    const insideClip = clips.filter(clip => beat >= clip.start - 1e-6 && beat <= clip.end + 1e-6)[0] || null;
+                    const inside = !!insideClip;
+                    if (insideClip) {
+                        this.state.clipSel = {trackId: autoRow.track.id, start: insideClip.start, end: insideClip.end, kind: 'automation', clipId: insideClip.id, autoId: auto.id};
+                        this.render();
+                        if (this.onVolumeClipMenu) this.onVolumeClipMenu(autoRow.track, auto, insideClip, event.clientX, event.clientY);
+                        return;
+                    }
                     if (point) {
                         this.drag = {
                             mode: 'automation-point', auto, track: autoRow.track, point, top,
@@ -6164,12 +6281,8 @@ const Arrange = (() => {
                         this.render();
                         return;
                     }
-                    if (inside) {
-                        const value = this.autoValueAtY(auto, top, p.y);
-                        if (this.onAutomationAddPoint) this.onAutomationAddPoint(autoRow.track, auto, beat, value);
-                    } else if (this.onAutomationAddClip) {
-                        this.onAutomationAddClip(autoRow.track, auto, beat, event.clientX, event.clientY);
-                    }
+                    if (inside) return;
+                    if (this.onAutomationAddClip) this.onAutomationAddClip(autoRow.track, auto, beat, event.clientX, event.clientY);
                     return;
                 }
 
@@ -6182,6 +6295,7 @@ const Arrange = (() => {
                         startX: p.x, startY: p.y,
                         grabBeat: this.beatAt(p.x) - volumeHit.clip.start,
                         duration: volumeHit.clip.end - volumeHit.clip.start,
+                        originStart: volumeHit.clip.start,
                         lastStart: volumeHit.clip.start,
                         moved: false, longTimer: null
                     };
@@ -6360,14 +6474,16 @@ const Arrange = (() => {
                         if (drag.longTimer) { clearTimeout(drag.longTimer); drag.longTimer = null; }
                     }
                     if (drag.moved) {
-                        const start = Math.max(0, this.snap(this.beatAt(p.x) - drag.grabBeat));
-                        if (this.volumeFits(drag.auto, start, drag.duration, drag.clip)) {
-                            drag.clip.start = start;
-                            drag.clip.end = start + drag.duration;
-                            drag.lastStart = start;
-                            this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
-                            this.render();
-                        }
+                        const raw = Math.max(0, this.snap(this.beatAt(p.x) - drag.grabBeat));
+                        const direction = raw - drag.originStart >= 0 ? 1 : -1;
+                        const others = (drag.auto.clips || []).filter(clip => clip !== drag.clip);
+                        const start = Math.max(0, this.resolveClipStart(others, raw, drag.duration, direction));
+                        if (start !== raw) drag.shifted = true;
+                        drag.clip.start = start;
+                        drag.clip.end = start + drag.duration;
+                        drag.lastStart = start;
+                        this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
+                        this.render();
                     }
                     return;
                 }
@@ -6421,6 +6537,13 @@ const Arrange = (() => {
                 }
                 const autoRow = this.automationAt(p.y);
                 if (!autoRow) return;
+                const clickBeat = Math.max(0, this.snap(this.beatAt(p.x)));
+                const clickClip = (autoRow.auto.clips || []).filter(clip => clickBeat >= clip.start - 1e-6 && clickBeat <= clip.end + 1e-6)[0];
+                if (clickClip) {
+                    event.preventDefault();
+                    if (this.onVolumeClipMenu) this.onVolumeClipMenu(autoRow.track, autoRow.auto, clickClip, event.clientX, event.clientY);
+                    return;
+                }
                 const point = this.automationPointAt(autoRow.auto, p.x, p.y, autoRow.rowTop);
                 if (!point) return;
                 event.preventDefault();
@@ -6450,8 +6573,10 @@ const Arrange = (() => {
                     return;
                 }
                 if (drag.mode === 'volume-move') {
-                    if (drag.moved) this.onEdit();
-                    else if (this.onVolumeClipMenu) {
+                    if (drag.moved) {
+                        if (drag.shifted && this.onClipShift) this.onClipShift('音量乐段重叠，已移动到旁边的空位');
+                        this.onEdit();
+                    } else if (this.onVolumeClipMenu) {
                         this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
                     }
                     this.render();
@@ -6502,8 +6627,10 @@ const Arrange = (() => {
                     return;
                 }
                 if (drag.mode === 'audio-move' || drag.mode === 'audio-stretch') {
-                    if (drag.moved) this.onEdit();
-                    else this.handleClipTap(drag, event);
+                    if (drag.moved) {
+                        if (drag.mode === 'audio-move') this.resolveMovedClipOverlap(drag, drag.track.id);
+                        this.onEdit();
+                    } else this.handleClipTap(drag, event);
                 } else if (drag.mode === 'move' || drag.mode === 'stretch') {
                     if (drag.moved) {
                         if (drag.mode === 'move' && drag.previewDelta) {
@@ -6523,6 +6650,7 @@ const Arrange = (() => {
                         if (drag.targetTrackId && drag.targetTrackId !== drag.track.id) {
                             this.moveClipToTrack(drag, drag.targetTrackId);
                         }
+                        this.resolveMovedClipOverlap(drag, drag.targetTrackId || drag.track.id);
                         this.onEdit();
                     } else {
                         this.handleClipTap(drag, event);
@@ -7947,7 +8075,11 @@ const UI = (() => {
 .gmw-strip-warn { color:#ffd166; font-size:9px; white-space:nowrap; }
 .gmw button.gmw-strip-error { border:0; background:transparent; color:#ff3b3b; font-size:9px; font-weight:700; padding:0 2px; white-space:nowrap; cursor:pointer; }
 .gmw-mixer { position:absolute; inset:0; overflow:auto; background:var(--gmw-panel); }
-.gmw-audio-edit { display:flex; min-height:0; background:var(--gmw-panel); }
+.gmw-audio-edit, .gmw-volume-edit { display:flex; min-height:0; background:var(--gmw-panel); }
+.gmw-volume-edit { flex-direction:column; }
+.gmw-volume-bar { flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:6px 8px; border-bottom:1px solid var(--gmw-line); background:var(--gmw-panel); font-size:11px; }
+.gmw-volume-bar .gmw-audio-menu-head { flex:none; }
+.gmw-volume-bar .gmw-audio-kv { flex:1; min-width:120px; }
 .gmw-audio-edit-canvas { display:block; margin:0; flex:0 0 auto; background:rgba(0,0,0,.12); touch-action:none; }
 .gmw-audio-menu { position:absolute; top:0; right:0; bottom:0; width:200px; padding:12px; display:flex; flex-direction:column; gap:12px; background:var(--gmw-panel); border-left:1px solid var(--gmw-line); overflow:auto; }
 .gmw-audio-menu-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -8332,8 +8464,8 @@ const UI = (() => {
             this.audioMenuEl = el('div', {class: 'gmw-audio-menu'});
             this.audioEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.audioEditCanvas, this.audioMenuEl]);
             this.volumeEditCanvas = el('canvas', {class: 'gmw-audio-edit-canvas'});
-            this.volumeMenuEl = el('div', {class: 'gmw-audio-menu'});
-            this.volumeEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.volumeEditCanvas, this.volumeMenuEl]);
+            this.volumeMenuEl = el('div', {class: 'gmw-volume-bar'});
+            this.volumeEditView = el('div', {class: 'gmw-view gmw-volume-edit', hidden: 'hidden'}, [this.volumeMenuEl, this.volumeEditCanvas]);
             this.rollBox.append(this.rollCloseBtn);
             this.surface = el('div', {class: 'gmw-surface'}, [this.arrangeView, this.rollBox, this.mixerEl, this.audioEditView, this.volumeEditView]);
 
@@ -8447,6 +8579,7 @@ const UI = (() => {
                 onAutomationAddClip: (track, auto, beat, x, y) => this.showAddAutomationClip(track, auto, beat, x, y),
                 onAutomationPointMenu: (track, auto, point, x, y) => this.openAutomationPointMenu(track, auto, point, x, y),
                 onVolumeClipMenu: (track, auto, clip, x, y) => this.openVolumeClipMenu(track, auto, clip, x, y),
+                onClipShift: message => this.flash(message),
                 onSeek: beat => this.seek(beat),
                 onRuler: beat => this.rulerTap(beat),
                 onEdit: () => { this.adoptEditedNotes(); this.commit(); },
@@ -8466,6 +8599,7 @@ const UI = (() => {
                 state: this.state,
                 onChange: () => { this.updateCounter(); if (this.engine.ac) this.engine.sync(this.state.project); },
                 onEdit: () => { this.adoptEditedNotes(); this.commit(); },
+                onNoteAdded: note => this.adoptNewNote(note),
                 onAudition: (track, pitch) => this.audition(track, pitch),
                 onSeek: beat => this.seek(beat),
                 onLoop: (start, end) => this.setLoopPoint(start, end)
@@ -8693,69 +8827,62 @@ const UI = (() => {
             const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
             const clip = auto && (auto.clips || []).filter(item => item.id === editor.clipId)[0];
             if (!track || !auto || !clip) return;
-            const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => this.closeVolumeEditor()});
             this.volumeZoomLabel = el('span', {class: 'gmw-audio-value', text: (this.state.volumeZoom || 1).toFixed(1) + '×'});
             const zoom = factor => {
                 this.state.volumeZoom = Core.clamp((this.state.volumeZoom || 1) * factor, 1, 8);
                 if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = this.state.volumeZoom.toFixed(1) + '×';
                 this.renderVolumeEditor();
             };
-            const selected = this.state.volumePoint;
+            const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => this.closeVolumeEditor()});
             const split = el('button', {class: 'gmw-mini', text: '分割', title: '在播放头分割', onclick: () => {
                 this.splitVolumeClip(auto, clip, this.state.playhead);
                 this.buildVolumeEditorMenu();
                 this.renderVolumeEditor();
             }});
-            const duplicate = el('button', {class: 'gmw-mini', text: '重复', title: '重复当前音量乐段', onclick: () => {
+            const duplicate = el('button', {class: 'gmw-mini', text: '重复', title: '重复当前乐段', onclick: () => {
                 this.copyVolumeClip(track, auto, clip);
                 this.buildVolumeEditorMenu();
                 this.renderVolumeEditor();
             }});
-            const selectedControls = selected ? el('div', {class: 'gmw-audio-control'}, [
-                el('label', {}, [el('span', {text: '选中的点'}), el('span', {class: 'gmw-audio-value', text: selected.curve ? '曲线点' : '直线点'})]),
-                el('div', {class: 'gmw-volume-zoom-btns'}, [
-                    el('button', {class: 'gmw-mini', text: '直线点', onclick: () => {
-                        selected.curve = false;
-                        this.commit();
-                        this.renderVolumeEditor();
-                        this.buildVolumeEditorMenu();
-                    }}),
-                    el('button', {class: 'gmw-mini', text: '曲线点', onclick: () => {
-                        selected.curve = true;
-                        this.commit();
-                        this.renderVolumeEditor();
-                        this.buildVolumeEditorMenu();
-                    }}),
-                    el('button', {class: 'gmw-mini', text: '删除', onclick: () => {
-                        auto.points = (auto.points || []).filter(item => item !== selected);
-                        this.state.volumePoint = null;
-                        this.commit();
-                        this.renderVolumeEditor();
-                        this.buildVolumeEditorMenu();
-                    }})
-                ])
-            ]) : el('div', {class: 'gmw-audio-kv'}, [el('span', {text: '长按点选中，单击点打开菜单'})]);
+            const selected = this.state.volumePoint;
+            const selectedButtons = selected ? [
+                el('button', {class: 'gmw-mini', text: '直线点', onclick: () => {
+                    selected.curve = false;
+                    this.commit();
+                    this.renderVolumeEditor();
+                    this.buildVolumeEditorMenu();
+                }}),
+                el('button', {class: 'gmw-mini', text: '曲线点', onclick: () => {
+                    selected.curve = true;
+                    this.commit();
+                    this.renderVolumeEditor();
+                    this.buildVolumeEditorMenu();
+                }}),
+                el('button', {class: 'gmw-mini', text: '删除', onclick: () => {
+                    auto.points = (auto.points || []).filter(item => item !== selected);
+                    this.state.volumePoint = null;
+                    this.commit();
+                    this.renderVolumeEditor();
+                    this.buildVolumeEditorMenu();
+                }})
+            ] : [el('span', {class: 'gmw-audio-kv', text: '长按点选中，单击点打开菜单；按住拖动划线加点'})];
             this.volumeMenuEl.replaceChildren(
-                el('div', {class: 'gmw-audio-menu-head'}, [el('b', {text: (track.name || '') + ' · 音量'}), close]),
-                el('div', {class: 'gmw-audio-kv'}, [el('span', {text: '在画布上按住拖动即可划线加点'})]),
-                el('div', {class: 'gmw-audio-control'}, [
-                    el('label', {}, [el('span', {text: '缩放'}), this.volumeZoomLabel]),
-                    el('div', {class: 'gmw-volume-zoom-btns'}, [
-                        el('button', {class: 'gmw-mini', text: '−', title: '缩小', onclick: () => zoom(0.8)}),
-                        el('button', {class: 'gmw-mini', text: '+', title: '放大', onclick: () => zoom(1.25)}),
-                        el('button', {class: 'gmw-mini', text: '适合', title: '显示整段', onclick: () => {
-                            this.state.volumeZoom = 1;
-                            this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
-                            if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = '1.0×';
-                            this.renderVolumeEditor();
-                        }})
-                    ])
-                ]),
-                el('div', {class: 'gmw-audio-control'}, [
-                    el('label', {}, [el('span', {text: '乐段操作'})]),
-                    el('div', {class: 'gmw-volume-zoom-btns'}, [split, duplicate])
-                ]),
-                selectedControls
+                el('b', {text: (track.name || '') + ' · ' + (auto.name || auto.target || '音量')}),
+                close,
+                el('span', {class: 'gmw-audio-kv', text: '缩放'}),
+                el('button', {class: 'gmw-mini', text: '−', title: '缩小', onclick: () => zoom(0.8)}),
+                this.volumeZoomLabel,
+                el('button', {class: 'gmw-mini', text: '+', title: '放大', onclick: () => zoom(1.25)}),
+                el('button', {class: 'gmw-mini', text: '适合', title: '显示整段', onclick: () => {
+                    this.state.volumeZoom = 1;
+                    this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
+                    if (this.volumeZoomLabel) this.volumeZoomLabel.textContent = '1.0×';
+                    this.renderVolumeEditor();
+                }}),
+                el('span', {class: 'gmw-audio-kv', text: '乐段'}),
+                split,
+                duplicate,
+                ...selectedButtons
             );
         }
 
@@ -8793,7 +8920,7 @@ const UI = (() => {
                     this.renderVolumeEditor();
                     return;
                 }
-                drag = {mode: 'draw', pointerId: event.pointerId, lastBeat: hit.beat};
+                drag = {mode: 'draw', pointerId: event.pointerId, lastBeat: hit.beat, startX: hit.x, startY: hit.y};
                 try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
                 addAt(event);
             });
@@ -8817,7 +8944,8 @@ const UI = (() => {
                     }
                     return;
                 }
-                if (Math.abs(hit.beat - drag.lastBeat) < 0.03) return;
+                if (Math.hypot(hit.x - drag.startX, hit.y - drag.startY) < 8) return;
+                if (Math.abs(hit.beat - drag.lastBeat) < 0.06) return;
                 drag.lastBeat = hit.beat;
                 addAt(event);
             });
@@ -8873,8 +9001,8 @@ const UI = (() => {
                 return;
             }
             const rect = this.volumeEditView.getBoundingClientRect();
-            const width = Math.max(180, Math.floor((rect.width || 1000) - 220));
-            const height = Math.max(160, Math.floor(rect.height || 360));
+            const width = Math.max(180, Math.floor(rect.width || 1000));
+            const height = Math.max(160, Math.floor((rect.height || 360) - 52));
             const dpr = Math.min(2, window.devicePixelRatio || 1);
             canvas.width = Math.floor(width * dpr);
             canvas.height = Math.floor(height * dpr);
@@ -8904,12 +9032,6 @@ const UI = (() => {
                 ctx.globalAlpha = 0.16;
                 ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(width - 10, y); ctx.stroke();
             }
-            ctx.globalAlpha = 1;
-            ctx.fillStyle = track.color || colors.accent || '#4ea1ff';
-            ctx.globalAlpha = 0.12;
-            const clipLeft = xOf(Math.max(range.start, clip.start));
-            const clipRight = xOf(Math.min(range.end, clip.end));
-            ctx.fillRect(clipLeft, top, Math.max(0, clipRight - clipLeft), bottom - top);
             ctx.globalAlpha = 1;
             const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
             if (points.length) {
@@ -8941,6 +9063,14 @@ const UI = (() => {
                     ctx.lineWidth = selected ? 1.6 : 1;
                     ctx.stroke();
                 });
+            } else {
+                const y = yOf(spec.def);
+                ctx.beginPath();
+                ctx.moveTo(10, y);
+                ctx.lineTo(width - 10, y);
+                ctx.strokeStyle = track.color || colors.accent || '#4ea1ff';
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
             }
             ctx.fillStyle = colors.text || '#ddd';
             ctx.font = '11px system-ui, sans-serif';
@@ -9917,11 +10047,28 @@ const UI = (() => {
                     adopted = true;
                 }
             });
-            if (edit.regionId && adopted) {
-                track.clipRegions = (track.clipRegions || []).filter(region => region.id !== edit.regionId);
-                edit.regionId = null;
-            }
             if (adopted) this.arrange.render();
+        }
+
+        adoptNewNote(note) {
+            const edit = this.state.clipEdit;
+            if (!edit || !edit.clipId || !note) return;
+            const track = this.state.project.tracks.filter(item => item.id === edit.trackId)[0];
+            if (!track) return;
+            const bpb = this.state.project.beatsPerBar || 4;
+            const barStart = Math.floor(note.start / bpb) * bpb;
+            const barEnd = Math.ceil((note.start + note.dur) / bpb) * bpb;
+            note.clipId = edit.clipId;
+            const region = (track.clipRegions || []).filter(item => item.id === edit.clipId)[0];
+            if (region) {
+                region.start = Math.min(region.start, barStart);
+                region.end = Math.max(region.end, barEnd);
+            }
+            edit.start = Math.min(edit.start, barStart);
+            edit.end = Math.max(edit.end, barEnd);
+            this.state.clipSel = {trackId: track.id, start: edit.start, end: edit.end, kind: 'notes'};
+            this.arrange.render();
+            if (this.roll) this.roll.render();
         }
 
         buildStrips() {
@@ -12178,12 +12325,13 @@ const UI = (() => {
             }));
             const channel = this.primaryChannel(track);
             const noInstrument = Model.trackType(channel) === 'effect' || Model.trackType(channel) === 'audio';
+            const audioChannel = Model.trackType(channel) === 'audio';
             add('通道设置', () => this.openChannelSettings(channel));
             add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument);
             add('克隆通道', () => this.cloneChannel(channel));
             add('添加轨道（同通道）', () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
-            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id));
-            add('导入 MIDI 轨道', () => this.call('importMidiTracks'));
+            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id), audioChannel);
+            add('导入 MIDI 轨道', () => this.call('importMidiTracks'), audioChannel);
             add('删除通道', () => this.deleteChannel(channel));
             this.root.append(menu);
             this.armMenu(menu);
@@ -12213,14 +12361,15 @@ const UI = (() => {
             }));
             const channel = this.primaryChannel(track);
             const noInstrument2 = Model.trackType(channel) === 'effect' || Model.trackType(channel) === 'audio';
+            const audioChannel2 = Model.trackType(channel) === 'audio';
             add('通道设置', () => this.openChannelSettings(channel));
             add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument2);
             add('克隆通道', () => this.cloneChannel(channel));
             add('添加轨道', () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
             add('删除轨道', () => this.deleteTrack(track));
             add('隐藏轨道', () => {}, true);
-            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id));
-            add('导入 MIDI 轨道', () => this.call('importMidiTracks'));
+            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id), audioChannel2);
+            add('导入 MIDI 轨道', () => this.call('importMidiTracks'), audioChannel2);
             add('删除通道', () => this.deleteChannel(channel));
             this.root.append(menu);
             this.armMenu(menu);
@@ -12405,6 +12554,8 @@ const UI = (() => {
                 event.stopPropagation();
                 add();
             });
+            button.disabled = true;
+            setTimeout(() => { button.disabled = false; }, 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
@@ -12609,9 +12760,19 @@ const UI = (() => {
                 return;
             }
             const bpb = this.state.project.beatsPerBar;
-            const wanted = Math.max(0, Math.round(Math.max(0, beat) * 4) / 4);
-            const start = this.arrange.freeStart(track, wanted, bpb, null);
-            const end = start + bpb;
+            const start = Math.max(0, Math.round(Math.max(0, beat) * 4) / 4);
+            const clips = Arrange.groupClips(track);
+            if (clips.some(clip => start >= clip.start - 1e-6 && start < clip.end - 1e-6)) {
+                this.flash('当前位置已被乐段占用');
+                return;
+            }
+            const next = clips.filter(clip => clip.start > start + 1e-6).sort((a, b) => a.start - b.start)[0];
+            const length = Math.min(bpb, next ? next.start - start : bpb);
+            if (length < 0.25) {
+                this.flash('当前位置没有足够空间添加乐段');
+                return;
+            }
+            const end = start + length;
             if (!Array.isArray(track.clipRegions)) track.clipRegions = [];
             track.clipRegions.push({id: Core.uid('r'), start, end});
             this.state.project.bars = Math.max(this.state.project.bars, Math.ceil(end / bpb));
