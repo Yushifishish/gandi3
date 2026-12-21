@@ -3741,16 +3741,17 @@ const Engine = (() => {
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
             const failedSolo = Model.soloFailureIds(project);
             const disconnected = Model.disconnectedTrackIds(project);
-            const routePlan = soloRoutePlan(project, failedSolo);
+            const routePlan = opts.onlyTrackId ? Model.routePlan(project) : soloRoutePlan(project, failedSolo);
             const routeOutput = routeHasOutput(routePlan);
             const renderList = renderTracks(project, opts.onlyTrackId);
             const anySoloTrack = project.tracks.some(t => t.solo);
             const audibleList = renderList.filter(track => (opts.onlyTrackId
-                ? !track.mute
+                ? track.id === opts.onlyTrackId && !track.mute
                 : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))))));
+            const automationList = renderList;
             const graph = {ac, buses: new Map(), noise};
             renderList.forEach(track => {
-                const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
+                const bypassFx = !opts.onlyTrackId && anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
                 const bus = buildTrackChain(ac, track, master, send, bpm, bypassFx);
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
                 bus.gain.gain.value = audible && !disconnected.has(track.id) && routeOutput.has(track.id) ? track.vol : 0;
@@ -3788,7 +3789,7 @@ const Engine = (() => {
             const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
             const step = Math.max(0.25, (toBeat - fromBeat) / 2048);
             const fxEvents = new Map();
-            audibleList.forEach(track => {
+            automationList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
@@ -3916,7 +3917,25 @@ const Engine = (() => {
 
     const renderTracks = (project, onlyTrackId) => {
         const tracks = project.tracks || [];
-        if (onlyTrackId) return tracks.filter(track => track.id === onlyTrackId);
+        if (onlyTrackId) {
+            const byId = new Map(tracks.map(track => [track.id, track]));
+            const plan = Model.routePlan(project);
+            const ids = new Set();
+            const add = id => {
+                if (!id || ids.has(id)) return;
+                const track = byId.get(id);
+                if (!track) return;
+                ids.add(id);
+                const entry = plan.routes.get(id);
+                if (!entry) return;
+                if (entry.direct && entry.direct !== 'master') add(entry.direct);
+                (entry.sends || []).forEach(send => {
+                    if (send && send.targetId) add(send.targetId);
+                });
+            };
+            add(onlyTrackId);
+            return tracks.filter(track => ids.has(track.id));
+        }
         const anySolo = tracks.some(track => track.solo);
         const effects = anySolo ? soloEffectIds(project) : new Set();
         return tracks.filter(track => {
