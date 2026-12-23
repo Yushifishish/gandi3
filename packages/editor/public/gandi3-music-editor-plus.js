@@ -3741,16 +3741,17 @@ const Engine = (() => {
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
             const failedSolo = Model.soloFailureIds(project);
             const disconnected = Model.disconnectedTrackIds(project);
-            const routePlan = soloRoutePlan(project, failedSolo);
+            const routePlan = opts.onlyTrackId ? Model.routePlan(project) : soloRoutePlan(project, failedSolo);
             const routeOutput = routeHasOutput(routePlan);
             const renderList = renderTracks(project, opts.onlyTrackId);
             const anySoloTrack = project.tracks.some(t => t.solo);
             const audibleList = renderList.filter(track => (opts.onlyTrackId
-                ? !track.mute
+                ? track.id === opts.onlyTrackId && !track.mute
                 : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))))));
+            const automationList = renderList;
             const graph = {ac, buses: new Map(), noise};
             renderList.forEach(track => {
-                const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
+                const bypassFx = !opts.onlyTrackId && anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
                 const bus = buildTrackChain(ac, track, master, send, bpm, bypassFx);
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
                 bus.gain.gain.value = audible && !disconnected.has(track.id) && routeOutput.has(track.id) ? track.vol : 0;
@@ -3788,7 +3789,7 @@ const Engine = (() => {
             const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
             const step = Math.max(0.25, (toBeat - fromBeat) / 2048);
             const fxEvents = new Map();
-            audibleList.forEach(track => {
+            automationList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
@@ -3916,7 +3917,25 @@ const Engine = (() => {
 
     const renderTracks = (project, onlyTrackId) => {
         const tracks = project.tracks || [];
-        if (onlyTrackId) return tracks.filter(track => track.id === onlyTrackId);
+        if (onlyTrackId) {
+            const byId = new Map(tracks.map(track => [track.id, track]));
+            const plan = Model.routePlan(project);
+            const ids = new Set();
+            const add = id => {
+                if (!id || ids.has(id)) return;
+                const track = byId.get(id);
+                if (!track) return;
+                ids.add(id);
+                const entry = plan.routes.get(id);
+                if (!entry) return;
+                if (entry.direct && entry.direct !== 'master') add(entry.direct);
+                (entry.sends || []).forEach(send => {
+                    if (send && send.targetId) add(send.targetId);
+                });
+            };
+            add(onlyTrackId);
+            return tracks.filter(track => ids.has(track.id));
+        }
         const anySolo = tracks.some(track => track.solo);
         const effects = anySolo ? soloEffectIds(project) : new Set();
         return tracks.filter(track => {
@@ -12570,9 +12589,11 @@ const UI = (() => {
             this.closeClipMenu();
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
             this.arrange.render();
-            const item = (label, handler) => el('button', {
-                class: 'gmw-clip-item', text: label,
+            const item = (label, handler, disabled) => el('button', {
+                class: 'gmw-clip-item' + (disabled ? ' disabled' : ''),
+                text: label,
                 onclick: () => {
+                    if (disabled) return;
                     this.closeClipMenu();
                     handler();
                 }
@@ -12594,29 +12615,59 @@ const UI = (() => {
             setTimeout(() => document.addEventListener('pointerdown', this.clipOutside, true), 0);
         }
 
+        nextVolumeClip(auto, clip) {
+            return (auto.clips || []).filter(item => item.start > clip.start + 1e-6).sort((a, b) => a.start - b.start)[0] || null;
+        }
+
+        combineVolumeClip(auto, clip) {
+            const next = this.nextVolumeClip(auto, clip);
+            if (!next) {
+                this.flash('后面没有可以合并的音量乐段');
+                return;
+            }
+            const duration = next.end - next.start;
+            next.start = clip.end;
+            next.end = next.start + duration;
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+            this.flash('和下一段音量乐段合并');
+        }
+
         openVolumeMoreMenu(track, auto, clip, clientX, clientY) {
             const el = Widgets.el;
             const menu = el('div', {class: 'gmw-clip-menu'});
-            const item = (label, handler) => el('button', {
-                class: 'gmw-clip-item', text: label,
+            const item = (label, handler, disabled) => el('button', {
+                class: 'gmw-clip-item' + (disabled ? ' disabled' : ''),
+                text: label,
                 onclick: () => {
+                    if (disabled) return;
                     this.closeClipMenu();
                     handler();
                 }
             });
+            const playhead = this.state.playhead || 0;
+            const inside = playhead > clip.start - 1e-6 && playhead < clip.end - 1e-6;
             menu.append(
-                item('删除整条音量控制', () => {
-                    track.automation = (track.automation || []).filter(item => item !== auto);
-                    if (this.state.volumeEdit) this.closeVolumeEditor();
+                item('切片', () => this.splitVolumeClip(auto, clip, playhead), !inside),
+                item('合并', () => this.combineVolumeClip(auto, clip), !this.nextVolumeClip(auto, clip)),
+                item('静音', () => {
+                    track.mute = true;
+                    this.engine.sync(this.state.project);
                     this.commit();
-                    this.buildStrips();
-                    this.arrange.render();
-                    this.flash('已删除音量控制');
+                    this.refreshAll();
                 }),
+                item('取消静音', () => {
+                    track.mute = false;
+                    this.engine.sync(this.state.project);
+                    this.commit();
+                    this.refreshAll();
+                }),
+                item('取消循环', () => {}, true),
                 item('返回', () => this.openVolumeClipMenu(track, auto, clip, clientX, clientY))
             );
             this.root.append(menu);
-            this.placeMenu(menu, clientX, clientY, 170, 100);
+            this.placeMenu(menu, clientX, clientY, 150, 190);
             this.clipMenu = menu;
             this.clipOutside = event => {
                 if (menu.contains(event.target)) return;
