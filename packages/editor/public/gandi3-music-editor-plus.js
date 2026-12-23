@@ -8097,9 +8097,6 @@ const UI = (() => {
 .gmw-audio-edit, .gmw-volume-edit { display:flex; min-height:0; background:var(--gmw-panel); }
 .gmw-volume-edit { position:relative; }
 .gmw-volume-close { position:absolute; left:8px; top:8px; z-index:3; }
-.gmw-volume-ops { position:absolute; right:8px; top:8px; z-index:3; }
-.gmw-volume-menu { position:absolute; right:8px; top:44px; z-index:4; min-width:120px; display:flex; flex-direction:column; gap:2px; padding:5px; background:var(--gmw-panel); border:1px solid var(--gmw-line); border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
-.gmw-volume-menu[hidden] { display:none; }
 .gmw-audio-edit-canvas { display:block; margin:0; flex:0 0 auto; background:rgba(0,0,0,.12); touch-action:none; }
 .gmw-audio-menu { position:absolute; top:0; right:0; bottom:0; width:200px; padding:12px; display:flex; flex-direction:column; gap:12px; background:var(--gmw-panel); border-left:1px solid var(--gmw-line); overflow:auto; }
 .gmw-audio-menu-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -8484,10 +8481,8 @@ const UI = (() => {
             this.audioMenuEl = el('div', {class: 'gmw-audio-menu'});
             this.audioEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.audioEditCanvas, this.audioMenuEl]);
             this.volumeEditCanvas = el('canvas', {class: 'gmw-audio-edit-canvas'});
-            this.volumeMenuEl = el('div', {class: 'gmw-volume-menu', hidden: 'hidden'});
             this.volumeCloseBtn = el('button', {class: 'gmw-mini gmw-volume-close', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => this.closeVolumeEditor()});
-            this.volumeOpsBtn = el('button', {class: 'gmw-mini gmw-volume-ops', text: '⋯', title: '乐段操作', onclick: () => this.toggleVolumeMenu()});
-            this.volumeEditView = el('div', {class: 'gmw-view gmw-volume-edit', hidden: 'hidden'}, [this.volumeEditCanvas, this.volumeCloseBtn, this.volumeOpsBtn, this.volumeMenuEl]);
+            this.volumeEditView = el('div', {class: 'gmw-view gmw-volume-edit', hidden: 'hidden'}, [this.volumeEditCanvas, this.volumeCloseBtn]);
             this.rollBox.append(this.rollCloseBtn);
             this.surface = el('div', {class: 'gmw-surface'}, [this.arrangeView, this.rollBox, this.mixerEl, this.audioEditView, this.volumeEditView]);
 
@@ -8787,7 +8782,6 @@ const UI = (() => {
                     point.curve = !point.curve;
                     this.commit();
                     this.renderVolumeEditor();
-                    this.buildVolumeEditorMenu();
                 }},
                 {label: '删除点', action: () => {
                     const editor = this.state.volumeEdit;
@@ -8799,7 +8793,6 @@ const UI = (() => {
                     this.state.volumePoint = null;
                     this.commit();
                     this.renderVolumeEditor();
-                    this.buildVolumeEditorMenu();
                 }}
             ]);
             setTimeout(() => anchor.remove(), 0);
@@ -8824,68 +8817,21 @@ const UI = (() => {
             if (!track || !auto || !clip) return;
             this.closeDrawers();
             this.closeClipMenu();
-            this.closeVolumeMenu();
             this.state.volumeEdit = {trackId: track.id, autoId: auto.id, clipId: clip.id};
             this.state.volumeZoom = 1;
             this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
             this.state.volumePoint = null;
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
             this.setView('volumeEdit');
-            this.buildVolumeEditorMenu();
             this.renderVolumeEditor();
         }
 
         closeVolumeEditor() {
-            this.closeVolumeMenu();
             this.state.volumeEdit = null;
             this.state.volumeZoom = 1;
             this.state.volumePoint = null;
             this.setView('arrange');
             if (this.arrange) this.arrange.render();
-        }
-
-        buildVolumeEditorMenu() {
-            const el = Widgets.el;
-            const editor = this.state.volumeEdit;
-            const track = editor && this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
-            const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
-            const clip = auto && (auto.clips || []).filter(item => item.id === editor.clipId)[0];
-            if (!track || !auto || !clip) return;
-            const split = el('button', {class: 'gmw-clip-item', text: '分割', onclick: () => {
-                this.closeVolumeMenu();
-                this.splitVolumeClip(auto, clip, this.state.playhead);
-                this.renderVolumeEditor();
-            }});
-            const duplicate = el('button', {class: 'gmw-clip-item', text: '重复', onclick: () => {
-                this.closeVolumeMenu();
-                this.copyVolumeClip(track, auto, clip);
-                this.renderVolumeEditor();
-            }});
-            this.volumeMenuEl.replaceChildren(split, duplicate);
-            this.volumeMenuEl.hidden = true;
-        }
-
-        closeVolumeMenu() {
-            if (!this.volumeMenuEl) return;
-            this.volumeMenuEl.hidden = true;
-            if (this.volumeMenuOutside) {
-                document.removeEventListener('pointerdown', this.volumeMenuOutside, true);
-                this.volumeMenuOutside = null;
-            }
-        }
-
-        toggleVolumeMenu() {
-            if (!this.volumeMenuEl) return;
-            if (!this.volumeMenuEl.hidden) {
-                this.closeVolumeMenu();
-                return;
-            }
-            this.volumeMenuEl.hidden = false;
-            this.volumeMenuOutside = event => {
-                if (this.volumeMenuEl.contains(event.target) || (this.volumeOpsBtn && this.volumeOpsBtn.contains(event.target))) return;
-                this.closeVolumeMenu();
-            };
-            setTimeout(() => document.addEventListener('pointerdown', this.volumeMenuOutside, true), 0);
         }
 
         bindVolumeEditor() {
@@ -8932,8 +8878,7 @@ const UI = (() => {
                             drag.long = true;
                             this.state.volumePoint = drag.point;
                             this.renderVolumeEditor();
-                            this.buildVolumeEditorMenu();
-                        }
+                                }
                     }, 500);
                     try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
                     this.renderVolumeEditor();
@@ -8995,8 +8940,7 @@ const UI = (() => {
                         drag = null;
                         this.commit();
                         this.renderVolumeEditor();
-                        this.buildVolumeEditorMenu();
-                        return;
+                            return;
                     }
                     const point = drag.point;
                     drag = null;
@@ -12017,6 +11961,39 @@ const UI = (() => {
             const track = this.state.project.tracks.filter(item => item.id === trackId)[0];
             if (!data || !track) return false;
             const length = data.end - data.start;
+            if (data.kind === 'volume' && data.points) {
+                if (Model.trackType(track) !== 'effect') {
+                    this.flash('音量乐段只能粘贴到效果轨');
+                    return false;
+                }
+                let auto = (track.automation || []).filter(item => item.target === data.target)[0];
+                if (!auto) {
+                    if (!Array.isArray(track.automation)) track.automation = [];
+                    auto = Model.createAutomation(data.target, {
+                        target: data.target,
+                        name: data.autoName,
+                        min: data.autoMin,
+                        max: data.autoMax,
+                        def: data.autoDef
+                    });
+                    track.automation.push(auto);
+                }
+                if (!Array.isArray(auto.clips)) auto.clips = [];
+                const proxy = {notes: [], clipRegions: auto.clips.map(item => ({id: item.id, start: item.start, end: item.end}))};
+                const targetStart = this.arrange.freeStart(proxy, Math.max(0, beat), length, null);
+                const shift = targetStart - data.start;
+                const id = Core.uid('aclip');
+                auto.clips.push({id, start: targetStart, end: targetStart + length});
+                data.points.forEach(point => {
+                    Model.addAutomationPoint(auto, point.beat + shift, point.value, point.curve);
+                });
+                this.state.activeTrackId = track.id;
+                this.state.clipSel = {trackId: track.id, start: targetStart, end: targetStart + length, kind: 'volume', clipId: id, autoId: auto.id};
+                this.commit();
+                this.refreshAll();
+                this.flash('粘贴好了');
+                return true;
+            }
             const target = this.arrange.freeStart(track, Math.max(0, beat), length, null);
             const shift = target - data.start;
             if (data.kind === 'audio' && data.audio) {
@@ -12688,21 +12665,22 @@ const UI = (() => {
         }
 
         copyVolumeClip(track, auto, clip) {
-            if (!Array.isArray(auto.clips)) auto.clips = [];
-            const duration = clip.end - clip.start;
-            let start = Math.max(0, Number(this.state.playhead) || clip.end);
-            if (auto.clips.some(item => start < item.end - 1e-6 && start + duration > item.start + 1e-6)) start = clip.end;
-            const next = auto.clips.filter(item => item.start > start + 1e-6).sort((a, b) => a.start - b.start)[0];
-            const length = Math.min(duration, next ? next.start - start : duration);
-            if (length < 0.25) {
-                this.flash('后面没有足够空间复制音量片段');
-                return;
-            }
-            auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
-            this.commit();
-            this.buildStrips();
-            this.arrange.render();
-            this.flash('已复制音量片段');
+            const points = (auto.points || [])
+                .filter(point => point.beat >= clip.start - 1e-6 && point.beat <= clip.end + 1e-6)
+                .map(point => ({beat: point.beat, value: point.value, curve: !!point.curve}));
+            const spec = Model.automationSpec(auto);
+            this.state.clipboardClip = {
+                kind: 'volume',
+                start: clip.start,
+                end: clip.end,
+                target: auto.target || 'volume',
+                autoName: auto.name || spec.name,
+                autoMin: spec.min,
+                autoMax: spec.max,
+                autoDef: spec.def,
+                points
+            };
+            this.flash('已复制，长按空白处可粘贴');
         }
 
         snapVolumeClip(auto, clip) {
