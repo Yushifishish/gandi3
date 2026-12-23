@@ -5753,8 +5753,8 @@ const Arrange = (() => {
                             started = true;
                         }
                         if (started) {
-                            ctx.strokeStyle = track.color || colors.accent;
-                            ctx.globalAlpha = 0.9;
+                            ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+                            ctx.globalAlpha = 1;
                             ctx.lineWidth = 1.2;
                             ctx.stroke();
                             ctx.globalAlpha = 1;
@@ -5831,8 +5831,8 @@ const Arrange = (() => {
                                     const y = this.autoYOf(auto, top, value);
                                     if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
                                 }
-                                ctx.strokeStyle = color;
-                                ctx.globalAlpha = 0.95;
+                                ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+                                ctx.globalAlpha = 1;
                                 ctx.lineWidth = 1.5;
                                 ctx.stroke();
                                 ctx.globalAlpha = 1;
@@ -5860,8 +5860,8 @@ const Arrange = (() => {
                                 ctx.beginPath();
                                 ctx.moveTo(x, y);
                                 ctx.lineTo(x + w, y);
-                                ctx.strokeStyle = color;
-                                ctx.globalAlpha = 0.9;
+                                ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+                                ctx.globalAlpha = 1;
                                 ctx.lineWidth = 1.2;
                                 ctx.stroke();
                                 ctx.globalAlpha = 1;
