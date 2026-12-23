@@ -12589,9 +12589,11 @@ const UI = (() => {
             this.closeClipMenu();
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
             this.arrange.render();
-            const item = (label, handler) => el('button', {
-                class: 'gmw-clip-item', text: label,
+            const item = (label, handler, disabled) => el('button', {
+                class: 'gmw-clip-item' + (disabled ? ' disabled' : ''),
+                text: label,
                 onclick: () => {
+                    if (disabled) return;
                     this.closeClipMenu();
                     handler();
                 }
@@ -12613,29 +12615,59 @@ const UI = (() => {
             setTimeout(() => document.addEventListener('pointerdown', this.clipOutside, true), 0);
         }
 
+        nextVolumeClip(auto, clip) {
+            return (auto.clips || []).filter(item => item.start > clip.start + 1e-6).sort((a, b) => a.start - b.start)[0] || null;
+        }
+
+        combineVolumeClip(auto, clip) {
+            const next = this.nextVolumeClip(auto, clip);
+            if (!next) {
+                this.flash('后面没有可以合并的音量乐段');
+                return;
+            }
+            const duration = next.end - next.start;
+            next.start = clip.end;
+            next.end = next.start + duration;
+            this.commit();
+            this.buildStrips();
+            this.arrange.render();
+            this.flash('和下一段音量乐段合并');
+        }
+
         openVolumeMoreMenu(track, auto, clip, clientX, clientY) {
             const el = Widgets.el;
             const menu = el('div', {class: 'gmw-clip-menu'});
-            const item = (label, handler) => el('button', {
-                class: 'gmw-clip-item', text: label,
+            const item = (label, handler, disabled) => el('button', {
+                class: 'gmw-clip-item' + (disabled ? ' disabled' : ''),
+                text: label,
                 onclick: () => {
+                    if (disabled) return;
                     this.closeClipMenu();
                     handler();
                 }
             });
+            const playhead = this.state.playhead || 0;
+            const inside = playhead > clip.start - 1e-6 && playhead < clip.end - 1e-6;
             menu.append(
-                item('删除整条音量控制', () => {
-                    track.automation = (track.automation || []).filter(item => item !== auto);
-                    if (this.state.volumeEdit) this.closeVolumeEditor();
+                item('切片', () => this.splitVolumeClip(auto, clip, playhead), !inside),
+                item('合并', () => this.combineVolumeClip(auto, clip), !this.nextVolumeClip(auto, clip)),
+                item('静音', () => {
+                    track.mute = true;
+                    this.engine.sync(this.state.project);
                     this.commit();
-                    this.buildStrips();
-                    this.arrange.render();
-                    this.flash('已删除音量控制');
+                    this.refreshAll();
                 }),
+                item('取消静音', () => {
+                    track.mute = false;
+                    this.engine.sync(this.state.project);
+                    this.commit();
+                    this.refreshAll();
+                }),
+                item('取消循环', () => {}, true),
                 item('返回', () => this.openVolumeClipMenu(track, auto, clip, clientX, clientY))
             );
             this.root.append(menu);
-            this.placeMenu(menu, clientX, clientY, 170, 100);
+            this.placeMenu(menu, clientX, clientY, 150, 190);
             this.clipMenu = menu;
             this.clipOutside = event => {
                 if (menu.contains(event.target)) return;
