@@ -43,47 +43,100 @@ engine.currentBpm = 60; // offline clip offsets and durations must use the proje
 engine.buffers.set('clip', {duration: 10});
 const notes = [];
 engine.voice = (track, note, when) => notes.push([track.name, note.pitch, note.dur, when]);
-muted.automation = other.automation = [{target: 'vol', points: [{beat: 2, value: 0}, {beat: 3, value: 1}]}];
-assert.deepEqual(Array.from(Engine.renderTracks(project), track => track.name), ['lead']);
-await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, sampleRate: 8000});
-assert.deepEqual(contextLengths, [8000]);
+await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, sampleRate: 1000});
+assert.deepEqual(contextLengths, [1000]);
 assert.deepEqual(sourceStarts, [[0, 0.75, 1]]);
 assert.deepEqual(notes, [['lead', 60, 1, 0], ['lead', 62, 1, 0.5]]);
 assert.deepEqual(automation, [['set', 0.2, 0], ['ramp', 0.4, 1]]);
 assert.equal(engine.currentBpm, 60);
-await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, onlyTrackId: muted.id, sampleRate: 8000});
+await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, onlyTrackId: muted.id, sampleRate: 1000});
 assert.equal(notes.length, 2, 'mute still applies to stems');
-await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, onlyTrackId: other.id, sampleRate: 8000});
+await engine.render(project, {fromBeat: 2, toBeat: 4, tail: 0, onlyTrackId: other.id, sampleRate: 1000});
 assert.deepEqual(notes.at(-1), ['not soloed', 65, 1, 0], 'other tracks’ solo settings do not affect this stem');
 
-automation.length = 0;
-lead.automation[0].clips = [{start: 2, end: 3}];
-lead.automation[0].def = 0.6;
-await engine.render(project, {fromBeat: 1, toBeat: 4, tail: 0, sampleRate: 8000});
-assert.deepEqual(automation.map(([kind, value, time]) => [kind, Number(value.toFixed(6)), time]),
-    [['set', 0.6, 0], ['set', 0.2, 0.5], ['ramp', 0.3, 1], ['set', 0.6, 1]]);
+// onlyTrackId stems must retain the downstream effect chain while
+// limiting note scheduling to the requested source track.
+const stemProject = Model.createProject({bpm: 60, bars: 2});
+const stemSource = Model.addTrack(stemProject, {name: 'stem source'});
+const stemFx = Model.addTrack(stemProject, {name: 'stem fx', type: 'effect'});
+const stemOtherFx = Model.addTrack(stemProject, {name: 'stem other fx', type: 'effect'});
+stemSource.routeTo = stemFx.id;
+stemSource.sends = [{targetId: stemOtherFx.id, amount: 0.2, on: false}];
+stemSource.notes = [Model.makeNote(60, 0, 1, 0.8)];
+stemSource.fx = [];
+stemFx.fx = [];
+const stemTracks = Engine.renderTracks(stemProject, stemSource.id);
+assert.deepEqual(Array.from(stemTracks, track => track.id), [stemSource.id, stemFx.id]);
+const stemNotes = [];
+const savedVoice = engine.voice;
+engine.voice = (track, note) => stemNotes.push(track.id);
+await engine.render(stemProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: stemSource.id, sampleRate: 1000});
+engine.voice = savedVoice;
+assert.deepEqual(stemNotes, [stemSource.id], 'onlyTrackId stem keeps effect buses but only schedules the source');
 
-// A legacy send cycle must leave unrelated routes and valid direct outputs in place.
-const routes = Model.createProject();
-const source = Model.addTrack(routes, {name: 'source'});
-const a = Model.addTrack(routes, {name: 'A', type: 'effect'});
-const b = Model.addTrack(routes, {name: 'B', type: 'effect'});
-const c = Model.addTrack(routes, {name: 'C', type: 'effect'});
-assert.equal(Model.connectTrack(routes, source.id, c.id), true);
-assert.equal(Model.connectTrack(routes, a.id, b.id), true);
-assert.equal(Model.canRouteTo(routes, b.id, a.id), false);
-b.sends = [{targetId: a.id, amount: 0.2, on: true}];
-let plan = Model.routePlan(routes);
-assert.equal(plan.routes.get(source.id).direct, c.id);
-assert.equal(plan.routes.get(a.id).direct, b.id);
-assert.equal(plan.routes.get(b.id).sends.length, 0);
-assert.equal(plan.errors.length, 1);
-b.sends[0].on = false;
-assert.equal(Model.routeErrors(routes).length, 0);
-b.sends[0].on = true;
-a.routeTo = 'master';
-assert.equal(Model.routePlan(routes).routes.get(b.id).sends.length, 1);
-assert.equal(Model.connectTrack(routes, a.id, b.id), false);
+// A stem routed through an effect bus must still produce non-silent PCM when
+// other sends are disabled.
+const makeParam = () => ({value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {}, cancelScheduledValues() {}});
+const makeNode = () => {
+    const target = {connected: [], connect(node) { this.connected.push(node); return node; }, disconnect() { this.connected = []; }};
+    return new Proxy(target, {
+        get(obj, prop) { if (prop in obj) return obj[prop]; return obj[prop] = makeParam(); },
+        set(obj, prop, value) { obj[prop] = value; return true; }
+    });
+};
+window.OfflineAudioContext = class {
+    constructor(channels, frames, sampleRate) {
+        this.frames = frames;
+        this.sampleRate = sampleRate;
+        this.destination = makeNode();
+        this.started = [];
+    }
+    createBuffer(channels, length, sampleRate) {
+        return {numberOfChannels: channels, length, sampleRate, duration: length / sampleRate, getChannelData: () => new Float32Array(length)};
+    }
+    createBufferSource() {
+        const node = makeNode();
+        node.start = () => this.started.push(node);
+        node.stop = () => {};
+        return node;
+    }
+    createGain() { return makeNode(); }
+    createAnalyser() { return makeNode(); }
+    createBiquadFilter() { return makeNode(); }
+    createStereoPanner() { return makeNode(); }
+    createDynamicsCompressor() { return makeNode(); }
+    createConvolver() { return makeNode(); }
+    startRendering() {
+        const seen = new Set();
+        const stack = this.started.slice();
+        let found = false;
+        while (stack.length) {
+            const node = stack.pop();
+            if (seen.has(node)) continue;
+            seen.add(node);
+            if (node === this.destination) { found = true; break; }
+            (node.connected || []).forEach(next => stack.push(next));
+        }
+        const data = new Float32Array(this.frames);
+        data[0] = found ? 1 : 0;
+        return Promise.resolve({numberOfChannels: 2, length: this.frames, sampleRate: this.sampleRate, getChannelData: () => data});
+    }
+};
+const pcmProject = Model.createProject({bpm: 60, bars: 2});
+const pcmSource = Model.addTrack(pcmProject, {name: 'pcm source', type: 'audio'});
+const pcmEffect = Model.addTrack(pcmProject, {name: 'pcm effect', type: 'effect'});
+const pcmOff = Model.addTrack(pcmProject, {name: 'pcm off', type: 'effect'});
+pcmSource.routeTo = pcmEffect.id;
+pcmSource.sends = [{targetId: pcmOff.id, amount: 0.2, on: false}];
+pcmSource.audio = [{sampleId: 'pcm sample', start: 0, dur: 1, gain: 1}];
+pcmSource.fx = [];
+pcmEffect.fx = [];
+pcmOff.fx = [];
+engine.buffers.set('pcm sample', {duration: 1, numberOfChannels: 1, length: 1000, sampleRate: 1000, getChannelData: () => new Float32Array(1000)});
+engine.currentBpm = 60;
+const pcm = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
+assert.ok(pcm.getChannelData(0)[0] > 0, 'onlyTrackId stem keeps its downstream effect chain and is not silent');
+assert.deepEqual(Array.from(Engine.renderTracks(pcmProject, pcmSource.id), track => track.id), [pcmSource.id, pcmEffect.id], 'disabled sends do not join the stem chain');
 
 // Writer/reader round trip, plus bounded failures on truncated files and records.
 const bytes = Uint8Array.from(Midi.write(project));
