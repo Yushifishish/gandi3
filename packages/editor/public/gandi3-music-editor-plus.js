@@ -5297,6 +5297,82 @@ const Arrange = (() => {
             return top + 6 + (1 - Core.clamp((value - spec.min) / Math.max(1e-6, spec.max - spec.min), 0, 1)) * Math.max(1, this.rowH - 14);
         }
 
+        drawAutomationLine(auto, top, start, end, lineWidth) {
+            const ctx = this.ctx;
+            const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+            const spec = Model.automationSpec(auto);
+            ctx.beginPath();
+            let started = false;
+            if (points.length) {
+                const step = Math.max(0.0625, (end - start) / 200);
+                for (let beat = start; beat <= end + 1e-6; beat += step) {
+                    const value = Model.automationValueAt(auto, beat);
+                    if (value == null) continue;
+                    const x = this.xOf(beat);
+                    const y = this.autoYOf(auto, top, value);
+                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+                }
+            } else {
+                const y = this.autoYOf(auto, top, spec.def);
+                ctx.moveTo(this.xOf(start), y);
+                ctx.lineTo(this.xOf(end), y);
+                started = true;
+            }
+            if (!started) return;
+            ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+            ctx.globalAlpha = 1;
+            ctx.lineWidth = lineWidth || 1.2;
+            ctx.stroke();
+            ctx.lineWidth = 1;
+        }
+
+        drawAutomationClip(track, auto, clip, top, kind, label) {
+            const ctx = this.ctx;
+            const colors = this.state.colors || Widgets.DARK;
+            const x = this.xOf(clip.start);
+            const w = Math.max(8, (clip.end - clip.start) * this.ppb);
+            if (x > this.width || x + w < 0) return;
+            const y = top + 4;
+            const h = this.rowH - 9;
+            roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
+            ctx.fillStyle = track.color || colors.accent;
+            ctx.globalAlpha = track.mute ? 0.35 : 1;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+            if (w > 30) {
+                ctx.globalAlpha = 0.95;
+                ctx.fillStyle = 'rgba(0,0,0,0.62)';
+                ctx.font = '10px system-ui, sans-serif';
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(x + 4, y + 1, w - 8, 12);
+                ctx.clip();
+                ctx.fillText(label, x + 4, y + 11);
+                ctx.restore();
+            }
+            const sel = this.state.clipSel;
+            const selected = sel && sel.clipId === clip.id && (kind === 'volume' ? sel.kind === 'volume' : sel.autoId === auto.id);
+            if (selected) {
+                ctx.globalAlpha = 1;
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.fillRect(x + w - 4, y + 3, 3, h - 6);
+                const cy = y + h / 2;
+                [x, x + w + 12].forEach(hx => {
+                    ctx.beginPath();
+                    ctx.arc(hx, cy, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = '#23282f';
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+                });
+            }
+            this.drawAutomationLine(auto, top, clip.start, clip.end, kind === 'volume' ? 1.2 : 1.5);
+        }
+
         automationPointAt(auto, x, y, top) {
             let best = null;
             let bestDist = 14;
@@ -5693,73 +5769,8 @@ const Arrange = (() => {
                 const top = this.rowOf(this.trackRow(index));
                 if (top > height || top + this.rowH < RULER_H) return;
                 Model.inlineVolumeAutos(track).forEach(auto => {
-                    const spec = Model.automationSpec(auto);
                     (auto.clips || []).forEach(clip => {
-                        const x = this.xOf(clip.start);
-                        const w = Math.max(8, (clip.end - clip.start) * this.ppb);
-                        if (x > width || x + w < 0) return;
-                        const y = top + 4;
-                        const h = this.rowH - 9;
-                        roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
-                        ctx.fillStyle = track.color || colors.accent;
-                        ctx.globalAlpha = track.mute ? 0.35 : 1;
-                        ctx.fill();
-                        ctx.globalAlpha = 1;
-                        if (w > 30) {
-                            ctx.globalAlpha = 0.95;
-                            ctx.fillStyle = 'rgba(0,0,0,0.62)';
-                            ctx.font = '10px system-ui, sans-serif';
-                            const text = (track.name || '') + ' · 音量';
-                            ctx.save();
-                            ctx.beginPath();
-                            ctx.rect(x + 4, y + 1, w - 8, 12);
-                            ctx.clip();
-                            ctx.fillText(text, x + 4, y + 11);
-                            ctx.restore();
-                        }
-                        if (state.clipSel && state.clipSel.kind === 'volume' && state.clipSel.clipId === clip.id) {
-                            ctx.globalAlpha = 1;
-                            ctx.strokeStyle = '#ffffff';
-                            ctx.lineWidth = 2;
-                            ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-                            ctx.fillStyle = 'rgba(255,255,255,0.9)';
-                            ctx.fillRect(x + w - 4, y + 3, 3, h - 6);
-                            const cy = y + h / 2;
-                            [x, x + w + 12].forEach(hx => {
-                                ctx.beginPath();
-                                ctx.arc(hx, cy, 9, 0, Math.PI * 2);
-                                ctx.fillStyle = '#23282f';
-                                ctx.fill();
-                                ctx.strokeStyle = '#ffffff';
-                                ctx.lineWidth = 1.5;
-                                ctx.stroke();
-                            });
-                        }
-                        const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                        ctx.beginPath();
-                        let started = false;
-                        if (points.length) {
-                            for (let beat = clip.start; beat <= clip.end + 1e-6; beat += Math.max(0.0625, (clip.end - clip.start) / 200)) {
-                                const value = Model.automationValueAt(auto, beat);
-                                if (value == null) continue;
-                                const px = this.xOf(beat);
-                                const py = this.autoYOf(auto, top, value);
-                                if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
-                            }
-                        } else {
-                            const py = this.autoYOf(auto, top, spec.def);
-                            ctx.moveTo(x, py);
-                            ctx.lineTo(x + w, py);
-                            started = true;
-                        }
-                        if (started) {
-                            ctx.strokeStyle = 'rgba(0,0,0,0.42)';
-                            ctx.globalAlpha = 1;
-                            ctx.lineWidth = 1.2;
-                            ctx.stroke();
-                            ctx.globalAlpha = 1;
-                            ctx.lineWidth = 1;
-                        }
+                        this.drawAutomationClip(track, auto, clip, top, 'volume', (track.name || '') + ' · 音量');
                     });
                 });
             });
@@ -5768,106 +5779,26 @@ const Arrange = (() => {
                 (track.automation || []).filter(auto => !Model.inlineVolumeAutos(track).some(item => item.id === auto.id)).forEach((auto, autoIndex) => {
                     const top = this.rowOf(this.trackRow(index) + 1 + autoIndex);
                     if (top > height || top + this.rowH < RULER_H) return;
-                        const color = track.color || colors.accent;
-                        (auto.clips || []).forEach(clip => {
-                            const x = this.xOf(clip.start);
-                            const w = Math.max(8, (clip.end - clip.start) * this.ppb);
-                            if (x > width || x + w < 0) return;
-                            const y = top + 4;
-                            const h = this.rowH - 9;
-                            roundRectPath(ctx, x, y, w, h, Math.min(6, w / 4));
-                            ctx.fillStyle = color;
-                            ctx.globalAlpha = track.mute ? 0.35 : 1;
-                            ctx.fill();
-                            ctx.globalAlpha = 1;
-                            if (w > 30) {
-                                ctx.globalAlpha = 0.95;
-                                ctx.fillStyle = 'rgba(0,0,0,0.62)';
-                                ctx.font = '10px system-ui, sans-serif';
-                                const label = (track.name || '') + ' · ' + (auto.name || auto.target || '自动化');
-                                ctx.save();
-                                ctx.beginPath();
-                                ctx.rect(x + 4, y + 1, w - 8, 12);
-                                ctx.clip();
-                                ctx.fillText(label, x + 4, y + 11);
-                                ctx.restore();
-                            }
-                            if (state.clipSel && state.clipSel.autoId === auto.id && state.clipSel.clipId === clip.id) {
-                                ctx.globalAlpha = 1;
-                                ctx.strokeStyle = '#ffffff';
-                                ctx.lineWidth = 2;
-                                ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-                                ctx.fillStyle = 'rgba(255,255,255,0.9)';
-                                ctx.fillRect(x + w - 4, y + 3, 3, h - 6);
-                                const cy = y + h / 2;
-                                [x, x + w + 12].forEach(hx => {
-                                    ctx.beginPath();
-                                    ctx.arc(hx, cy, 9, 0, Math.PI * 2);
-                                    ctx.fillStyle = '#23282f';
-                                    ctx.fill();
-                                    ctx.strokeStyle = '#ffffff';
-                                    ctx.lineWidth = 1.5;
-                                    ctx.stroke();
-                                });
-                            }
-                        });
-                        const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
-                        if (points.length) {
-                            const ranges = (auto.clips || []).length
-                                ? (auto.clips || []).map(clip => ({start: clip.start, end: clip.end}))
-                                : [{start: 0, end: Model.totalBeats(project)}];
-                            ctx.save();
-                            ranges.forEach(range => {
-                                ctx.beginPath();
-                                ctx.rect(this.xOf(range.start), top, Math.max(1, (range.end - range.start) * this.ppb), this.rowH);
-                                ctx.clip();
-                                ctx.beginPath();
-                                let started = false;
-                                const step = Math.max(0.0625, (range.end - range.start) / 400);
-                                for (let beat = range.start; beat <= range.end + 1e-6; beat += step) {
-                                    const value = Model.automationValueAt(auto, beat);
-                                    if (value == null) continue;
-                                    const x = this.xOf(beat);
-                                    const y = this.autoYOf(auto, top, value);
-                                    if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-                                }
-                                ctx.strokeStyle = 'rgba(0,0,0,0.42)';
-                                ctx.globalAlpha = 1;
-                                ctx.lineWidth = 1.5;
-                                ctx.stroke();
-                                ctx.globalAlpha = 1;
-                                ctx.restore();
-                                ctx.save();
-                            });
-                            ctx.restore();
-                            points.forEach(point => {
-                                if ((auto.clips || []).some(item => point.beat >= item.start - 1e-6 && point.beat <= item.end + 1e-6)) return;
-                                const x = this.xOf(point.beat);
-                                const y = this.autoYOf(auto, top, point.value);
-                                ctx.beginPath();
-                                ctx.arc(x, y, point.curve ? 3.2 : 4, 0, Math.PI * 2);
-                                ctx.fillStyle = point.curve ? '#ffd166' : color;
-                                ctx.fill();
-                                ctx.strokeStyle = '#111';
-                                ctx.lineWidth = 1;
-                                ctx.stroke();
-                            });
-                        } else {
-                            (auto.clips || []).forEach(clip => {
-                                const x = this.xOf(clip.start);
-                                const w = Math.max(8, (clip.end - clip.start) * this.ppb);
-                                const y = this.autoYOf(auto, top, Model.automationSpec(auto).def);
-                                ctx.beginPath();
-                                ctx.moveTo(x, y);
-                                ctx.lineTo(x + w, y);
-                                ctx.strokeStyle = 'rgba(0,0,0,0.42)';
-                                ctx.globalAlpha = 1;
-                                ctx.lineWidth = 1.2;
-                                ctx.stroke();
-                                ctx.globalAlpha = 1;
-                                ctx.lineWidth = 1;
-                            });
-                        }
+                    const color = track.color || colors.accent;
+                    const clips = auto.clips || [];
+                    clips.forEach(clip => {
+                        const label = (track.name || '') + ' · ' + (auto.name || auto.target || '自动化');
+                        this.drawAutomationClip(track, auto, clip, top, 'automation', label);
+                    });
+                    const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+                    if (!clips.length) this.drawAutomationLine(auto, top, 0, Model.totalBeats(project), 1.5);
+                    points.forEach(point => {
+                        if (clips.some(item => point.beat >= item.start - 1e-6 && point.beat <= item.end + 1e-6)) return;
+                        const x = this.xOf(point.beat);
+                        const y = this.autoYOf(auto, top, point.value);
+                        ctx.beginPath();
+                        ctx.arc(x, y, point.curve ? 3.2 : 4, 0, Math.PI * 2);
+                        ctx.fillStyle = point.curve ? '#ffd166' : color;
+                        ctx.fill();
+                        ctx.strokeStyle = '#111';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    });
                 });
             });
 
