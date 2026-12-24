@@ -961,14 +961,27 @@ const Model = (() => {
             if (span <= 1e-9) return b.value;
             const t = (beat - a.beat) / span;
             if (!a.curve && !b.curve) return a.value + (b.value - a.value) * t;
-            const prev = points[i - 1] || a;
-            const next = points[i + 2] || b;
-            const m0 = ((b.value - prev.value) / Math.max(1e-6, b.beat - prev.beat)) * span;
-            const m1 = ((next.value - a.value) / Math.max(1e-6, next.beat - a.beat)) * span;
+            const slope = (b.value - a.value) / span;
+            const prev = points[i - 1] || null;
+            const next = points[i + 2] || null;
+            const tangent = (leftSlope, rightSlope, leftWidth, rightWidth) => {
+                if (leftSlope * rightSlope <= 0) return 0;
+                const w1 = 2 * rightWidth + leftWidth;
+                const w2 = rightWidth + 2 * leftWidth;
+                return (w1 + w2) / (w1 / leftSlope + w2 / rightSlope);
+            };
+            const m0 = prev
+                ? tangent((a.value - prev.value) / Math.max(1e-9, a.beat - prev.beat), slope, a.beat - prev.beat, span)
+                : slope;
+            const m1 = next
+                ? tangent(slope, (next.value - b.value) / Math.max(1e-9, next.beat - b.beat), span, next.beat - b.beat)
+                : slope;
             const t2 = t * t;
             const t3 = t2 * t;
-            return (2 * t3 - 3 * t2 + 1) * a.value + (t3 - 2 * t2 + t) * m0 +
-                (-2 * t3 + 3 * t2) * b.value + (t3 - t2) * m1;
+            const value = (2 * t3 - 3 * t2 + 1) * a.value + (t3 - 2 * t2 + t) * m0 * span +
+                (-2 * t3 + 3 * t2) * b.value + (t3 - t2) * m1 * span;
+            const spec = automationSpec(auto);
+            return Core.clamp(value, spec.min, spec.max);
         }
         return last.value;
     };
@@ -5445,6 +5458,17 @@ const Arrange = (() => {
             return shift;
         }
 
+        clipPointSnapshots(auto, clip) {
+            return (auto.points || [])
+                .filter(point => point.beat >= clip.start - 1e-6 && point.beat <= clip.end + 1e-6)
+                .map(point => ({point, beat: point.beat}));
+        }
+
+        moveClipPoints(drag, start) {
+            const delta = start - drag.originStart;
+            (drag.pointOriginals || []).forEach(item => { item.point.beat = item.beat + delta; });
+        }
+
         volumeFits(auto, start, duration, exclude) {
             const end = start + duration;
             return !((auto.clips || []).some(clip => clip !== exclude && start < clip.end - 1e-6 && end > clip.start + 1e-6));
@@ -6219,6 +6243,7 @@ const Arrange = (() => {
                             duration: insideClip.end - insideClip.start,
                             originStart: insideClip.start,
                             lastStart: insideClip.start,
+                            pointOriginals: this.clipPointSnapshots(auto, insideClip),
                             moved: false, longTimer: null
                         };
                         this.drag.longTimer = setTimeout(() => {
@@ -6262,6 +6287,7 @@ const Arrange = (() => {
                         duration: volumeHit.clip.end - volumeHit.clip.start,
                         originStart: volumeHit.clip.start,
                         lastStart: volumeHit.clip.start,
+                        pointOriginals: this.clipPointSnapshots(volumeHit.auto, volumeHit.clip),
                         moved: false, longTimer: null
                     };
                     this.drag.longTimer = setTimeout(() => {
@@ -6446,6 +6472,7 @@ const Arrange = (() => {
                         if (start !== raw) drag.shifted = true;
                         drag.clip.start = start;
                         drag.clip.end = start + drag.duration;
+                        this.moveClipPoints(drag, start);
                         drag.lastStart = start;
                         this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: drag.kind || 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
                         this.render();
@@ -7966,7 +7993,7 @@ const UI = (() => {
                 volumeEdit: null,
                 volumeZoom: 1,
                 volumeCenter: 0,
-                volumePoint: null,
+                volumePoints: [],
                 stripsExpanded: true,
                 stripsUserToggled: false,
                 recording: false,
@@ -8716,32 +8743,62 @@ const UI = (() => {
             return best ? {point: best, hit} : null;
         }
 
-        openVolumePointMenu(point, clientX, clientY) {
+        openVolumePointsMenu(auto, points, clientX, clientY) {
+            const selected = Array.from(new Set(points || []));
+            if (!auto || !selected.length) return;
             const anchor = Widgets.el('span');
             anchor.style.cssText = 'position:absolute;width:1px;height:1px;';
             const rootRect = this.root.getBoundingClientRect();
             anchor.style.left = (clientX - rootRect.left) + 'px';
             anchor.style.top = (clientY - rootRect.top) + 'px';
             this.root.append(anchor);
+            const single = selected.length === 1;
             this.showMenu(anchor, [
-                {label: point.curve ? '转成直线点' : '转成曲线点', action: () => {
-                    point.curve = !point.curve;
+                {label: single ? (selected[0].curve ? '转成直线点' : '转成曲线点') : '全部转成曲线点', action: () => {
+                    selected.forEach(point => { point.curve = single ? !point.curve : true; });
+                    this.state.volumePoints = selected;
                     this.commit();
                     this.renderVolumeEditor();
                 }},
-                {label: '删除点', action: () => {
-                    const editor = this.state.volumeEdit;
-                    if (editor) {
-                        const track = this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
-                        const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
-                        if (auto) auto.points = (auto.points || []).filter(item => item !== point);
-                    }
-                    this.state.volumePoint = null;
+                ...(!single ? [{label: '全部转成直线点', action: () => {
+                    selected.forEach(point => { point.curve = false; });
+                    this.state.volumePoints = selected;
+                    this.commit();
+                    this.renderVolumeEditor();
+                }}] : []),
+                {label: single ? '删除点' : '删除 ' + selected.length + ' 个点', action: () => {
+                    auto.points = (auto.points || []).filter(point => !selected.includes(point));
+                    this.state.volumePoints = [];
                     this.commit();
                     this.renderVolumeEditor();
                 }}
             ]);
             setTimeout(() => anchor.remove(), 0);
+        }
+
+        openVolumePointMenu(point, clientX, clientY) {
+            const editor = this.state.volumeEdit;
+            const track = editor && this.state.project.tracks.filter(item => item.id === editor.trackId)[0];
+            const auto = track && (track.automation || []).filter(item => item.id === editor.autoId)[0];
+            if (auto) this.openVolumePointsMenu(auto, [point], clientX, clientY);
+        }
+
+        volumePointsInSelection(hit, x0, y0, x1, y1) {
+            if (!hit) return [];
+            const left = Math.min(x0, x1);
+            const right = Math.max(x0, x1);
+            const top = Math.min(y0, y1);
+            const bottom = Math.max(y0, y1);
+            const innerTop = 24;
+            const innerBottom = hit.height - 24;
+            const xOf = beat => (beat - hit.range.start) / Math.max(1e-6, hit.range.end - hit.range.start) * (hit.width - 20) + 10;
+            const yOf = value => innerBottom - Core.clamp((value - hit.spec.min) / Math.max(1e-6, hit.spec.max - hit.spec.min), 0, 1) * (innerBottom - innerTop);
+            return (hit.auto.points || []).filter(point => {
+                if (point.beat < hit.clip.start - 1e-6 || point.beat > hit.clip.end + 1e-6) return false;
+                const x = xOf(point.beat);
+                const y = yOf(point.value);
+                return x >= left && x <= right && y >= top && y <= bottom;
+            });
         }
 
         splitVolumeClip(auto, clip, beat) {
@@ -8766,7 +8823,7 @@ const UI = (() => {
             this.state.volumeEdit = {trackId: track.id, autoId: auto.id, clipId: clip.id};
             this.state.volumeZoom = 1;
             this.state.volumeCenter = clip.start + (clip.end - clip.start) / 2;
-            this.state.volumePoint = null;
+            this.state.volumePoints = [];
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
             this.setView('volumeEdit');
             this.renderVolumeEditor();
@@ -8775,7 +8832,7 @@ const UI = (() => {
         closeVolumeEditor() {
             this.state.volumeEdit = null;
             this.state.volumeZoom = 1;
-            this.state.volumePoint = null;
+            this.state.volumePoints = [];
             this.setView('arrange');
             if (this.arrange) this.arrange.render();
         }
@@ -8787,19 +8844,22 @@ const UI = (() => {
             let drag = null;
             let pinch = null;
             const addHit = hit => {
-                if (!hit) return null;
-                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return null;
+                if (!hit || hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return null;
                 const point = Model.addAutomationPoint(hit.auto, hit.beat, hit.value);
                 this.renderVolumeEditor();
                 return point;
             };
             const addAt = event => addHit(this.volumeEditorHit(event));
-            const pointAt = event => this.volumeEditorPointAt(event);
+            const selectBox = (hit, x0, y0, x1, y1) => {
+                this.state.volumePoints = this.volumePointsInSelection(hit, x0, y0, x1, y1);
+                this.renderVolumeEditor();
+            };
             canvas.addEventListener('pointerdown', event => {
                 if (!this.state.volumeEdit || event.button === 2) return;
                 event.preventDefault();
                 pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
                 if (pointers.size === 2) {
+                    if (drag && drag.timer) clearTimeout(drag.timer);
                     const list = Array.from(pointers.values());
                     const midX = (list[0].x + list[1].x) / 2;
                     const midY = (list[0].y + list[1].y) / 2;
@@ -8814,23 +8874,36 @@ const UI = (() => {
                 }
                 if (pointers.size > 2) return;
                 const hit = this.volumeEditorHit(event);
-                if (!hit) return;
-                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
-                const pointHit = pointAt(event);
+                if (!hit || hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
+                const pointHit = this.volumeEditorPointAt(event);
                 if (pointHit) {
-                    drag = {mode: 'point', pointerId: event.pointerId, point: pointHit.point, startX: hit.x, startY: hit.y, lastX: hit.x, lastY: hit.y, moved: false, long: false, timer: null};
+                    drag = {
+                        mode: 'point', pointerId: event.pointerId, auto: hit.auto, point: pointHit.point,
+                        startX: hit.x, startY: hit.y, moved: false, timer: null
+                    };
                     drag.timer = setTimeout(() => {
-                        if (drag && drag.mode === 'point' && !drag.moved) {
-                            drag.long = true;
-                            this.state.volumePoint = drag.point;
-                            this.renderVolumeEditor();
-                                }
+                        if (!drag || drag.mode !== 'point' || drag.moved) return;
+                        drag.mode = 'select';
+                        drag.boxX = drag.startX;
+                        drag.boxY = drag.startY;
+                        const now = this.volumeEditorHit({clientX: event.clientX, clientY: event.clientY});
+                        selectBox(now || hit, drag.boxX, drag.boxY, drag.boxX, drag.boxY);
                     }, 500);
-                    try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
-                    this.renderVolumeEditor();
-                    return;
+                } else {
+                    drag = {
+                        mode: 'pending', pointerId: event.pointerId, auto: hit.auto, clip: hit.clip,
+                        startX: hit.x, startY: hit.y, startBeat: hit.beat, startValue: hit.value,
+                        lastBeat: hit.beat, started: false, timer: null
+                    };
+                    drag.timer = setTimeout(() => {
+                        if (!drag || drag.mode !== 'pending' || drag.started) return;
+                        drag.mode = 'select';
+                        drag.boxX = drag.startX;
+                        drag.boxY = drag.startY;
+                        const now = this.volumeEditorHit({clientX: event.clientX, clientY: event.clientY});
+                        selectBox(now || hit, drag.boxX, drag.boxY, drag.boxX, drag.boxY);
+                    }, 500);
                 }
-                drag = {mode: 'draw', pointerId: event.pointerId, lastBeat: hit.beat, startX: hit.x, startY: hit.y, startBeat: hit.beat, startValue: hit.value, started: false};
                 try { canvas.setPointerCapture(event.pointerId); } catch (error) { }
             });
             canvas.addEventListener('pointermove', event => {
@@ -8845,65 +8918,77 @@ const UI = (() => {
                 }
                 if (!drag || event.pointerId !== drag.pointerId) return;
                 const hit = this.volumeEditorHit(event);
-                if (!hit) return;
-                if (hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
+                if (!hit || hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
+                if (drag.mode === 'select') {
+                    selectBox(hit, drag.boxX, drag.boxY, hit.x, hit.y);
+                    return;
+                }
                 if (drag.mode === 'point') {
-                    const dx = hit.x - drag.startX;
-                    const dy = hit.y - drag.startY;
-                    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    if (Math.abs(hit.x - drag.startX) > 3 || Math.abs(hit.y - drag.startY) > 3) {
                         drag.moved = true;
                         if (drag.timer) { clearTimeout(drag.timer); drag.timer = null; }
                     }
                     if (drag.moved) {
                         drag.point.beat = Core.clamp(hit.beat, hit.clip.start, hit.clip.end);
                         drag.point.value = hit.value;
-                        this.state.volumePoint = drag.point;
+                        this.state.volumePoints = [drag.point];
                         this.renderVolumeEditor();
                     }
                     return;
                 }
-                if (Math.hypot(hit.x - drag.startX, hit.y - drag.startY) < 8) return;
-                if (!drag.started) {
+                const moved = Math.hypot(hit.x - drag.startX, hit.y - drag.startY) >= 8;
+                if (drag.mode === 'pending' && moved) {
+                    if (drag.timer) clearTimeout(drag.timer);
+                    drag.mode = 'draw';
                     drag.started = true;
-                    addHit({auto: hit.auto, clip: hit.clip, beat: drag.startBeat, value: drag.startValue});
+                    addHit({auto: drag.auto, clip: drag.clip, beat: drag.startBeat, value: drag.startValue});
                 }
-                if (Math.abs(hit.beat - drag.lastBeat) < 0.06) return;
-                drag.lastBeat = hit.beat;
-                addAt(event);
+                if (drag.mode === 'draw' && moved && Math.abs(hit.beat - drag.lastBeat) >= 0.06) {
+                    drag.lastBeat = hit.beat;
+                    addAt(event);
+                }
             });
             const end = event => {
                 pointers.delete(event.pointerId);
                 if (pointers.size < 2) pinch = null;
                 if (!drag || event.pointerId !== drag.pointerId) return;
+                if (drag.timer) { clearTimeout(drag.timer); drag.timer = null; }
+                if (drag.mode === 'select') {
+                    const hit = this.volumeEditorHit(event);
+                    if (hit) selectBox(hit, drag.boxX, drag.boxY, hit.x, hit.y);
+                    const auto = drag.auto;
+                    const selected = (this.state.volumePoints || []).slice();
+                    drag = null;
+                    if (selected.length) this.openVolumePointsMenu(auto, selected, event.clientX, event.clientY);
+                    this.renderVolumeEditor();
+                    return;
+                }
                 if (drag.mode === 'point') {
-                    if (drag.timer) { clearTimeout(drag.timer); drag.timer = null; }
-                    if (drag.long) {
-                        drag = null;
-                        this.renderVolumeEditor();
-                        return;
-                    }
                     if (drag.moved) {
                         drag = null;
                         this.commit();
                         this.renderVolumeEditor();
-                            return;
+                        return;
                     }
+                    const auto = drag.auto;
                     const point = drag.point;
                     drag = null;
-                    this.openVolumePointMenu(point, event.clientX, event.clientY);
+                    this.openVolumePointsMenu(auto, [point], event.clientX, event.clientY);
                     this.renderVolumeEditor();
                     return;
                 }
-                if (!drag.started) {
-                    const hit = this.volumeEditorHit(event);
-                    if (hit) addHit({auto: hit.auto, clip: hit.clip, beat: drag.startBeat, value: drag.startValue});
-                }
+                if (drag.mode === 'pending') addHit({auto: drag.auto, clip: drag.clip, beat: drag.startBeat, value: drag.startValue});
                 drag = null;
                 this.commit();
                 this.renderVolumeEditor();
             };
             canvas.addEventListener('pointerup', end);
-            canvas.addEventListener('pointercancel', end);
+            canvas.addEventListener('pointercancel', event => {
+                pointers.delete(event.pointerId);
+                if (drag && drag.timer) clearTimeout(drag.timer);
+                drag = null;
+                if (pointers.size < 2) pinch = null;
+            });
             canvas.addEventListener('wheel', event => {
                 if (!this.state.volumeEdit) return;
                 event.preventDefault();
@@ -8980,7 +9065,7 @@ const UI = (() => {
                     const x = xOf(point.beat);
                     if (x < -10 || x > width + 10) return;
                     const y = yOf(point.value);
-                    const selected = this.state.volumePoint === point;
+                    const selected = (this.state.volumePoints || []).includes(point);
                     ctx.beginPath();
                     ctx.arc(x, y, selected ? 6 : (point.curve ? 4 : 4.8), 0, Math.PI * 2);
                     ctx.fillStyle = point.curve ? '#ffd166' : (track.color || colors.accent || '#4ea1ff');
@@ -12670,7 +12755,14 @@ const UI = (() => {
         }
 
         deleteVolumeClip(track, auto, clip) {
+            const start = clip.start;
+            const end = clip.end;
             auto.clips = (auto.clips || []).filter(item => item !== clip);
+            const remaining = auto.clips || [];
+            auto.points = (auto.points || []).filter(point => {
+                if (point.beat < start - 1e-6 || point.beat > end + 1e-6) return true;
+                return remaining.some(item => point.beat >= item.start - 1e-6 && point.beat <= item.end + 1e-6);
+            });
             if (this.state.volumeEdit) this.closeVolumeEditor();
             this.commit();
             this.buildStrips();
