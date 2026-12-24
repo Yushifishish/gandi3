@@ -6212,8 +6212,23 @@ const Arrange = (() => {
                     const inside = !!insideClip;
                     if (insideClip) {
                         this.state.clipSel = {trackId: autoRow.track.id, start: insideClip.start, end: insideClip.end, kind: 'automation', clipId: insideClip.id, autoId: auto.id};
+                        this.drag = {
+                            mode: 'volume-move', kind: 'automation', track: autoRow.track, auto, clip: insideClip, top,
+                            startX: p.x, startY: p.y,
+                            grabBeat: this.beatAt(p.x) - insideClip.start,
+                            duration: insideClip.end - insideClip.start,
+                            originStart: insideClip.start,
+                            lastStart: insideClip.start,
+                            moved: false, longTimer: null
+                        };
+                        this.drag.longTimer = setTimeout(() => {
+                            if (this.drag && this.drag.mode === 'volume-move' && !this.drag.moved) {
+                                const drag = this.drag;
+                                this.drag = null;
+                                if (this.onVolumeClipMenu) this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
+                            }
+                        }, 500);
                         this.render();
-                        if (this.onVolumeClipMenu) this.onVolumeClipMenu(autoRow.track, auto, insideClip, event.clientX, event.clientY);
                         return;
                     }
                     if (point) {
@@ -6432,7 +6447,7 @@ const Arrange = (() => {
                         drag.clip.start = start;
                         drag.clip.end = start + drag.duration;
                         drag.lastStart = start;
-                        this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
+                        this.state.clipSel = {trackId: drag.track.id, start, end: start + drag.duration, kind: drag.kind || 'volume', clipId: drag.clip.id, autoId: drag.auto.id};
                         this.render();
                     }
                     return;
@@ -6524,7 +6539,7 @@ const Arrange = (() => {
                 }
                 if (drag.mode === 'volume-move') {
                     if (drag.moved) {
-                        if (drag.shifted && this.onClipShift) this.onClipShift('音量乐段重叠，已移动到旁边的空位');
+                        if (drag.shifted && this.onClipShift) this.onClipShift((drag.kind === 'automation' ? '自动化' : '音量') + '乐段重叠，已移动到旁边的空位');
                         this.onEdit();
                     } else if (this.onVolumeClipMenu) {
                         this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
@@ -11892,16 +11907,23 @@ const UI = (() => {
             const track = this.state.project.tracks.filter(item => item.id === trackId)[0];
             if (!data || !track) return false;
             const length = data.end - data.start;
-            if (data.kind === 'volume' && data.points) {
-                if (Model.trackType(track) !== 'effect') {
-                    this.flash('音量乐段只能粘贴到效果轨');
+            if (data.kind === 'automation' && data.points) {
+                const target = data.target || 'vol';
+                const trackType = Model.trackType(track);
+                if (target === 'volume' && trackType !== 'effect') {
+                    this.flash('效果轨音量乐段只能粘贴到效果轨');
                     return false;
                 }
-                let auto = (track.automation || []).filter(item => item.target === data.target)[0];
+                const fxMatch = /^fx:([^:]+):/.exec(target);
+                if (fxMatch && !(track.fx || []).some(fx => fx.id === fxMatch[1])) {
+                    this.flash('目标轨没有对应的效果模块');
+                    return false;
+                }
+                let auto = (track.automation || []).filter(item => item.target === target)[0];
                 if (!auto) {
                     if (!Array.isArray(track.automation)) track.automation = [];
-                    auto = Model.createAutomation(data.target, {
-                        target: data.target,
+                    auto = Model.createAutomation(target, {
+                        target,
                         name: data.autoName,
                         min: data.autoMin,
                         max: data.autoMax,
@@ -11919,7 +11941,7 @@ const UI = (() => {
                     Model.addAutomationPoint(auto, point.beat + shift, point.value, point.curve);
                 });
                 this.state.activeTrackId = track.id;
-                this.state.clipSel = {trackId: track.id, start: targetStart, end: targetStart + length, kind: 'volume', clipId: id, autoId: auto.id};
+                this.state.clipSel = {trackId: track.id, start: targetStart, end: targetStart + length, kind: target === 'volume' ? 'volume' : 'automation', clipId: id, autoId: auto.id};
                 this.commit();
                 this.refreshAll();
                 this.flash('粘贴好了');
@@ -12596,15 +12618,27 @@ const UI = (() => {
         }
 
         copyVolumeClip(track, auto, clip) {
-            const points = (auto.points || [])
-                .filter(point => point.beat >= clip.start - 1e-6 && point.beat <= clip.end + 1e-6)
-                .map(point => ({beat: point.beat, value: point.value, curve: !!point.curve}));
             const spec = Model.automationSpec(auto);
+            const duration = Math.max(0, clip.end - clip.start);
+            const sourcePoints = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
+            const points = [];
+            if (sourcePoints.length && duration > 0) {
+                // Keep exact clip boundaries and sample the original curve at a
+                // spacing larger than addAutomationPoint's 1/32-beat merge tolerance.
+                const step = Math.max(1 / 16, duration / 1024);
+                const count = Math.max(1, Math.ceil(duration / step));
+                for (let i = 0; i <= count; i += 1) {
+                    const beat = i === count ? clip.end : clip.start + Math.min(duration, i * step);
+                    const value = Model.automationValueAt(auto, beat);
+                    if (value == null) continue;
+                    points.push({beat, value, curve: false});
+                }
+            }
             this.state.clipboardClip = {
-                kind: 'volume',
+                kind: 'automation',
                 start: clip.start,
                 end: clip.end,
-                target: auto.target || 'volume',
+                target: auto.target || 'vol',
                 autoName: auto.name || spec.name,
                 autoMin: spec.min,
                 autoMax: spec.max,
