@@ -1,13 +1,15 @@
 import React, {createContext, useContext, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useDock} from '@/dock/DockContext';
-import {findGroupOf} from '@/dock/model';
+import {findGroupOf, panelsIn} from '@/dock/model';
+import {panelId} from '@/panels/registry';
+import {isShown} from '@/files/followView';
 import {useSettings} from '@/settings';
 import {t} from '@/i18n';
 import Gandi3MusicEditorPlus from './Gandi3MusicEditorPlus';
 
-const PANEL = 'musicPlus';
-type Session = {targetId: string; key: string; beside: string};
+const PANEL = panelId('musicPlus');
+type Session = {targetId: string; key: string; followMedia: boolean};
 const Open = createContext<((session: Session) => void) | null>(null);
 const Host = createContext<HTMLElement | null>(null);
 export const useOpenMusicPlus = () => useContext(Open);
@@ -37,7 +39,8 @@ export function MusicPlusGroup({children}: {children: React.ReactNode}) {
     });
     const group = findGroupOf(dock.layout.root, PANEL);
     const win = dock.layout.floating.find(w => w.panels.includes(PANEL));
-    const placed = !!(group || win);
+    const placed = panelsIn(dock.layout).includes(PANEL);
+    const sounds = panelId('sounds', session?.followMedia ? null : session?.targetId);
     const previous = useRef<{session: Session | null; mode: typeof musicPlusMode} | null>(null);
     useLayoutEffect(() => {
         if (dock.followLocked) return;
@@ -62,18 +65,19 @@ export function MusicPlusGroup({children}: {children: React.ReactNode}) {
             if (!placed) dock.openAt(PANEL, rect);
             // openAt 会恢复上次关闭前的停靠位置；此时还需按新设置浮出。
             if (placed || dock.layout.places?.[PANEL]?.kind === 'dock') {
-                if (group?.active === PANEL && group.panels.includes('sounds')) dock.activate('sounds');
+                if (group?.active === PANEL && group.panels.includes(sounds)) dock.activate(sounds);
                 dock.float(PANEL, rect);
             }
         } else {
-            if (win) dock.close(PANEL);
-            const beside = session?.beside ?? 'sounds';
-            dock.openBeside(PANEL, findGroupOf(dock.layout.root, beside) ? beside : 'blocks',
-                {adjacent: true, fresh: true});
+            const anchor = findGroupOf(dock.layout.root, sounds) ? sounds : panelId('blocks');
+            const target = findGroupOf(dock.layout.root, anchor);
+            if (!win) dock.openBeside(PANEL, anchor, {adjacent: true, fresh: true});
+            else if (target) dock.drop(PANEL, target.id, 'center');
+            else dock.dockBack(PANEL);
         }
-    }, [dock, group, musicPlusMode, placed, session, win]);
+    }, [dock, group, musicPlusMode, placed, session, sounds, win]);
 
-    const active = dock.layout.maximised === PANEL || group?.active === PANEL || win?.active === PANEL;
+    const active = dock.layout.maximised === PANEL || isShown(dock.layout, PANEL);
     return (
         <Open.Provider value={dock.followLocked ? null : setSession}>
             <Host.Provider value={session ? host : null}>{children}</Host.Provider>

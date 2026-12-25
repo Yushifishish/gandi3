@@ -1923,16 +1923,6 @@ const SoundEditor: React.FC<{targetId: string | null; followMedia?: boolean}> = 
 
     useEffect(() => () => leaveSoundRef.current(), []);
 
-    const openMusicPlus = useOpenMusicPlus();
-    useEffect(() => {
-        if (!openMusicPlus || !plusKey || !targetId || !inEditor) return;
-        // 文档与声音 ID 匹配后再交给独立面板，沿用原有的草稿落地和绑定。
-        openMusicPlus({targetId, key: plusKey, beside: followMedia ? 'sounds' : `sounds@${targetId}`});
-        setPlusSession(null);
-        setInEditor(false);
-        void flush();
-    }, [openMusicPlus, plusKey, targetId, inEditor, followMedia, flush]);
-
     /** 从列表点进一条声音。 */
     const openSound = useCallback((index: number) => {
         if (!targetId) {
@@ -1976,6 +1966,13 @@ const SoundEditor: React.FC<{targetId: string | null; followMedia?: boolean}> = 
     }, [targetId, selected, showList]);
     const backToListRef = useRef(backToList);
     backToListRef.current = backToList;
+
+    const openMusicPlus = useOpenMusicPlus();
+    useEffect(() => {
+        if (!openMusicPlus || !plusKey || !targetId || !inEditor) return;
+        openMusicPlus({targetId, key: plusKey, followMedia});
+        backToList();
+    }, [openMusicPlus, plusKey, targetId, inEditor, followMedia, backToList]);
 
     /*
      * 资源面板「在声音编辑器中打开」：选中不等于进编辑器，得真的翻进去。请求可能先于
