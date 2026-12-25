@@ -31,6 +31,7 @@ export type PanelKind =
     | 'blocks'
     | 'costumes'
     | 'sounds'
+    | 'musicPlus'
     /** Standalone video editor: this release is read-only, same window will gain editing later. */
     | 'video'
     | 'rig'
@@ -79,7 +80,7 @@ export const SINGLETON_KINDS: PanelKind[] = [
      * （积木 / 造型 / 声音）的末尾标签 —— 角色组只有 285px 宽，三栏摆不下。
      * 不 keepMounted：千个瓦片常驻比重挂更贵，状态都在 library/session.ts 里。
      */
-    'library', 'video',
+    'library', 'video', 'musicPlus',
     /*
      * 粒子编辑器只有一个：它编辑「当前资源」（particles/store.ts），换资源不换页签。
      * 标题带上资源名，见 App.tsx。
@@ -196,6 +197,7 @@ export const KIND_TITLES: Record<PanelKind, string> = {
     blocks: tm('工作区'),
     costumes: tm('造型'),
     sounds: tm('声音'),
+    musicPlus: tm('音乐编辑器Plus'),
     video: tm('视频预览'),
     rig: tm('装配'),
     tilemap: tm('地图'),

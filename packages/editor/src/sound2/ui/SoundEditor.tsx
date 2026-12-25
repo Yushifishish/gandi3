@@ -95,6 +95,7 @@ import RecordModal from '@/sound/RecordModal';
 
 import SoundList, {type SoundListItem} from './SoundList';
 import Gandi3MusicEditorPlus from './Gandi3MusicEditorPlus';
+import {useOpenMusicPlus} from './MusicPlusGroup';
 import {bindPlusDraftToSound, newPlusDraftKey, plusSoundSessionKey} from './gandi3MusicEditorPlusDraft';
 import {listPlaceOf, setListPlace} from './listPlace';
 import {setSoundClipboard, soundClipboard} from '../clipboard';
@@ -1922,6 +1923,16 @@ const SoundEditor: React.FC<{targetId: string | null; followMedia?: boolean}> = 
 
     useEffect(() => () => leaveSoundRef.current(), []);
 
+    const openMusicPlus = useOpenMusicPlus();
+    useEffect(() => {
+        if (!openMusicPlus || !plusKey || !targetId || !inEditor) return;
+        // 文档与声音 ID 匹配后再交给独立面板，沿用原有的草稿落地和绑定。
+        openMusicPlus({targetId, key: plusKey, beside: followMedia ? 'sounds' : `sounds@${targetId}`});
+        setPlusSession(null);
+        setInEditor(false);
+        void flush();
+    }, [openMusicPlus, plusKey, targetId, inEditor, followMedia, flush]);
+
     /** 从列表点进一条声音。 */
     const openSound = useCallback((index: number) => {
         if (!targetId) {
@@ -3449,7 +3460,7 @@ const SoundEditor: React.FC<{targetId: string | null; followMedia?: boolean}> = 
 
             <div className="s2-stage">
                 <div className="s2-canvas-host">{stage}</div>
-                {plusKey ? (
+                {plusKey && !openMusicPlus ? (
                     <div className="s2-plus-workshop is-active">
                         <Gandi3MusicEditorPlus targetId={targetId} sessionKey={plusKey} />
                     </div>

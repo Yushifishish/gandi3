@@ -207,6 +207,8 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
     /** 上一下按在哪个页签、什么时候 —— 自己数双击，见下面 onMouseDown。 */
     const lastTap = useRef<{id: PanelId; at: number} | null>(null);
     const dock = useDock();
+    const {musicPlusMode} = useSettings();
+    const fixed = (id: PanelId) => id === 'musicPlus' && musicPlusMode === 'fixed';
     const strip = useRef<HTMLDivElement>(null);
     const [menu, setMenu] = useState<ContextMenuState | null>(null);
     /*
@@ -251,6 +253,7 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
                 if (e.target !== e.currentTarget) {
                     return;
                 }
+                if (group.panels.some(fixed)) return;
                 const first = group.panels[0];
                 beginDragOnMove(e, (pointer, offset) => dock.startDrag({
                     panels: [...group.panels],
@@ -295,6 +298,7 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
                                     return;
                                 }
                                 dock.activate(id);
+                                if (fixed(id)) return;
                                 // A tab carries only itself, and only once the
                                 // pointer has moved: a click is how a tab is
                                 // brought to the front.
@@ -327,6 +331,7 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
                                     items: [
                                         {
                                             label: t('浮出为窗口'),
+                                            disabled: fixed(id),
                                             onClick: () => dock.float(id, {
                                                 x: Math.max(8, (box?.left ?? 120) + 24),
                                                 y: Math.max(8, (box?.top ?? 120) + 24),
@@ -359,7 +364,7 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
                         >
                             {def?.icon ? <span className="dock-tab-icon">{def.icon}</span> : null}
                             <span className="dock-tab-title">{def?.title ?? id}</span>
-                            <button
+                            {!fixed(id) && <button
                                 type="button"
                                 className="dock-tab-btn"
                                 title={t('浮出为窗口')}
@@ -379,7 +384,7 @@ const TabStrip: React.FC<{group: DockGroup}> = ({group}) => {
                                         height: Math.max(180, Math.round(box?.height ?? 320))
                                     });
                                 }}
-                            >⧉</button>
+                            >⧉</button>}
                             {def?.permanent ? null : (
                                 <button
                                     type="button"

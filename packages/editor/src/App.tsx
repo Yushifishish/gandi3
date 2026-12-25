@@ -22,6 +22,7 @@ import PaintPanel from '@/paint/PaintPanel';
  * 到目前为止它的全部验收都是无头的，没有人听过声音。
  */
 import SoundEditor from '@/sound2/ui/SoundEditor';
+import {MusicPlusGroup, MusicPlusPanel} from '@/sound2/ui/MusicPlusGroup';
 import VideoEditor from '@/files/VideoEditor';
 // 作品级资源库：全部造型 / 声音 / 文件一张表，见 library/。
 import LibraryPanel from '@/library/LibraryPanel';
@@ -711,6 +712,7 @@ const App: React.FC = () => {
         // 装配：给物体挂碰撞体、光源、发射器。独立一页，和造型编辑器分开。
         rig: id => (id ? <RigEditor targetId={id} /> : <div className="rig rig-empty">{i18nT('选一个角色')}</div>),
         sounds: (id, _fileId, following) => <SoundEditor targetId={id} followMedia={following} />,
+        musicPlus: () => <MusicPlusPanel />,
         video: () => <VideoEditor />,
         // 瓦片地图：选中的角色有地图就画它，没有就是新建入口。
         tilemap: id => <TilemapPanel targetId={id} />,
@@ -1062,7 +1064,9 @@ const App: React.FC = () => {
                         {/* 预览旧版本时停在布局顶上的一条，见 history/PreviewBar */}
                         <PreviewBar />
                         <div className="app-dock">
-                            <DockRoot />
+                            <MusicPlusGroup>
+                                <DockRoot />
+                            </MusicPlusGroup>
                         </div>
                     </div>
                     {libraryOpen ? (

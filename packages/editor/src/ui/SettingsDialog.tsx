@@ -666,6 +666,16 @@ const SettingsDialog: React.FC<{onClose: () => void; initialSection?: Section}> 
                                         />
                                     </Row>
                                 ) : null}
+                                <Row label={i18nT('音乐编辑器Plus')}>
+                                    <Select
+                                        value={settings.musicPlusMode}
+                                        options={[
+                                            {value: 'fixed', label: i18nT('使用固定界面')},
+                                            {value: 'floating', label: i18nT('使用移动界面')}
+                                        ]}
+                                        onChange={value => setSetting('musicPlusMode', value)}
+                                    />
+                                </Row>
                                 <Row
                                     label={i18nT('锁定布局时显示浮窗标题栏')}
                                     hint={i18nT('关闭时锁定态浮窗顶部仅显示居中横杠，点击后弹出菜单；开启后保留标题栏与右上角关闭按钮')}
