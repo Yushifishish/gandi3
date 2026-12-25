@@ -41,7 +41,7 @@ export function MusicPlusGroup({children}: {children: React.ReactNode}) {
     const win = dock.layout.floating.find(w => w.panels.includes(PANEL));
     const placed = panelsIn(dock.layout).includes(PANEL);
     const sounds = panelId('sounds', session?.followMedia ? null : session?.targetId);
-    const previous = useRef<{session: Session | null; mode: typeof musicPlusMode} | null>(null);
+    const previous = useRef({session: null as Session | null, mode: musicPlusMode});
     useLayoutEffect(() => {
         if (dock.followLocked) return;
         const opening = session && previous.current?.session !== session;
@@ -49,7 +49,7 @@ export function MusicPlusGroup({children}: {children: React.ReactNode}) {
         if (!opening && (!placed || !switching)) return;
         if (placed && dock.locked && switching && !opening) return;
         previous.current = {session, mode: musicPlusMode};
-        if (placed && (dock.locked || (musicPlusMode === 'floating' ? win : group))) {
+        if (placed && (dock.locked || !switching || (musicPlusMode === 'floating' ? win : group))) {
             if (opening) {
                 dock.activate(PANEL);
                 if (win) dock.raiseFloating(win.id);
