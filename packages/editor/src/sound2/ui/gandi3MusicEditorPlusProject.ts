@@ -19,18 +19,22 @@ const optionalArray = (value: unknown, check: (item: unknown) => boolean): boole
     value === undefined || all(value, check);
 const hasNumbers = (value: unknown, ...fields: string[]): boolean =>
     isObject(value) && fields.every(field => isNumber(value[field]));
-const isFx = (value: unknown): boolean => isObject(value) && isString(value.type) && (
-    value.type === 'source'
-        ? isString(value.id) && value.id.length > 0 && (value.on === undefined || typeof value.on === 'boolean')
-        : isObject(value.params)
-);
+const isFx = (value: unknown): boolean => {
+    if (!isObject(value) || !isString(value.type)) return false;
+    if (value.type === 'source') {
+        return typeof value.id === 'string' && value.id.length > 0
+            && (value.on === undefined || typeof value.on === 'boolean');
+    }
+    return isObject(value.params);
+};
 
 const sourceMatches = (track: Record<string, unknown>): boolean => {
-    if (track.source === undefined) return true;
+    const source = track.source;
+    if (source === undefined) return true;
     const modules = Array.isArray(track.fx) ? track.fx : [];
-    if (track.source === null) return !modules.some(fx => isObject(fx) && fx.type === 'source');
-    return isObject(track.source) && track.source.type === 'source' && isString(track.source.id)
-        && modules.some(fx => isObject(fx) && fx.type === 'source' && fx.id === track.source?.id);
+    if (source === null) return !modules.some(fx => isObject(fx) && fx.type === 'source');
+    if (!isObject(source) || source.type !== 'source' || typeof source.id !== 'string') return false;
+    return modules.some(fx => isObject(fx) && fx.type === 'source' && fx.id === source.id);
 };
 
 const isTrack = (track: unknown): boolean => isObject(track)
