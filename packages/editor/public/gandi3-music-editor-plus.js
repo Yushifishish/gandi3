@@ -499,6 +499,41 @@ const Model = (() => {
         }
     };
 
+    const defineFx = (id, name, cat, instruments, knobs) => {
+        const params = {};
+        FX_TYPES[id] = {name, cat, instruments, params, knobs: knobs.map(([key, label, min, max, step, fmt, initial]) => {
+            params[key] = initial;
+            return {key, label, min, max, step, fmt};
+        })};
+    };
+    const mixKnob = ['mix', '干湿', 0, 1, 0.01, 'pct', 0.32];
+    const rateKnob = ['rate', '速度', 0.05, 8, 0.05, 'hz', 0.45];
+    const depthKnob = ['depth', '深度', 0, 1, 0.01, 'pct', 0.65];
+    defineFx('focusEQ', '定点均衡', '滤波', null, [
+        ['freq', '中心', 35, 16000, 5, 'freq', 2400], ['q', '锐度', 0.2, 16, 0.1, 'num1', 1.5], ['gain', '增益', -24, 12, 0.5, 'db', -3]]);
+    defineFx('tiltEQ', '冷暖平衡', '滤波', null, [
+        ['freq', '支点', 150, 4500, 10, 'freq', 900], ['tilt', '明亮度', -9, 9, 0.5, 'db', 2]]);
+    defineFx('cleanBand', '频带清理', '滤波', null, [
+        ['low', '切低', 20, 600, 5, 'freq', 65], ['high', '切高', 1000, 20000, 50, 'freq', 15500]]);
+    defineFx('tapeEcho', '暗色磁带回声', '空间', null, [
+        ['beats', '拍数', 0.125, 2, 0.125, 'num1', 0.75], ['feedback', '回授', 0, 0.82, 0.01, 'pct', 0.45], ['tone', '衰减频率', 500, 12000, 50, 'freq', 3600], mixKnob]);
+    defineFx('wander', '声像游移', '调制', null, [rateKnob, depthKnob]);
+    defineFx('drift', '慢速漂移', '调制', null, [rateKnob, ['depth', '摆幅', 0, 0.004, 0.0001, 'ms', 0.0015], mixKnob]);
+    defineFx('cabinet', '吉他箱体', '吉他专用', ['guitar'], [
+        ['drive', '推力', 1, 16, 0.1, 'num1', 3], ['body', '箱体', 100, 500, 5, 'freq', 230], ['tone', '高切', 1800, 8500, 50, 'freq', 4400], mixKnob]);
+    defineFx('bassGlow', '低音谐波', '贝斯专用', ['bass','sub'], [
+        ['freq', '分频', 60, 400, 5, 'freq', 160], ['drive', '激励', 1, 12, 0.1, 'num1', 4], mixKnob]);
+    defineFx('drumCrush', '鼓组并行压缩', '鼓组专用', ['kit','808kit','909kit','studio','live'], [
+        ['threshold', '阈值', -45, -6, 0.5, 'db', -26], ['attack', '起音', 0.001, 0.06, 0.001, 'ms', 0.018], ['release', '释放', 0.03, 0.6, 0.01, 'ms', 0.12], mixKnob]);
+    defineFx('pianoBody', '琴箱共鸣', '钢琴专用', ['piano'], [
+        ['freq', '共鸣', 100, 600, 5, 'freq', 260], ['body', '厚度', -6, 9, 0.5, 'db', 3], ['hammer', '击弦', -9, 9, 0.5, 'db', 2]]);
+
+    const acceptsFx = (type, track) => {
+        if (!Object.prototype.hasOwnProperty.call(FX_TYPES, type)) return false;
+        const allowed = FX_TYPES[type].instruments;
+        return !allowed || !!(track && ['keyboard', 'drum'].includes(trackType(track)) && allowed.includes(track.inst));
+    };
+
     const createFx = (type, params) => {
         const spec = FX_TYPES[type] || FX_TYPES.filter;
         return {
@@ -515,6 +550,7 @@ const Model = (() => {
         const list = Array.isArray(raw) ? raw : (fallback || []);
         return list.slice(0, 8).map(item => {
             const fx = createFx(item && item.type, item && item.params);
+            if (typeof item?.id === 'string' && item.id && !item.id.includes(':')) fx.id = item.id;
             fx.on = !(item && item.on === false);
             Object.keys(fx.params).forEach(key => {
                 const value = item && item.params ? Number(item.params[key]) : NaN;
@@ -1055,7 +1091,53 @@ const Model = (() => {
     };
 
 
+    const christmasWaltz = () => {
+        const song = createProject({bars: 16, bpm: 110, beatsPerBar: 3});
+        song.beatsPerBar = 3;
+        song.author = 'Gandi3 mEP';
+        const bells = addTrack(song, {name: '雪夜钟声', inst: 'bell'});
+        const keys = addTrack(song, {name: '炉火钢琴', inst: 'piano'});
+        const strings = addTrack(song, {name: '冬夜弦乐', inst: 'strings'});
+        const bass = addTrack(song, {name: '圆舞低音', inst: 'bass'});
+        bells.vol = 0.76; keys.vol = 0.54; strings.vol = 0.29; bass.vol = 0.39;
+        const chords = [
+            [36,60,64,67], [35,59,62,67], [33,57,60,64], [31,55,59,62],
+            [29,57,60,65], [28,55,60,64], [26,57,60,62,65], [31,55,59,62,65],
+            [36,60,64,67], [40,59,64,68], [33,57,60,64], [31,55,58,60,64],
+            [29,57,60,65], [26,57,60,62,65], [31,55,59,62,65], [36,55,60,64]
+        ];
+        const phrases = [
+            [76,79,84,83,79], [74,79,83,81,79], [76,72,69,72,76], [79,74,71],
+            [81,84,89,88,84], [79,76,72,76,79], [77,81,84,86,81], [83,81,79],
+            [88,84,79,83,84], [83,80,76,80,83], [84,88,93,91,88], [86,82,79],
+            [89,88,84,81,84], [86,84,81,77,81], [83,86,89,86,83], [84]
+        ];
+        chords.forEach(([low, ...voicing], bar) => {
+            const at = bar * 3;
+            const last = bar === 15;
+            const melody = phrases[bar];
+            const rhythm = last ? [2.85] : melody.length === 3 ? [1.5, 0.5, 1] :
+                bar % 2 ? [0.5, 0.5, 1, 0.5, 0.5] : [1, 0.5, 0.5, 0.5, 0.5];
+            let beat = at;
+            melody.forEach((pitch, i) => {
+                addNote(bells, pitch, beat, rhythm[i] * 0.91, i === 0 ? 0.88 : 0.67);
+                beat += rhythm[i];
+            });
+            addNote(bass, low, at, last ? 2.8 : 0.81, 0.72);
+            if (!last && bar % 2) addNote(bass, low + 12, at + 2.5, 0.37, 0.39);
+            for (const pulse of last ? [0] : [1, 2]) {
+                voicing.forEach((pitch, i) => addNote(keys, pitch, at + pulse + i * 0.018,
+                    last ? 2.75 : 0.56, pulse === 2 ? 0.42 : 0.56));
+            }
+            if (bar >= 4) voicing.slice(-2).forEach(pitch => addNote(strings, pitch, at, 2.94, bar < 8 ? 0.41 : 0.57));
+            if (bar >= 8 && !last) addNote(keys, voicing[0] + 12, at + 1.5, 0.38, 0.46);
+        });
+        song.tracks.forEach(sortNotes);
+        return song;
+    };
+
     const TEMPLATES = {
+        christmas: {name: '圣诞夜的小邮车', build: christmasWaltz},
         blank: {name: '空白工程', build: () => {
             const project = createProject({bars: 16});
             addTrack(project, {name: '钢琴', inst: 'piano'});
@@ -1296,7 +1378,7 @@ const Model = (() => {
         project.bars = Core.clamp(Math.round(project.bars || 16), 1, 512);
         if (!Theory.SCALES[project.key.mode]) project.key.mode = 'major';
         project.key.root = Core.pc(Number(project.key.root) || 0);
-        project.master.vol = Core.clamp(Number(source.master && source.master.vol) || 0.85, 0, 1);
+        project.master.vol = Core.clamp(Number.isFinite(source.master?.vol) ? source.master.vol : 0.85, 0, 1);
         project.master.pan = Core.clamp(Number(source.master && source.master.pan) || 0, -1, 1);
         project.master.fx = normalizeFxList(source.master && source.master.fx, []);
         project.title = typeof source.title === 'string' ? source.title.slice(0, 60) : '未命名工程';
@@ -1682,7 +1764,7 @@ const Model = (() => {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
         trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, soloEffectIds, soloFailureIds, connectError, connectTrack, inlineVolumeAutos,
-        FX_TYPES, createFx, defaultFx, normalizeFxList,
+        FX_TYPES, acceptsFx, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
         createAudioClip, addAudioClip, splitAtBeat,
@@ -2358,6 +2440,107 @@ const Engine = (() => {
             return {output, applyMix};
         };
 
+        if (Object.prototype.hasOwnProperty.call(Model.FX_TYPES[fx.type], 'instruments')) {
+            const spec = Model.FX_TYPES[fx.type];
+            const nodes = [], controls = [];
+            const node = n => { nodes.push(n); return n; };
+            const gain = (value = 1) => { const n = node(ac.createGain()); n.gain.value = value; return n; };
+            const filter = (type, freq, q = 0.707) => {
+                const n = node(ac.createBiquadFilter());
+                n.type = type; n.frequency.value = Math.min(freq, ac.sampleRate * 0.49); n.Q.value = q;
+                return n;
+            };
+            const link = (...chain) => chain.slice(1).forEach((n, i) => chain[i].connect(n));
+            const bind = (param, get) => controls.push([param, get]);
+            const tune = (n, key) => bind(n.frequency, p => Math.min(ac.sampleRate * 0.49, p[key]));
+            const input = gain(), output = gain();
+            const parallel = (tail, additive = false) => {
+                const wet = gain(0), dry = gain();
+                link(input, dry, output); link(tail, wet, output);
+                bind(wet.gain, p => p.mix); bind(dry.gain, p => additive ? 1 : 1 - p.mix);
+            };
+            let lfo;
+            switch (fx.type) {
+                case 'focusEQ': {
+                    const peak = filter('peaking', 2400);
+                    link(input, peak, output); tune(peak, 'freq');
+                    bind(peak.Q, p => p.q); bind(peak.gain, p => p.gain); break;
+                }
+                case 'tiltEQ': {
+                    const low = filter('lowshelf', 900), high = filter('highshelf', 900);
+                    link(input, low, high, output); tune(low, 'freq'); tune(high, 'freq');
+                    bind(low.gain, p => -p.tilt); bind(high.gain, p => p.tilt); break;
+                }
+                case 'cleanBand': {
+                    const low = filter('highpass', 65), high = filter('lowpass', 15500);
+                    link(input, low, high, output); tune(low, 'low'); tune(high, 'high'); break;
+                }
+                case 'tapeEcho': {
+                    const echo = node(ac.createDelay(4)), tone = filter('lowpass', 3600, -3), feedback = gain(0);
+                    link(input, echo, tone, feedback, echo); parallel(tone, true);
+                    bind(echo.delayTime, (p, speed) => Math.min(3.99, p.beats * 60 / speed));
+                    bind(feedback.gain, p => p.feedback); tune(tone, 'tone'); break;
+                }
+                case 'wander':
+                case 'drift': {
+                    lfo = node(ac.createOscillator()); const depth = gain(0);
+                    bind(lfo.frequency, p => p.rate); bind(depth.gain, p => p.depth);
+                    if (fx.type === 'wander') {
+                        if (!ac.createStereoPanner) { input.connect(output); break; }
+                        const pan = node(ac.createStereoPanner()); link(input, pan, output); link(lfo, depth, pan.pan);
+                    } else {
+                        const delay = node(ac.createDelay(0.03)); delay.delayTime.value = 0.009;
+                        link(lfo, depth, delay.delayTime); input.connect(delay); parallel(delay);
+                    }
+                    lfo.start(); break;
+                }
+                case 'cabinet':
+                case 'bassGlow': {
+                    const guitar = fx.type === 'cabinet';
+                    const cut = filter(guitar ? 'highpass' : 'lowpass', guitar ? 80 : 160);
+                    const pre = gain(), shaper = node(ac.createWaveShaper());
+                    shaper.curve = makeDriveCurve(); shaper.oversample = '2x';
+                    const colour = filter(guitar ? 'peaking' : 'highpass', 200);
+                    const top = filter('lowpass', guitar ? 4400 : 1800), post = gain(guitar ? 0.42 : 0.28);
+                    link(input, cut, pre, shaper, colour, top, post); parallel(post, !guitar);
+                    bind(pre.gain, p => p.drive);
+                    if (guitar) { colour.gain.value = 4; tune(colour, 'body'); tune(top, 'tone'); }
+                    else { tune(cut, 'freq'); tune(colour, 'freq'); }
+                    break;
+                }
+                case 'drumCrush': {
+                    const comp = node(ac.createDynamicsCompressor()), makeup = gain(2.5);
+                    comp.ratio.value = 8; comp.knee.value = 5;
+                    link(input, comp, makeup); parallel(makeup);
+                    for (const key of ['threshold','attack','release']) bind(comp[key], p => p[key]);
+                    break;
+                }
+                case 'pianoBody': {
+                    const body = filter('peaking', 260, 1.3), hammer = filter('peaking', 3200, 0.9);
+                    link(input, body, hammer, output); tune(body, 'freq');
+                    bind(body.gain, p => p.body); bind(hammer.gain, p => p.hammer); break;
+                }
+            }
+            let initial = true;
+            const apply = (raw, speed) => {
+                const p = {};
+                for (const {key, min, max} of spec.knobs) {
+                    p[key] = Number.isFinite(raw?.[key]) ? Core.clamp(raw[key], min, max) : spec.params[key];
+                }
+                for (const [param, get] of controls) {
+                    const value = get(p, Core.clamp(Number(speed) || tempo, 20, 400));
+                    if (initial) param.value = value;
+                    else param.setTargetAtTime(value, fxClock ?? ac.currentTime, 0.015);
+                }
+                initial = false;
+            };
+            apply(params, tempo);
+            return {input, output, apply, dispose() {
+                if (lfo) { try { lfo.stop(); } catch {} }
+                nodes.forEach(n => n.disconnect());
+            }};
+        }
+
         switch (fx.type) {
             case 'filter': {
                 const count = Core.clamp(Math.round((params.slope || 12) / 12) || 1, 1, 4);
@@ -2836,7 +3019,8 @@ const Engine = (() => {
         }
     };
 
-    const fxSignature = track => (track.fx || []).map(fx => fx.type + (fx.on === false ? '0' : '1')).join('|');
+    const enabledFx = (list, track) => (list || []).filter(fx => fx && fx.on !== false && Model.acceptsFx(fx.type, track));
+    const fxSignature = list => JSON.stringify(list.map(fx => [fx.id, fx.type, fx.type === 'filter' ? fx.params?.slope : null]));
 
     const buildTrackChain = (ac, track, master, sendTarget, bpm, bypassFx) => {
         const gain = ac.createGain();
@@ -2859,8 +3043,7 @@ const Engine = (() => {
 
         let tail = high;
         const modules = [];
-        if (!bypassFx) (track.fx || []).forEach(fx => {
-            if (fx.on === false) return;
+        if (!bypassFx) enabledFx(track.fx, track).forEach(fx => {
             const module = buildFxModule(ac, fx, bpm);
             tail.connect(module.input);
             tail = module.output;
@@ -3010,8 +3193,6 @@ const Engine = (() => {
                         lfoGain.gain.value = inst.vibrato.depth || 5;
                         lfo.connect(lfoGain);
                         lfoGain.connect(osc.detune);
-                        lfo.start(when);
-                        lfo.stop(endTime + 0.05);
                         oscillators.push(lfo);
                     }
                     oscillators.push(osc);
@@ -3299,10 +3480,11 @@ const Engine = (() => {
 
         syncMaster(project) {
             const ac = this.ensure();
-            const list = (project.master && project.master.fx) || [];
-            const sig = list.map(fx => fx.type + (fx.on === false ? '0' : '1')).join('|');
+            this.setMasterVolume(project.master.vol ?? 0.85);
+            const list = enabledFx(project.master.fx, null);
+            const sig = fxSignature(list);
             if (sig !== this.masterSig) {
-                try { this.master.disconnect(); } catch (e) { }
+                try { this.masterPanner.disconnect(); } catch (e) { }
                 (this.masterFx || []).forEach(module => module.dispose && module.dispose());
                 this.masterFx = [];
                 list.forEach(fx => {
@@ -3318,7 +3500,7 @@ const Engine = (() => {
                 tail.connect(this.masterComp);
                 this.masterSig = sig;
             }
-            this.masterFx.forEach(module => module.apply(module.fx.params, project.bpm));
+            this.masterFx.forEach((module, i) => { module.fx = list[i]; module.apply(module.fx.params, project.bpm); });
             const pan = Core.clamp(Number(project.master && project.master.pan) || 0, -1, 1);
             if (this.masterPanner && this.masterPanner.pan) this.masterPanner.pan.setTargetAtTime(pan, ac.currentTime, 0.02);
         }
@@ -3338,7 +3520,8 @@ const Engine = (() => {
                 alive.add(track.id);
                 let bus = this.buses.get(track.id);
                 const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
-                const sig = fxSignature(track) + (bypassFx ? '|bypass' : '');
+                const list = bypassFx ? [] : enabledFx(track.fx, track);
+                const sig = fxSignature(list) + (bypassFx ? '|bypass' : '');
                 if (bus && bus.sig !== sig) {
                     try { bus.gain.disconnect(); } catch (e) { }
                     bus.modules.forEach(module => module.dispose && module.dispose());
@@ -3359,7 +3542,7 @@ const Engine = (() => {
                 bus.mid.gain.setTargetAtTime(track.eq.mid || 0, ac.currentTime, 0.03);
                 bus.high.gain.setTargetAtTime(track.eq.high || 0, ac.currentTime, 0.03);
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
-                bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
+                bus.modules.forEach((module, i) => { module.fx = list[i]; module.apply(module.fx.params, project.bpm); });
             });
             project.tracks.forEach(track => {
                 const bus = this.buses.get(track.id);
@@ -3734,7 +3917,7 @@ const Engine = (() => {
                 master.connect(masterPan);
                 masterTail = masterPan;
             }
-            ((project.master && project.master.fx) || []).forEach(fx => {
+            enabledFx(project.master.fx, null).forEach(fx => {
                 if (opts.masterFx === false) return;
                 if (fx.on === false) return;
                 const module = buildFxModule(ac, fx, bpm);
@@ -7095,37 +7278,27 @@ const Panels = (() => {
         const node = el('div', {class: 'gmw-drawer-body'});
         const project = ui.state.project;
 
-        const masterMeter = el('div', {class: 'gmw-meter', style: 'height:32px'}, [el('i')]);
-        ui.masterMeterEl = masterMeter.firstChild;
-        node.append(section('MASTER', el('div', {class: 'gmw-row'}, [
-            knob(ui, {
-                label: '主音量', min: 0, max: 1, step: 0.01, value: project.master.vol,
-                format: v => Math.round(v * 100) + '%',
-                onInput: v => {
-                    project.master.vol = v;
-                    if (ui.engine.master) ui.engine.master.gain.value = v;
-                }
-            }),
-            masterMeter,
-            el('span', {class: 'gmw-dim', style: 'font-size:10px', text: '所有轨道汇总到这里'})
-        ]), true));
-
-        if (ui.state.masterSelected) {
-            if (!Array.isArray(project.master.fx)) project.master.fx = [];
-            const chain = el('div', {class: 'gmw-fx-chain'});
-            project.master.fx.forEach(fx => {
-                chain.append(buildFxModule(ui, project.master.fx, fx));
+        const master = ui.state.masterSelected;
+        const track = master ? null : ui.activeTrack();
+        const bus = master ? project.master : track;
+        if (bus && (master || Model.trackType(track) === 'effect')) {
+            const meter = el('div', {class: 'gmw-meter', style: 'height:32px'}, [el('i')]);
+            if (master) ui.masterMeterEl = meter.firstChild;
+            const control = (key, label, min) => knob(ui, {
+                label, min, max: 1, step: 0.01, value: bus[key] ?? 0,
+                format: v => key === 'pan' ? (v === 0 ? '中' : (v < 0 ? '左' : '右') + Math.round(Math.abs(v) * 100)) : Math.round(v * 100) + '%',
+                onInput: v => { bus[key] = v; ui.liveMix(); },
+                onCommit: () => { ui.commit(); ui.refreshAll(); }
             });
-            node.append(el('div', {class: 'gmw-drawer-sub', text: '主输出 FX（整首混音都会过这里）'}), chain);
-            if (!project.master.fx.length) {
-                node.append(el('div', {class: 'gmw-hint', text: '主输出还没有模块。加一个限幅或压缩，整首会更稳。'}));
-            }
-            node.append(modulePicker(ui, project.master.fx));
-            node.append(el('div', {class: 'gmw-hint', text: '点左边任意一条轨道，就回到那条轨的 FX。'}));
+            node.append(section(master ? 'MASTER' : 'AUX · ' + track.name, el('div', {class: 'gmw-row'}, [
+                control('vol', master ? '主音量' : '音量', 0), control('pan', '声像', -1), ...(master ? [meter] : [])
+            ]), true));
+        }
+        if (master) {
+            appendChain(node, ui, project.master, null);
             return node;
         }
 
-        const track = ui.activeTrack();
         if (!track) {
             node.append(el('div', {class: 'gmw-hint', text: '先选一条轨道。'}));
             return node;
@@ -7219,12 +7392,7 @@ const Panels = (() => {
         }
         }
 
-        const chain = el('div', {class: 'gmw-fx-chain'});
-        track.fx.forEach(fx => {
-            chain.append(buildFxModule(ui, track.fx, fx));
-        });
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain);
-        node.append(modulePicker(ui, track.fx));
+        appendChain(node, ui, track, track);
 
         if (!Array.isArray(track.fx)) track.fx = [];
         node.append(el('div', {class: 'gmw-drawer-sub', text: '发送'}));
@@ -7337,7 +7505,24 @@ const Panels = (() => {
         return node;
     };
 
-    const buildFxModule = (ui, fxArray, fx) => {
+    const appendChain = (node, ui, owner, track) => {
+        if (!Array.isArray(owner.fx)) owner.fx = [];
+        const chain = el('div', {class: 'gmw-fx-chain'});
+        for (const fx of owner.fx) {
+            if (Model.acceptsFx(fx.type, track)) chain.append(buildFxModule(ui, owner.fx, fx, track));
+            else chain.append(el('div', {class: 'gmw-fx bypassed'}, [
+                el('span', {text: (Model.FX_TYPES[fx.type]?.name || '未知效果') + ' · 不适用，已旁通'}),
+                el('button', {text: '移除', onclick: () => {
+                    const index = owner.fx.indexOf(fx);
+                    if (index < 0) return;
+                    owner.fx.splice(index, 1); ui.commit(); ui.liveMix(); ui.renderFx();
+                }})
+            ]));
+        }
+        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain, modulePicker(ui, owner, track));
+    };
+
+    const buildFxModule = (ui, fxArray, fx, track) => {
         const spec = Model.FX_TYPES[fx.type] || Model.FX_TYPES.delay;
         const params = fx.params;
 
@@ -7371,7 +7556,7 @@ const Panels = (() => {
         const body = el('div', {class: 'gmw-fx-body'});
         const setParam = (key, value) => {
             params[key] = value;
-            ui.rememberFxParam(ui.activeTrack(), fx, key);
+            ui.rememberFxParam(track, fx, key);
             ui.liveMix();
         };
 
@@ -7384,7 +7569,7 @@ const Panels = (() => {
                     text: pair[1],
                     onclick: () => {
                         params[choice.key] = pair[0];
-                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
+                        ui.rememberFxParam(track, fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                         ui.renderFx();
@@ -7394,7 +7579,7 @@ const Panels = (() => {
                 const select = el('select', {
                     onchange: event => {
                         params[choice.key] = Number(event.target.value);
-                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
+                        ui.rememberFxParam(track, fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                     }
@@ -7418,7 +7603,7 @@ const Panels = (() => {
                     format: v => Widgets.fmtValue(item.fmt, v),
                     onInput: v => setParam(item.key, v)
                 });
-                element.addEventListener('pointerdown', () => ui.rememberFxParam(ui.activeTrack(), fx, item.key));
+                element.addEventListener('pointerdown', () => ui.rememberFxParam(track, fx, item.key));
                 return element;
             })));
         }
@@ -7426,15 +7611,18 @@ const Panels = (() => {
         return el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '')}, [head, body]);
     };
 
-    const modulePicker = (ui, fxArray) => el('button', {
+    const modulePicker = (ui, owner, track) => el('button', {
         class: 'gmw-add-module',
         html: '<span class="gmw-plus-circle"></span>添加模块',
         onclick: () => {
-            const entries = Object.keys(Model.FX_TYPES).map(id => ({
+            const entries = Object.keys(Model.FX_TYPES).filter(id => Model.acceptsFx(id, track)).map(id => ({
                 id,
                 label: Model.FX_TYPES[id].cat + ' · ' + Model.FX_TYPES[id].name
             }));
             ui.openPickList('添加模块', entries, id => {
+                const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
+                if (current !== owner || !Model.acceptsFx(id, track)) { ui.flash('当前轨道不适用此效果'); return; }
+                const fxArray = owner.fx;
                 if (fxArray.length >= 8) { ui.flash('一条链最多 8 个模块'); return; }
                 fxArray.push(Model.createFx(id));
                 ui.commit();
@@ -7449,7 +7637,7 @@ const Panels = (() => {
         const project = ui.state.project;
         const node = el('div', {class: 'gmw-drawer-body'});
         const tabs = el('div', {class: 'gmw-project-tabs'}, [
-            ['songs', '歌曲'], ['project', '工程'], ['settings', '设置'], ['shop', '商店'], ['about', '关于']
+            ['songs', '歌曲'], ['project', '工程'], ['shop', '商店'], ['about', '关于']
         ].map(pair => el('button', {
             class: tab === pair[0] ? 'on' : '',
             text: pair[1],
@@ -7485,43 +7673,14 @@ const Panels = (() => {
             return node;
         }
 
-        if (tab === 'settings') {
-            const get = ui.callbacks.getSetting;
-            const set = ui.callbacks.setSetting;
-            if (typeof get !== 'function' || typeof set !== 'function') {
-                node.append(el('div', {class: 'gmw-hint', text: '在 Gandi 的 设置 › 插件 › Gandi3 音乐编辑器 Plus 里改（这个宿主没有暴露设置接口）。'}));
-                return node;
-            }
-            const row = (label, hint, control) => el('div', {class: 'gmw-field'}, [
-                el('label', {text: label}),
-                control,
-                hint ? el('span', {class: 'gmw-hint', text: hint}) : null
-            ]);
-            const restoreBox = el('input', {type: 'checkbox'});
-            restoreBox.checked = get('restore', true) !== false;
-            restoreBox.addEventListener('change', () => { set('restore', restoreBox.checked); ui.flash('已保存设置'); });
-            const autoBox = el('input', {type: 'checkbox'});
-            autoBox.checked = get('autosave', true) !== false;
-            autoBox.addEventListener('change', () => { set('autosave', autoBox.checked); ui.flash('已保存设置'); });
-            const rateSelect = el('select');
-            [44100, 48000].forEach(rate => rateSelect.append(option(rate, rate + ' Hz', Number(get('exportRate', 44100)) === rate)));
-            rateSelect.addEventListener('change', () => { set('exportRate', Number(rateSelect.value)); ui.flash('已保存设置'); });
-            node.append(
-                row('打开时恢复上次工程', '', restoreBox),
-                row('自动保存到本机', '', autoBox),
-                row('导出 WAV 采样率', '', rateSelect)
-            );
-            return node;
-        }
-
         if (tab === 'shop') return node;
 
         if (tab === 'about') {
             const APP = {
                 name: 'Gandi3 Music Editor Plus',
                 author: 'FishishOuO',
-                kernel: 'YFmEditor 2.3.1(t) 26121121:25:24',
-                version: '1.0.0'
+                kernel: 'YFmEditor 2.9.4(timestamp)26122609:13:01',
+                version: '1.0.3'
             };
             const info = (label, value) => el('div', {class: 'gmw-info-row'}, [
                 el('span', {text: label}), el('b', {text: value})
@@ -7535,7 +7694,18 @@ const Panels = (() => {
                 }
             });
             node.append(
-                el('div', {class: 'gmw-about-title', text: APP.name}),
+                el('div', {class: 'gmw-about-title', text: 'Gandi3 mEP'}),
+                el('div', {class: 'gmw-row', style: 'flex-wrap:wrap'}, [
+                    el('button', {text: '重新打开教程', onclick: () => {
+                        if (!ui.callbacks.openTutorial) return ui.flash('请在 Gandi3 音乐编辑器Plus 中打开教程');
+                        ui.closeDrawers();
+                        ui.callbacks.openTutorial();
+                    }}),
+                    el('button', {text: '阿鱼阿音教编曲 高级课程', onclick: () => ui.flash('高级课程还没做完')})
+                ]),
+                el('div', {text: '用多条轨道叠出一首歌：在钢琴卷帘写旋律，给鼓组排节奏，也可以导入音频，用 FX 和自动化调整音色。'}),
+                el('div', {text: '选中钢琴轨，点编曲区空白处的 +Clip。点乐段选「编辑」，在网格上点按写音符。按播放试听，在「工程」里保存，或用「另存」导出。'}),
+                el('div', {class: 'gmw-hint', text: 'Alpha 测试版 · 功能仍在调整。重要作品请另存 ZIP 备份，套用模板前先保存当前工程。'}),
                 el('div', {class: 'gmw-hint', text: '更好的 Gandi3 音乐编辑器'}),
                 el('div', {class: 'gmw-info', style: 'margin-top:8px'}, [
                     info('名字', APP.name),
@@ -7947,6 +8117,7 @@ const UI = (() => {
             this.editor = opts.editor || null;
             this.callbacks = opts.callbacks || {};
             this.autoSave = opts.autoSave || (() => {});
+            this.windowParts = new Map();
             this.startedAt = Date.now();
             this.sampleRate = 44100;
 
@@ -8056,6 +8227,11 @@ const UI = (() => {
 .gmw-seg button.on { background:var(--gmw-accent); color:#08121f; }
 
 .gmw-body { display:flex; flex:1; min-height:0; }
+.gmw.gmw-part { min-height:0; overflow:auto; }
+.gmw-part .gmw-dock { flex:1; min-height:0; }
+.gmw-part .gmw-dock > :not(.gmw-transport) { flex:1; min-height:0; }
+.gmw-part .gmw-menu { bottom:4px; max-height:calc(100% - 8px); overflow:auto; }
+.gmw-part .gmw-drawer-body > * { flex-shrink:0; }
 .gmw-dock { display:flex; flex-direction:column; flex:none; width:100%; min-width:0; }
 .gmw-pads { flex:none; width:100%; overflow:auto; background:var(--gmw-keyboard); border-top:1px solid var(--gmw-line); }
 .gmw-pad-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:8px; }
@@ -8323,6 +8499,9 @@ const UI = (() => {
   border-left:1px solid var(--gmw-line); box-shadow:-10px 0 24px rgba(0,0,0,.35); display:flex; flex-direction:column; z-index:20;
   transform:translateX(104%); opacity:0; visibility:hidden; pointer-events:none;
   transition:transform .22s cubic-bezier(.2,.7,.3,1), opacity .18s ease, visibility .22s; }
+.gmw .gmw-drawer.gmw-project-drawer { width:min(380px, 94%); }
+.gmw.gmw-part .gmw-project-drawer { position:relative; inset:auto; flex:1; width:100%; min-height:0; border:0; box-shadow:none; transition:none; }
+.gmw.gmw-part .gmw-project-drawer > .gmw-drawer-head-bar { display:none; }
 .gmw-drawer.open { transform:none; opacity:1; visibility:visible; pointer-events:auto; }
 .gmw-drawer[hidden] { display:none; }
 .gmw-drawer-head-bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--gmw-line); flex:none; }
@@ -8396,6 +8575,7 @@ const UI = (() => {
             this.root.style.setProperty('--gmw-input', colors.row);
             this.root.style.setProperty('--gmw-btn', colors.blackRow);
             this.root.style.setProperty('--gmw-keyboard', colors.keyboard || '#0d0d12');
+            this.windowParts.forEach(part => { part.root.style.cssText = this.root.style.cssText; });
         }
 
 
@@ -8538,7 +8718,7 @@ const UI = (() => {
             this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox, this.audioBox]);
 
             this.fxDrawer = el('div', {class: 'gmw-drawer'});
-            this.projectDrawer = el('div', {class: 'gmw-drawer'});
+            this.projectDrawer = el('div', {class: 'gmw-drawer gmw-project-drawer'});
             this.toolsDrawer = el('div', {class: 'gmw-drawer'});
             this.toast = el('div', {class: 'gmw-toast', hidden: 'hidden'});
             this.errorToast = el('div', {class: 'gmw-error-toast', hidden: 'hidden'});
@@ -9169,7 +9349,7 @@ const UI = (() => {
             let swallowClick = false;
             const transport = this.transport;
             transport.addEventListener('pointerdown', event => {
-                if (event.target.closest('input, select')) return;
+                if (this.pianoRoot || event.target.closest('input, select, button, .gmw-bpm')) return;
                 dockDrag = {
                     id: event.pointerId,
                     y: event.clientY,
@@ -10495,12 +10675,14 @@ const UI = (() => {
                         } catch (error) { }
                     }
                 }
-                if (this.masterMeterEl && this.engine.analyser) {
+                if ((this.masterMeterEl || this.windowParts.size) && this.engine.analyser) {
                     try {
                         this.engine.analyser.getByteTimeDomainData(buffer);
                         let peak = 0;
                         for (let i = 0; i < buffer.length; i += 1) peak = Math.max(peak, Math.abs(buffer[i] - 128) / 128);
-                        this.masterMeterEl.style.height = Math.round(Math.min(1, peak * 1.8) * 100) + '%';
+                        const level = Math.round(Math.min(1, peak * 1.8) * 100) + '%';
+                        if (this.masterMeterEl) this.masterMeterEl.style.height = level;
+                        this.windowParts.forEach(part => { if (part.view?.masterMeterEl) part.view.masterMeterEl.style.height = level; });
                     } catch (error) { }
                 }
             }, 90);
@@ -10694,7 +10876,7 @@ const UI = (() => {
         }
 
         syncDockButtons() {
-            if (this.closeKeysBtn) this.closeKeysBtn.hidden = !this.state.dockOpen;
+            if (this.closeKeysBtn) this.closeKeysBtn.hidden = !!this.pianoRoot || !this.state.dockOpen;
             if (this.dockOpenBtn) this.dockOpenBtn.hidden = this.state.dockOpen;
         }
 
@@ -10938,6 +11120,94 @@ const UI = (() => {
         }
 
 
+        attachPart(host, kind, trackId) {
+            const root = Widgets.el('div', {class: 'gmw gmw-part', tabindex: '0'});
+            root.style.cssText = this.root.style.cssText;
+            host.append(root);
+            root.addEventListener('keydown', this.keyHandler);
+            const part = {root, kind, trackId};
+            this.windowParts.set(host, part);
+            if (kind === 'piano') {
+                this.pianoRoot = root;
+                root.append(this.dockEl);
+                this.setDockOpen(true);
+                this.closeKeysBtn.hidden = true;
+                const resize = () => {
+                    root.classList.toggle('compact', root.clientWidth < 640);
+                    root.classList.toggle('narrow', root.clientWidth < 560);
+                    this.piano.resize();
+                };
+                if (typeof ResizeObserver !== 'undefined') {
+                    part.observer = new ResizeObserver(resize);
+                    part.observer.observe(root);
+                }
+                resize();
+            } else if (kind === 'project') {
+                this.projectRoot = root;
+                root.append(this.projectDrawer, this.toast);
+                this.openProjectTab(this.projectTab);
+            } else {
+                const view = part.view = Object.create(this);
+                view.root = root;
+                view.pickMenu = view.pickOutside = view.choiceMenu = view.choiceOutside = null;
+                view.activeTrack = () => this.state.project.tracks.find(t => t.id === trackId);
+                view.state = Object.create(this.state, {masterSelected: {value: trackId === null}});
+                for (const method of ['commit', 'liveMix', 'refreshAll', 'rememberFxParam', 'audition', 'flash', 'notifyError']) {
+                    view[method] = this[method].bind(this);
+                }
+                view.touchParam = kind => { this.lastParam = {trackId, kind}; };
+                view.renderFx = () => {
+                    const y = root.firstChild?.scrollTop || 0;
+                    view.closePickList();
+                    view.closeChoiceMenu();
+                    root.replaceChildren(Panels.buildFx(view));
+                    root.firstChild.scrollTop = y;
+                };
+                view.renderFx();
+            }
+            return () => {
+                this.windowParts.delete(host);
+                part.observer?.disconnect();
+                if (kind === 'piano') {
+                    this.closeCtrlMenu();
+                    this.pianoRoot = null;
+                    this.root.insertBefore(this.dockEl, this.edgeFxBtn);
+                    this.syncDockButtons();
+                    this.resizeViews();
+                } else if (kind === 'project') {
+                    this.closeChoiceMenu();
+                    this.projectRoot = null;
+                    this.projectDrawer.classList.remove('open');
+                    this.root.insertBefore(this.projectDrawer, this.toolsDrawer);
+                    this.root.insertBefore(this.toast, this.errorToast);
+                    this.projectBtn.classList.remove('on');
+                } else {
+                    part.view.closePickList();
+                    part.view.closeChoiceMenu();
+                }
+                root.remove();
+            };
+        }
+
+        refreshParts() {
+            this.windowParts.forEach(part => {
+                if (!part.view) return;
+                const track = part.view.activeTrack();
+                if (part.trackId !== null && !track) {
+                    this.callbacks.closeFx?.(part.trackId);
+                    return;
+                }
+                const signature = JSON.stringify([this.state.project.master, track?.fx, track?.tone, track?.inst, track?.vol, track?.pan,
+                    track?.sends, track?.sendOn, track?.send, this.state.project.tracks.map(t => [t.id,t.name,t.color])]);
+                if (part.signature !== signature || part.track !== track || part.master !== this.state.project.master) {
+                    part.signature = signature;
+                    part.track = track;
+                    part.master = this.state.project.master;
+                    part.view.renderFx();
+                }
+            });
+        }
+
         toggleDrawer(name) {
             const open = !this.drawers[name];
             this.closeDrawers();
@@ -10958,7 +11228,7 @@ const UI = (() => {
             if (this.state.autoEdit) this.closeAutomation();
             Object.keys(this.drawers).forEach(key => { this.drawers[key] = false; });
             this.fxDrawer.classList.remove('open');
-            this.projectDrawer.classList.remove('open');
+            if (!this.projectRoot) this.projectDrawer.classList.remove('open');
             this.toolsDrawer.classList.remove('open');
             this.projectBtn.classList.remove('on');
             this.toolsBtn.classList.remove('on');
@@ -10982,12 +11252,24 @@ const UI = (() => {
         openDrawerContent(name) {
             const el = Widgets.el;
             if (name === 'fx') {
+                if (this.callbacks.openPart) {
+                    this.drawers.fx = false;
+                    const track = this.activeTrack();
+                    const owner = this.state.project.tracks.find(t => t.id === track?.channelId) || track;
+                    if (this.state.masterSelected || owner) this.callbacks.openPart('fx', this.state.masterSelected ? null : owner.id);
+                    return;
+                }
                 this.fxDrawer.replaceChildren(
                     el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: 'FX · 混音'})]),
                     Panels.buildFx(this)
                 );
                 this.fxDrawer.classList.add('open');
             } else if (name === 'project') {
+                if (this.callbacks.openPart) {
+                    this.drawers.project = false;
+                    this.callbacks.openPart('project', null);
+                    return;
+                }
                 this.projectDrawer.replaceChildren(
                     el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: '项目'})]),
                     Panels.buildProject(this, this.projectTab)
@@ -11052,6 +11334,12 @@ const UI = (() => {
 
         openProjectTab(tab) {
             this.projectTab = tab;
+            if (this.projectRoot) {
+                this.closeChoiceMenu();
+                this.projectDrawer.replaceChildren(Panels.buildProject(this, tab));
+                this.projectDrawer.classList.add('open');
+                return;
+            }
             this.openDrawerContent('project');
         }
 
@@ -11065,6 +11353,7 @@ const UI = (() => {
             const project = this.state.project;
             this.titleEl.textContent = (project.author ? project.author + ' · ' : '') + (project.title || '未命名工程');
             this.titleEl.title = this.titleEl.textContent;
+            this.callbacks.titleChanged?.(project.title);
         }
 
         refreshTop() {
@@ -11098,6 +11387,7 @@ const UI = (() => {
 
         refreshAll() {
             this.syncChannels();
+            this.refreshParts();
             this.syncBpmValue();
             this.buildStrips();
             this.syncTrackSelect();
@@ -11150,6 +11440,7 @@ const UI = (() => {
         commit() {
             this.syncChannels();
             this.history.commit(this.state.project);
+            this.refreshParts();
             this.updateUndoButtons();
             this.updateCounter();
             this.autoSave();
@@ -11185,6 +11476,7 @@ const UI = (() => {
         }
 
         afterHistory() {
+            if (this.projectRoot) this.openProjectTab(this.projectTab);
             if (!this.state.project.tracks.some(t => t.id === this.state.activeTrackId)) {
                 this.state.activeTrackId = (this.state.project.tracks[0] && this.state.project.tracks[0].id) || null;
             }
@@ -11312,7 +11604,10 @@ const UI = (() => {
                 el('div', {class: 'gmw-menu-sep'}),
                 item('生成器 / 编辑 / 和弦', () => this.openDrawer('tools'))
             ]);
-            this.root.append(menu);
+            if (this.callbacks.openPart && !this.pianoRoot) {
+                menu.prepend(item('钢琴与播放控制独立窗口', () => this.callbacks.openPart('piano', null)));
+            }
+            (this.pianoRoot || this.root).append(menu);
             this.ctrlMenu = menu;
             this.ctrlOutside = event => {
                 if (menu.contains(event.target) || event.target === this.toolsBtn) return;
@@ -11353,8 +11648,9 @@ const UI = (() => {
                 });
                 menu.append(button);
             });
-            this.root.append(menu);
-            const rootRect = this.root.getBoundingClientRect();
+            const menuRoot = this.projectRoot?.contains(anchor) ? this.projectRoot : this.root;
+            menuRoot.append(menu);
+            const rootRect = menuRoot.getBoundingClientRect();
             const anchorRect = anchor.getBoundingClientRect();
             const width = menu.offsetWidth || 180;
             const height = menu.offsetHeight || 200;
@@ -13420,7 +13716,11 @@ const UI = (() => {
             this.engine.stop(false);
             this.playing = false;
             this.stopFrame();
+            this.windowParts.forEach(part => {
+                if (part.kind === 'fx') this.callbacks.closeFx?.(part.trackId);
+            });
             this.state.project = project;
+            if (this.projectRoot) this.openProjectTab('project');
             this.state.selection = [];
             this.state.clipSel = null;
             this.state.masterSelected = false;
@@ -14059,6 +14359,6 @@ const UI = (() => {
 
 
 if (typeof window !== 'undefined') {
-    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.0'};
+    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.3'};
 }
 })();
