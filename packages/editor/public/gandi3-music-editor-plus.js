@@ -528,6 +528,14 @@ const Model = (() => {
     defineFx('pianoBody', '琴箱共鸣', '钢琴专用', ['piano'], [
         ['freq', '共鸣', 100, 600, 5, 'freq', 260], ['body', '厚度', -6, 9, 0.5, 'db', 3], ['hammer', '击弦', -9, 9, 0.5, 'db', 2]]);
 
+    defineFx('roomSketch', '近场反射', '空间', null, [
+        ['pre', '预延迟', 0, 0.12, 0.001, 'ms', 0.013], ['spread', '扩散', 0, 1, 0.01, 'pct', 0.56],
+        ['tone', '高频阻尼', 700, 16000, 50, 'freq', 5800], mixKnob]);
+    defineFx('tapeMotion', '双速带颤', '调制', null, [
+        ['slow', '慢漂速度', 0.1, 2, 0.05, 'hz', 0.42], ['wow', '慢漂幅度', 0, 0.004, 0.0001, 'ms', 0.0012],
+        ['fast', '快颤速度', 3, 14, 0.1, 'hz', 6.7], ['flutter', '快颤幅度', 0, 0.0008, 0.00001, 'ms', 0.00009],
+        ['mix', '干湿', 0, 1, 0.01, 'pct', 0.86]]);
+
     const acceptsFx = (type, track) => {
         if (!Object.prototype.hasOwnProperty.call(FX_TYPES, type)) return false;
         const allowed = FX_TYPES[type].instruments;
@@ -2474,6 +2482,28 @@ const Engine = (() => {
             };
             let lfo;
             switch (fx.type) {
+                case 'roomSketch': {
+                    const tone = filter('lowpass', 5800, -3);
+                    input.connect(tone); tune(tone, 'tone');
+                    const reflections = gain();
+                    for (const [ms, pan, level] of [[7,-0.64,0.32],[13,0.55,0.26],[23,0.24,0.18],[37,-0.35,0.14],[53,0.8,0.09]]) {
+                        const tap = node(ac.createDelay(0.3));
+                        const pos = ac.createStereoPanner ? node(ac.createStereoPanner()) : gain();
+                        if (pos.pan) bind(pos.pan, p => pan * p.spread);
+                        bind(tap.delayTime, p => p.pre + ms * (0.5 + p.spread * 1.5) / 1000);
+                        link(tone, tap, gain(level), pos, reflections);
+                    }
+                    parallel(reflections, true); break;
+                }
+                case 'tapeMotion': {
+                    const tape = node(ac.createDelay(0.02)); tape.delayTime.value = 0.006;
+                    for (const [rate, amount] of [['slow','wow'], ['fast','flutter']]) {
+                        const osc = node(ac.createOscillator()), scale = gain(0);
+                        bind(osc.frequency, p => p[rate]); bind(scale.gain, p => p[amount]);
+                        link(osc, scale, tape.delayTime); osc.start();
+                    }
+                    input.connect(tape); parallel(tape); break;
+                }
                 case 'focusEQ': {
                     const peak = filter('peaking', 2400);
                     link(input, peak, output); tune(peak, 'freq');
@@ -2549,8 +2579,7 @@ const Engine = (() => {
             };
             apply(params, tempo);
             return {input, output, apply, dispose() {
-                if (lfo) { try { lfo.stop(); } catch {} }
-                nodes.forEach(n => n.disconnect());
+                nodes.forEach(n => { if (n.stop) { try { n.stop(); } catch {} } n.disconnect(); });
             }};
         }
 

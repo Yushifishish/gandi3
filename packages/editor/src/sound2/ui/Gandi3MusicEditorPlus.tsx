@@ -29,6 +29,8 @@ type Props = {
     active?: boolean;
     /** 角色 + 当前乐曲；不同普通乐曲各有一份 Plus 草稿。 */
     sessionKey?: string;
+    prepareGuide?: () => void;
+    finishGuide?: () => void;
     connect?: (ui: WorkshopInstance | null) => void;
     openSong?: (id: string, json: string, name: string) => boolean;
     bindFile?: (id: string | null) => void;
@@ -114,15 +116,21 @@ const musicGuide = (root: HTMLElement, ui: WorkshopInstance): TourStep[] => {
     ];
 };
 
-export default function Gandi3MusicEditorPlus({targetId, active = true, sessionKey, connect, openSong, bindFile}: Props) {
-    const bridge = useRef({connect, openSong, bindFile});
-    bridge.current = {connect, openSong, bindFile};
+export default function Gandi3MusicEditorPlus({targetId, active = true, sessionKey, connect, openSong, bindFile, prepareGuide, finishGuide}: Props) {
+    const bridge = useRef({connect, openSong, bindFile, prepareGuide});
+    bridge.current = {connect, openSong, bindFile, prepareGuide};
     const hostRef = useRef<HTMLDivElement>(null);
     const uiRef = useRef<WorkshopInstance | null>(null);
     const fileIdRef = useRef<string | null>(null);
     const [failed, setFailed] = useState(false);
+    const [replay, setReplay] = useState(false);
     const [ready, setReady] = useState(false);
     const [guide, setGuide] = useState<TourStep[] | null>(null);
+    useEffect(() => {
+        if (!replay || !active || !hostRef.current || !uiRef.current) return;
+        setGuide(musicGuide(hostRef.current, uiRef.current));
+        setReplay(false);
+    }, [replay, active]);
     useEffect(() => {
         if (!ready || !active || guideShown) return;
         const start = () => {
@@ -239,7 +247,9 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
             let saving = false;
             ui.callbacks = {
                 openTutorial: () => {
-                    if (!disposed && hostRef.current) setGuide(musicGuide(hostRef.current, ui));
+                    if (disposed || !hostRef.current) return;
+                    bridge.current.prepareGuide?.();
+                    setReplay(true);
                 },
                 // 插件里「新建工程」/套用模板也会走 setProject，必须同时断开旧文件绑定。
                 projectReplaced: () => { fileIdRef.current = null; bridge.current.bindFile?.(null); },
@@ -442,7 +452,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
 
     return (
         <>
-        {guide && active ? <TourSteps guide={guide} onClose={() => setGuide(null)} /> : null}
+        {guide && active ? <TourSteps guide={guide} onClose={() => { setGuide(null); uiRef.current?.closeDrawers(); finishGuide?.(); }} /> : null}
         <div
             className="gandi3-editor-plus-host"
             ref={hostRef}
