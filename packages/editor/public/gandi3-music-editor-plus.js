@@ -1055,7 +1055,53 @@ const Model = (() => {
     };
 
 
+    const christmasWaltz = () => {
+        const song = createProject({bars: 16, bpm: 110, beatsPerBar: 3});
+        song.beatsPerBar = 3;
+        song.author = 'Gandi3 mEP';
+        const bells = addTrack(song, {name: '雪夜钟声', inst: 'bell'});
+        const keys = addTrack(song, {name: '炉火钢琴', inst: 'piano'});
+        const strings = addTrack(song, {name: '冬夜弦乐', inst: 'strings'});
+        const bass = addTrack(song, {name: '圆舞低音', inst: 'bass'});
+        bells.vol = 0.76; keys.vol = 0.54; strings.vol = 0.29; bass.vol = 0.39;
+        const chords = [
+            [36,60,64,67], [35,59,62,67], [33,57,60,64], [31,55,59,62],
+            [29,57,60,65], [28,55,60,64], [26,57,60,62,65], [31,55,59,62,65],
+            [36,60,64,67], [40,59,64,68], [33,57,60,64], [31,55,58,60,64],
+            [29,57,60,65], [26,57,60,62,65], [31,55,59,62,65], [36,55,60,64]
+        ];
+        const phrases = [
+            [76,79,84,83,79], [74,79,83,81,79], [76,72,69,72,76], [79,74,71],
+            [81,84,89,88,84], [79,76,72,76,79], [77,81,84,86,81], [83,81,79],
+            [88,84,79,83,84], [83,80,76,80,83], [84,88,93,91,88], [86,82,79],
+            [89,88,84,81,84], [86,84,81,77,81], [83,86,89,86,83], [84]
+        ];
+        chords.forEach(([low, ...voicing], bar) => {
+            const at = bar * 3;
+            const last = bar === 15;
+            const melody = phrases[bar];
+            const rhythm = last ? [2.85] : melody.length === 3 ? [1.5, 0.5, 1] :
+                bar % 2 ? [0.5, 0.5, 1, 0.5, 0.5] : [1, 0.5, 0.5, 0.5, 0.5];
+            let beat = at;
+            melody.forEach((pitch, i) => {
+                addNote(bells, pitch, beat, rhythm[i] * 0.91, i === 0 ? 0.88 : 0.67);
+                beat += rhythm[i];
+            });
+            addNote(bass, low, at, last ? 2.8 : 0.81, 0.72);
+            if (!last && bar % 2) addNote(bass, low + 12, at + 2.5, 0.37, 0.39);
+            for (const pulse of last ? [0] : [1, 2]) {
+                voicing.forEach((pitch, i) => addNote(keys, pitch, at + pulse + i * 0.018,
+                    last ? 2.75 : 0.56, pulse === 2 ? 0.42 : 0.56));
+            }
+            if (bar >= 4) voicing.slice(-2).forEach(pitch => addNote(strings, pitch, at, 2.94, bar < 8 ? 0.41 : 0.57));
+            if (bar >= 8 && !last) addNote(keys, voicing[0] + 12, at + 1.5, 0.38, 0.46);
+        });
+        song.tracks.forEach(sortNotes);
+        return song;
+    };
+
     const TEMPLATES = {
+        christmas: {name: '圣诞夜的小邮车', build: christmasWaltz},
         blank: {name: '空白工程', build: () => {
             const project = createProject({bars: 16});
             addTrack(project, {name: '钢琴', inst: 'piano'});
@@ -7449,7 +7495,7 @@ const Panels = (() => {
         const project = ui.state.project;
         const node = el('div', {class: 'gmw-drawer-body'});
         const tabs = el('div', {class: 'gmw-project-tabs'}, [
-            ['songs', '歌曲'], ['project', '工程'], ['settings', '设置'], ['shop', '商店'], ['about', '关于']
+            ['songs', '歌曲'], ['project', '工程'], ['shop', '商店'], ['about', '关于']
         ].map(pair => el('button', {
             class: tab === pair[0] ? 'on' : '',
             text: pair[1],
@@ -7485,43 +7531,14 @@ const Panels = (() => {
             return node;
         }
 
-        if (tab === 'settings') {
-            const get = ui.callbacks.getSetting;
-            const set = ui.callbacks.setSetting;
-            if (typeof get !== 'function' || typeof set !== 'function') {
-                node.append(el('div', {class: 'gmw-hint', text: '在 Gandi 的 设置 › 插件 › Gandi3 音乐编辑器 Plus 里改（这个宿主没有暴露设置接口）。'}));
-                return node;
-            }
-            const row = (label, hint, control) => el('div', {class: 'gmw-field'}, [
-                el('label', {text: label}),
-                control,
-                hint ? el('span', {class: 'gmw-hint', text: hint}) : null
-            ]);
-            const restoreBox = el('input', {type: 'checkbox'});
-            restoreBox.checked = get('restore', true) !== false;
-            restoreBox.addEventListener('change', () => { set('restore', restoreBox.checked); ui.flash('已保存设置'); });
-            const autoBox = el('input', {type: 'checkbox'});
-            autoBox.checked = get('autosave', true) !== false;
-            autoBox.addEventListener('change', () => { set('autosave', autoBox.checked); ui.flash('已保存设置'); });
-            const rateSelect = el('select');
-            [44100, 48000].forEach(rate => rateSelect.append(option(rate, rate + ' Hz', Number(get('exportRate', 44100)) === rate)));
-            rateSelect.addEventListener('change', () => { set('exportRate', Number(rateSelect.value)); ui.flash('已保存设置'); });
-            node.append(
-                row('打开时恢复上次工程', '', restoreBox),
-                row('自动保存到本机', '', autoBox),
-                row('导出 WAV 采样率', '', rateSelect)
-            );
-            return node;
-        }
-
         if (tab === 'shop') return node;
 
         if (tab === 'about') {
             const APP = {
                 name: 'Gandi3 Music Editor Plus',
                 author: 'FishishOuO',
-                kernel: 'YFmEditor 2.3.1(t) 26121121:25:24',
-                version: '1.0.0'
+                kernel: 'YFmEditor 2.9.4(timestamp)26122609:13:01',
+                version: '1.0.3'
             };
             const info = (label, value) => el('div', {class: 'gmw-info-row'}, [
                 el('span', {text: label}), el('b', {text: value})
@@ -7535,7 +7552,18 @@ const Panels = (() => {
                 }
             });
             node.append(
-                el('div', {class: 'gmw-about-title', text: APP.name}),
+                el('div', {class: 'gmw-about-title', text: 'Gandi3 mEP'}),
+                el('div', {class: 'gmw-row', style: 'flex-wrap:wrap'}, [
+                    el('button', {text: '重新打开教程', onclick: () => {
+                        if (!ui.callbacks.openTutorial) return ui.flash('请在 Gandi3 音乐编辑器Plus 中打开教程');
+                        ui.closeDrawers();
+                        ui.callbacks.openTutorial();
+                    }}),
+                    el('button', {text: '阿鱼阿音教编曲 高级课程', onclick: () => ui.flash('高级课程还没做完')})
+                ]),
+                el('div', {text: '用多条轨道叠出一首歌：在钢琴卷帘写旋律，给鼓组排节奏，也可以导入音频，用 FX 和自动化调整音色。'}),
+                el('div', {text: '选中钢琴轨，点编曲区空白处的 +Clip。点乐段选「编辑」，在网格上点按写音符。按播放试听，在「工程」里保存，或用「另存」导出。'}),
+                el('div', {class: 'gmw-hint', text: 'Alpha 测试版 · 功能仍在调整。重要作品请另存 ZIP 备份，套用模板前先保存当前工程。'}),
                 el('div', {class: 'gmw-hint', text: '更好的 Gandi3 音乐编辑器'}),
                 el('div', {class: 'gmw-info', style: 'margin-top:8px'}, [
                     info('名字', APP.name),
@@ -14161,6 +14189,6 @@ const UI = (() => {
 
 
 if (typeof window !== 'undefined') {
-    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.0'};
+    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.3'};
 }
 })();

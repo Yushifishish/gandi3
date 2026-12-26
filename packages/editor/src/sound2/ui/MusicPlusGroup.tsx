@@ -69,7 +69,13 @@ export function MusicPlusGroup({children, windows, setWindows}: Props & {childre
         }
         setWindows(old => old.some(x => x.id === w.id) ? old : [...old, w]);
         const sounds = panelId('sounds', w.followMedia ? null : w.targetId);
-        if (!multi && w.kind === 'song') {
+        if (multi && w.kind === 'song' && !dock.locked) {
+            const peer = windows.find(other => other.kind === 'song' && findGroupOf(dock.layout.root, other.id));
+            if (peer) dock.openBeside(w.id, peer.id, {adjacent: false});
+            else dock.open(w.id);
+            return;
+        }
+        if (w.kind === 'song') {
             dock.openBeside(w.id, findGroupOf(dock.layout.root, sounds) ? sounds : panelId('blocks'), {adjacent: true, fresh: true});
             return;
         }
