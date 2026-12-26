@@ -568,22 +568,27 @@ const Model = (() => {
         if (!track || trackType(track) === 'effect') return;
         if (!Array.isArray(track.fx)) track.fx = [];
         const index = track.fx.findIndex(item => item?.type === 'source');
-        if (enabled && index < 0) track.fx.unshift(createSource());
-        else if (enabled && index >= 0) track.fx[index].on = true;
+        if (enabled && index < 0) {
+            if (track.fx.filter(item => item?.type !== 'source').length > 8) return false;
+            track.fx.unshift(createSource());
+        } else if (enabled && index >= 0) track.fx[index].on = true;
         else if (!enabled && index >= 0) track.fx.splice(index, 1);
         const sourceAt = track.fx.findIndex(item => item?.type === 'source');
         if (sourceAt > 0) track.fx.unshift(track.fx.splice(sourceAt, 1)[0]);
+        return true;
     };
 
     const normalizeFxList = (raw, fallback, withSource = true) => {
         const input = Array.isArray(raw) ? raw : (fallback || []);
         const out = [];
-        let source = input.find(item => item && item.type === 'source');
+        // Reserve one slot for the instrument source while preserving all eight legacy insert effects.
+        const max = withSource ? 9 : 8;
+        const source = input.find(item => item && item.type === 'source');
         if (withSource && source) out.push({type: 'source', id: typeof source.id === 'string' && source.id ? source.id : Core.uid('src'), on: source.on !== false});
         else if (withSource) out.push(createSource());
         for (const item of input) {
             if (!item || item.type === 'source') continue;
-            if (out.length >= 8) break;
+            if (out.length >= (withSource ? 9 : 8)) break;
             const fx = createFx(item.type, item.params);
             if (typeof item.id === 'string' && item.id && !item.id.includes(':')) fx.id = item.id;
             fx.on = item.on !== false;
@@ -7587,10 +7592,14 @@ const Panels = (() => {
 
     const changeSource = (ui, track, enabled) => {
         const owner = ui.state.project.tracks.find(item => item.id === track.channelId) || track;
-        Model.setSource(owner, enabled);
+        if (!Model.setSource(owner, enabled)) {
+            ui.flash('音源之外最多 8 个效果模块');
+            return false;
+        }
         ui.commit();
         ui.refreshAll();
         ui.renderFx();
+        return true;
     };
 
     const appendChain = (node, ui, owner, track) => {
@@ -7778,7 +7787,8 @@ const Panels = (() => {
                 }
                 if (id !== 'source' && (current !== owner || !Model.acceptsFx(id, track))) { ui.flash('当前轨道不适用此效果'); return; }
                 const fxArray = owner.fx;
-                if (fxArray.length >= 8) { ui.flash('一条链最多 8 个模块'); return; }
+                const insertCount = fxArray.filter(fx => fx.type !== 'source').length;
+                if (id !== 'source' && insertCount >= 8) { ui.flash('音源之外最多 8 个效果模块'); return; }
                 fxArray.push(Model.createFx(id));
                 ui.commit();
                 ui.liveMix();

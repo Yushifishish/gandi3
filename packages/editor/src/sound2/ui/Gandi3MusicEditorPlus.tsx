@@ -182,7 +182,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
             let restoredSamples: Map<string, PlusSample> | undefined;
             if (cached) {
                 try {
-                    initial = parseProjectPayload(cached.json);
+                    initial = Model.deserialize(JSON.stringify(parseProjectPayload(cached.json)));
                     restoredFileId = cached.fileId;
                     restoredSamples = cached.samples;
                 } catch { /* 坏草稿退回空白，不继承原文件绑定。 */ }
@@ -215,7 +215,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                     toast.warn(i18nT('文件不是有效的 Plus 工程。'));
                     return false;
                 }
-                ui.setProject(restored.project, restored.samples);
+                ui.setProject(Model.deserialize(JSON.stringify(restored.project)), restored.samples);
                 fileIdRef.current = fileId;
                 toast.success(i18nT('已打开工程'));
                 return true;
