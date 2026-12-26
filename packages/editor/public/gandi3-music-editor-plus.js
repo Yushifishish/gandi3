@@ -499,6 +499,41 @@ const Model = (() => {
         }
     };
 
+    const defineFx = (id, name, cat, instruments, knobs) => {
+        const params = {};
+        FX_TYPES[id] = {name, cat, instruments, params, knobs: knobs.map(([key, label, min, max, step, fmt, initial]) => {
+            params[key] = initial;
+            return {key, label, min, max, step, fmt};
+        })};
+    };
+    const mixKnob = ['mix', '干湿', 0, 1, 0.01, 'pct', 0.32];
+    const rateKnob = ['rate', '速度', 0.05, 8, 0.05, 'hz', 0.45];
+    const depthKnob = ['depth', '深度', 0, 1, 0.01, 'pct', 0.65];
+    defineFx('focusEQ', '定点均衡', '滤波', null, [
+        ['freq', '中心', 35, 16000, 5, 'freq', 2400], ['q', '锐度', 0.2, 16, 0.1, 'num1', 1.5], ['gain', '增益', -24, 12, 0.5, 'db', -3]]);
+    defineFx('tiltEQ', '冷暖平衡', '滤波', null, [
+        ['freq', '支点', 150, 4500, 10, 'freq', 900], ['tilt', '明亮度', -9, 9, 0.5, 'db', 2]]);
+    defineFx('cleanBand', '频带清理', '滤波', null, [
+        ['low', '切低', 20, 600, 5, 'freq', 65], ['high', '切高', 1000, 20000, 50, 'freq', 15500]]);
+    defineFx('tapeEcho', '暗色磁带回声', '空间', null, [
+        ['beats', '拍数', 0.125, 2, 0.125, 'num1', 0.75], ['feedback', '回授', 0, 0.82, 0.01, 'pct', 0.45], ['tone', '衰减频率', 500, 12000, 50, 'freq', 3600], mixKnob]);
+    defineFx('wander', '声像游移', '调制', null, [rateKnob, depthKnob]);
+    defineFx('drift', '慢速漂移', '调制', null, [rateKnob, ['depth', '摆幅', 0, 0.004, 0.0001, 'ms', 0.0015], mixKnob]);
+    defineFx('cabinet', '吉他箱体', '吉他专用', ['guitar'], [
+        ['drive', '推力', 1, 16, 0.1, 'num1', 3], ['body', '箱体', 100, 500, 5, 'freq', 230], ['tone', '高切', 1800, 8500, 50, 'freq', 4400], mixKnob]);
+    defineFx('bassGlow', '低音谐波', '贝斯专用', ['bass','sub'], [
+        ['freq', '分频', 60, 400, 5, 'freq', 160], ['drive', '激励', 1, 12, 0.1, 'num1', 4], mixKnob]);
+    defineFx('drumCrush', '鼓组并行压缩', '鼓组专用', ['kit','808kit','909kit','studio','live'], [
+        ['threshold', '阈值', -45, -6, 0.5, 'db', -26], ['attack', '起音', 0.001, 0.06, 0.001, 'ms', 0.018], ['release', '释放', 0.03, 0.6, 0.01, 'ms', 0.12], mixKnob]);
+    defineFx('pianoBody', '琴箱共鸣', '钢琴专用', ['piano'], [
+        ['freq', '共鸣', 100, 600, 5, 'freq', 260], ['body', '厚度', -6, 9, 0.5, 'db', 3], ['hammer', '击弦', -9, 9, 0.5, 'db', 2]]);
+
+    const acceptsFx = (type, track) => {
+        if (!Object.prototype.hasOwnProperty.call(FX_TYPES, type)) return false;
+        const allowed = FX_TYPES[type].instruments;
+        return !allowed || !!(track && ['keyboard', 'drum'].includes(trackType(track)) && allowed.includes(track.inst));
+    };
+
     const createFx = (type, params) => {
         const spec = FX_TYPES[type] || FX_TYPES.filter;
         return {
@@ -515,6 +550,7 @@ const Model = (() => {
         const list = Array.isArray(raw) ? raw : (fallback || []);
         return list.slice(0, 8).map(item => {
             const fx = createFx(item && item.type, item && item.params);
+            if (typeof item?.id === 'string' && item.id && !item.id.includes(':')) fx.id = item.id;
             fx.on = !(item && item.on === false);
             Object.keys(fx.params).forEach(key => {
                 const value = item && item.params ? Number(item.params[key]) : NaN;
@@ -1342,7 +1378,7 @@ const Model = (() => {
         project.bars = Core.clamp(Math.round(project.bars || 16), 1, 512);
         if (!Theory.SCALES[project.key.mode]) project.key.mode = 'major';
         project.key.root = Core.pc(Number(project.key.root) || 0);
-        project.master.vol = Core.clamp(Number(source.master && source.master.vol) || 0.85, 0, 1);
+        project.master.vol = Core.clamp(Number.isFinite(source.master?.vol) ? source.master.vol : 0.85, 0, 1);
         project.master.pan = Core.clamp(Number(source.master && source.master.pan) || 0, -1, 1);
         project.master.fx = normalizeFxList(source.master && source.master.fx, []);
         project.title = typeof source.title === 'string' ? source.title.slice(0, 60) : '未命名工程';
@@ -1728,7 +1764,7 @@ const Model = (() => {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
         trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, soloEffectIds, soloFailureIds, connectError, connectTrack, inlineVolumeAutos,
-        FX_TYPES, createFx, defaultFx, normalizeFxList,
+        FX_TYPES, acceptsFx, createFx, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
         createAudioClip, addAudioClip, splitAtBeat,
@@ -2404,6 +2440,107 @@ const Engine = (() => {
             return {output, applyMix};
         };
 
+        if (Object.prototype.hasOwnProperty.call(Model.FX_TYPES[fx.type], 'instruments')) {
+            const spec = Model.FX_TYPES[fx.type];
+            const nodes = [], controls = [];
+            const node = n => { nodes.push(n); return n; };
+            const gain = (value = 1) => { const n = node(ac.createGain()); n.gain.value = value; return n; };
+            const filter = (type, freq, q = 0.707) => {
+                const n = node(ac.createBiquadFilter());
+                n.type = type; n.frequency.value = Math.min(freq, ac.sampleRate * 0.49); n.Q.value = q;
+                return n;
+            };
+            const link = (...chain) => chain.slice(1).forEach((n, i) => chain[i].connect(n));
+            const bind = (param, get) => controls.push([param, get]);
+            const tune = (n, key) => bind(n.frequency, p => Math.min(ac.sampleRate * 0.49, p[key]));
+            const input = gain(), output = gain();
+            const parallel = (tail, additive = false) => {
+                const wet = gain(0), dry = gain();
+                link(input, dry, output); link(tail, wet, output);
+                bind(wet.gain, p => p.mix); bind(dry.gain, p => additive ? 1 : 1 - p.mix);
+            };
+            let lfo;
+            switch (fx.type) {
+                case 'focusEQ': {
+                    const peak = filter('peaking', 2400);
+                    link(input, peak, output); tune(peak, 'freq');
+                    bind(peak.Q, p => p.q); bind(peak.gain, p => p.gain); break;
+                }
+                case 'tiltEQ': {
+                    const low = filter('lowshelf', 900), high = filter('highshelf', 900);
+                    link(input, low, high, output); tune(low, 'freq'); tune(high, 'freq');
+                    bind(low.gain, p => -p.tilt); bind(high.gain, p => p.tilt); break;
+                }
+                case 'cleanBand': {
+                    const low = filter('highpass', 65), high = filter('lowpass', 15500);
+                    link(input, low, high, output); tune(low, 'low'); tune(high, 'high'); break;
+                }
+                case 'tapeEcho': {
+                    const echo = node(ac.createDelay(4)), tone = filter('lowpass', 3600, -3), feedback = gain(0);
+                    link(input, echo, tone, feedback, echo); parallel(tone, true);
+                    bind(echo.delayTime, (p, speed) => Math.min(3.99, p.beats * 60 / speed));
+                    bind(feedback.gain, p => p.feedback); tune(tone, 'tone'); break;
+                }
+                case 'wander':
+                case 'drift': {
+                    lfo = node(ac.createOscillator()); const depth = gain(0);
+                    bind(lfo.frequency, p => p.rate); bind(depth.gain, p => p.depth);
+                    if (fx.type === 'wander') {
+                        if (!ac.createStereoPanner) { input.connect(output); break; }
+                        const pan = node(ac.createStereoPanner()); link(input, pan, output); link(lfo, depth, pan.pan);
+                    } else {
+                        const delay = node(ac.createDelay(0.03)); delay.delayTime.value = 0.009;
+                        link(lfo, depth, delay.delayTime); input.connect(delay); parallel(delay);
+                    }
+                    lfo.start(); break;
+                }
+                case 'cabinet':
+                case 'bassGlow': {
+                    const guitar = fx.type === 'cabinet';
+                    const cut = filter(guitar ? 'highpass' : 'lowpass', guitar ? 80 : 160);
+                    const pre = gain(), shaper = node(ac.createWaveShaper());
+                    shaper.curve = makeDriveCurve(); shaper.oversample = '2x';
+                    const colour = filter(guitar ? 'peaking' : 'highpass', 200);
+                    const top = filter('lowpass', guitar ? 4400 : 1800), post = gain(guitar ? 0.42 : 0.28);
+                    link(input, cut, pre, shaper, colour, top, post); parallel(post, !guitar);
+                    bind(pre.gain, p => p.drive);
+                    if (guitar) { colour.gain.value = 4; tune(colour, 'body'); tune(top, 'tone'); }
+                    else { tune(cut, 'freq'); tune(colour, 'freq'); }
+                    break;
+                }
+                case 'drumCrush': {
+                    const comp = node(ac.createDynamicsCompressor()), makeup = gain(2.5);
+                    comp.ratio.value = 8; comp.knee.value = 5;
+                    link(input, comp, makeup); parallel(makeup);
+                    for (const key of ['threshold','attack','release']) bind(comp[key], p => p[key]);
+                    break;
+                }
+                case 'pianoBody': {
+                    const body = filter('peaking', 260, 1.3), hammer = filter('peaking', 3200, 0.9);
+                    link(input, body, hammer, output); tune(body, 'freq');
+                    bind(body.gain, p => p.body); bind(hammer.gain, p => p.hammer); break;
+                }
+            }
+            let initial = true;
+            const apply = (raw, speed) => {
+                const p = {};
+                for (const {key, min, max} of spec.knobs) {
+                    p[key] = Number.isFinite(raw?.[key]) ? Core.clamp(raw[key], min, max) : spec.params[key];
+                }
+                for (const [param, get] of controls) {
+                    const value = get(p, Core.clamp(Number(speed) || tempo, 20, 400));
+                    if (initial) param.value = value;
+                    else param.setTargetAtTime(value, fxClock ?? ac.currentTime, 0.015);
+                }
+                initial = false;
+            };
+            apply(params, tempo);
+            return {input, output, apply, dispose() {
+                if (lfo) { try { lfo.stop(); } catch {} }
+                nodes.forEach(n => n.disconnect());
+            }};
+        }
+
         switch (fx.type) {
             case 'filter': {
                 const count = Core.clamp(Math.round((params.slope || 12) / 12) || 1, 1, 4);
@@ -2882,7 +3019,8 @@ const Engine = (() => {
         }
     };
 
-    const fxSignature = track => (track.fx || []).map(fx => fx.type + (fx.on === false ? '0' : '1')).join('|');
+    const enabledFx = (list, track) => (list || []).filter(fx => fx && fx.on !== false && Model.acceptsFx(fx.type, track));
+    const fxSignature = list => JSON.stringify(list.map(fx => [fx.id, fx.type, fx.type === 'filter' ? fx.params?.slope : null]));
 
     const buildTrackChain = (ac, track, master, sendTarget, bpm, bypassFx) => {
         const gain = ac.createGain();
@@ -2905,8 +3043,7 @@ const Engine = (() => {
 
         let tail = high;
         const modules = [];
-        if (!bypassFx) (track.fx || []).forEach(fx => {
-            if (fx.on === false) return;
+        if (!bypassFx) enabledFx(track.fx, track).forEach(fx => {
             const module = buildFxModule(ac, fx, bpm);
             tail.connect(module.input);
             tail = module.output;
@@ -3056,8 +3193,6 @@ const Engine = (() => {
                         lfoGain.gain.value = inst.vibrato.depth || 5;
                         lfo.connect(lfoGain);
                         lfoGain.connect(osc.detune);
-                        lfo.start(when);
-                        lfo.stop(endTime + 0.05);
                         oscillators.push(lfo);
                     }
                     oscillators.push(osc);
@@ -3345,10 +3480,11 @@ const Engine = (() => {
 
         syncMaster(project) {
             const ac = this.ensure();
-            const list = (project.master && project.master.fx) || [];
-            const sig = list.map(fx => fx.type + (fx.on === false ? '0' : '1')).join('|');
+            this.setMasterVolume(project.master.vol ?? 0.85);
+            const list = enabledFx(project.master.fx, null);
+            const sig = fxSignature(list);
             if (sig !== this.masterSig) {
-                try { this.master.disconnect(); } catch (e) { }
+                try { this.masterPanner.disconnect(); } catch (e) { }
                 (this.masterFx || []).forEach(module => module.dispose && module.dispose());
                 this.masterFx = [];
                 list.forEach(fx => {
@@ -3364,7 +3500,7 @@ const Engine = (() => {
                 tail.connect(this.masterComp);
                 this.masterSig = sig;
             }
-            this.masterFx.forEach(module => module.apply(module.fx.params, project.bpm));
+            this.masterFx.forEach((module, i) => { module.fx = list[i]; module.apply(module.fx.params, project.bpm); });
             const pan = Core.clamp(Number(project.master && project.master.pan) || 0, -1, 1);
             if (this.masterPanner && this.masterPanner.pan) this.masterPanner.pan.setTargetAtTime(pan, ac.currentTime, 0.02);
         }
@@ -3384,7 +3520,8 @@ const Engine = (() => {
                 alive.add(track.id);
                 let bus = this.buses.get(track.id);
                 const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
-                const sig = fxSignature(track) + (bypassFx ? '|bypass' : '');
+                const list = bypassFx ? [] : enabledFx(track.fx, track);
+                const sig = fxSignature(list) + (bypassFx ? '|bypass' : '');
                 if (bus && bus.sig !== sig) {
                     try { bus.gain.disconnect(); } catch (e) { }
                     bus.modules.forEach(module => module.dispose && module.dispose());
@@ -3405,7 +3542,7 @@ const Engine = (() => {
                 bus.mid.gain.setTargetAtTime(track.eq.mid || 0, ac.currentTime, 0.03);
                 bus.high.gain.setTargetAtTime(track.eq.high || 0, ac.currentTime, 0.03);
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
-                bus.modules.forEach(module => module.apply(module.fx.params, project.bpm));
+                bus.modules.forEach((module, i) => { module.fx = list[i]; module.apply(module.fx.params, project.bpm); });
             });
             project.tracks.forEach(track => {
                 const bus = this.buses.get(track.id);
@@ -3780,7 +3917,7 @@ const Engine = (() => {
                 master.connect(masterPan);
                 masterTail = masterPan;
             }
-            ((project.master && project.master.fx) || []).forEach(fx => {
+            enabledFx(project.master.fx, null).forEach(fx => {
                 if (opts.masterFx === false) return;
                 if (fx.on === false) return;
                 const module = buildFxModule(ac, fx, bpm);
@@ -7141,37 +7278,27 @@ const Panels = (() => {
         const node = el('div', {class: 'gmw-drawer-body'});
         const project = ui.state.project;
 
-        const masterMeter = el('div', {class: 'gmw-meter', style: 'height:32px'}, [el('i')]);
-        ui.masterMeterEl = masterMeter.firstChild;
-        node.append(section('MASTER', el('div', {class: 'gmw-row'}, [
-            knob(ui, {
-                label: '主音量', min: 0, max: 1, step: 0.01, value: project.master.vol,
-                format: v => Math.round(v * 100) + '%',
-                onInput: v => {
-                    project.master.vol = v;
-                    if (ui.engine.master) ui.engine.master.gain.value = v;
-                }
-            }),
-            masterMeter,
-            el('span', {class: 'gmw-dim', style: 'font-size:10px', text: '所有轨道汇总到这里'})
-        ]), true));
-
-        if (ui.state.masterSelected) {
-            if (!Array.isArray(project.master.fx)) project.master.fx = [];
-            const chain = el('div', {class: 'gmw-fx-chain'});
-            project.master.fx.forEach(fx => {
-                chain.append(buildFxModule(ui, project.master.fx, fx));
+        const master = ui.state.masterSelected;
+        const track = master ? null : ui.activeTrack();
+        const bus = master ? project.master : track;
+        if (bus && (master || Model.trackType(track) === 'effect')) {
+            const meter = el('div', {class: 'gmw-meter', style: 'height:32px'}, [el('i')]);
+            if (master) ui.masterMeterEl = meter.firstChild;
+            const control = (key, label, min) => knob(ui, {
+                label, min, max: 1, step: 0.01, value: bus[key] ?? 0,
+                format: v => key === 'pan' ? (v === 0 ? '中' : (v < 0 ? '左' : '右') + Math.round(Math.abs(v) * 100)) : Math.round(v * 100) + '%',
+                onInput: v => { bus[key] = v; ui.liveMix(); },
+                onCommit: () => { ui.commit(); ui.refreshAll(); }
             });
-            node.append(el('div', {class: 'gmw-drawer-sub', text: '主输出 FX（整首混音都会过这里）'}), chain);
-            if (!project.master.fx.length) {
-                node.append(el('div', {class: 'gmw-hint', text: '主输出还没有模块。加一个限幅或压缩，整首会更稳。'}));
-            }
-            node.append(modulePicker(ui, project.master.fx));
-            node.append(el('div', {class: 'gmw-hint', text: '点左边任意一条轨道，就回到那条轨的 FX。'}));
+            node.append(section(master ? 'MASTER' : 'AUX · ' + track.name, el('div', {class: 'gmw-row'}, [
+                control('vol', master ? '主音量' : '音量', 0), control('pan', '声像', -1), ...(master ? [meter] : [])
+            ]), true));
+        }
+        if (master) {
+            appendChain(node, ui, project.master, null);
             return node;
         }
 
-        const track = ui.activeTrack();
         if (!track) {
             node.append(el('div', {class: 'gmw-hint', text: '先选一条轨道。'}));
             return node;
@@ -7265,12 +7392,7 @@ const Panels = (() => {
         }
         }
 
-        const chain = el('div', {class: 'gmw-fx-chain'});
-        track.fx.forEach(fx => {
-            chain.append(buildFxModule(ui, track.fx, fx));
-        });
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain);
-        node.append(modulePicker(ui, track.fx));
+        appendChain(node, ui, track, track);
 
         if (!Array.isArray(track.fx)) track.fx = [];
         node.append(el('div', {class: 'gmw-drawer-sub', text: '发送'}));
@@ -7383,7 +7505,24 @@ const Panels = (() => {
         return node;
     };
 
-    const buildFxModule = (ui, fxArray, fx) => {
+    const appendChain = (node, ui, owner, track) => {
+        if (!Array.isArray(owner.fx)) owner.fx = [];
+        const chain = el('div', {class: 'gmw-fx-chain'});
+        for (const fx of owner.fx) {
+            if (Model.acceptsFx(fx.type, track)) chain.append(buildFxModule(ui, owner.fx, fx, track));
+            else chain.append(el('div', {class: 'gmw-fx bypassed'}, [
+                el('span', {text: (Model.FX_TYPES[fx.type]?.name || '未知效果') + ' · 不适用，已旁通'}),
+                el('button', {text: '移除', onclick: () => {
+                    const index = owner.fx.indexOf(fx);
+                    if (index < 0) return;
+                    owner.fx.splice(index, 1); ui.commit(); ui.liveMix(); ui.renderFx();
+                }})
+            ]));
+        }
+        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain, modulePicker(ui, owner, track));
+    };
+
+    const buildFxModule = (ui, fxArray, fx, track) => {
         const spec = Model.FX_TYPES[fx.type] || Model.FX_TYPES.delay;
         const params = fx.params;
 
@@ -7417,7 +7556,7 @@ const Panels = (() => {
         const body = el('div', {class: 'gmw-fx-body'});
         const setParam = (key, value) => {
             params[key] = value;
-            ui.rememberFxParam(ui.activeTrack(), fx, key);
+            ui.rememberFxParam(track, fx, key);
             ui.liveMix();
         };
 
@@ -7430,7 +7569,7 @@ const Panels = (() => {
                     text: pair[1],
                     onclick: () => {
                         params[choice.key] = pair[0];
-                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
+                        ui.rememberFxParam(track, fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                         ui.renderFx();
@@ -7440,7 +7579,7 @@ const Panels = (() => {
                 const select = el('select', {
                     onchange: event => {
                         params[choice.key] = Number(event.target.value);
-                        ui.rememberFxParam(ui.activeTrack(), fx, choice.key);
+                        ui.rememberFxParam(track, fx, choice.key);
                         ui.liveMix();
                         ui.commit();
                     }
@@ -7464,7 +7603,7 @@ const Panels = (() => {
                     format: v => Widgets.fmtValue(item.fmt, v),
                     onInput: v => setParam(item.key, v)
                 });
-                element.addEventListener('pointerdown', () => ui.rememberFxParam(ui.activeTrack(), fx, item.key));
+                element.addEventListener('pointerdown', () => ui.rememberFxParam(track, fx, item.key));
                 return element;
             })));
         }
@@ -7472,15 +7611,18 @@ const Panels = (() => {
         return el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '')}, [head, body]);
     };
 
-    const modulePicker = (ui, fxArray) => el('button', {
+    const modulePicker = (ui, owner, track) => el('button', {
         class: 'gmw-add-module',
         html: '<span class="gmw-plus-circle"></span>添加模块',
         onclick: () => {
-            const entries = Object.keys(Model.FX_TYPES).map(id => ({
+            const entries = Object.keys(Model.FX_TYPES).filter(id => Model.acceptsFx(id, track)).map(id => ({
                 id,
                 label: Model.FX_TYPES[id].cat + ' · ' + Model.FX_TYPES[id].name
             }));
             ui.openPickList('添加模块', entries, id => {
+                const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
+                if (current !== owner || !Model.acceptsFx(id, track)) { ui.flash('当前轨道不适用此效果'); return; }
+                const fxArray = owner.fx;
                 if (fxArray.length >= 8) { ui.flash('一条链最多 8 个模块'); return; }
                 fxArray.push(Model.createFx(id));
                 ui.commit();
@@ -11055,7 +11197,7 @@ const UI = (() => {
                     this.callbacks.closeFx?.(part.trackId);
                     return;
                 }
-                const signature = JSON.stringify([this.state.project.master, track?.fx, track?.tone, track?.inst,
+                const signature = JSON.stringify([this.state.project.master, track?.fx, track?.tone, track?.inst, track?.vol, track?.pan,
                     track?.sends, track?.sendOn, track?.send, this.state.project.tracks.map(t => [t.id,t.name,t.color])]);
                 if (part.signature !== signature || part.track !== track || part.master !== this.state.project.master) {
                     part.signature = signature;
