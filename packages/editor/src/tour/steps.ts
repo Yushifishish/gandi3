@@ -16,6 +16,8 @@ export interface TourStep {
     versus?: string;
     /** 圈哪些东西（取并集）。没有 = 居中的卡片。找不到 = 跳过这一步。 */
     targets?: () => Element[];
+    advanceOnClick?: boolean;
+    completed?: () => boolean;
     /** 进这一步时替用户打开的东西（抽屉、菜单），退出这一步时要收回去。 */
     open?: {trigger: string; shown: string};
     /** 卡片里的小演示。 */

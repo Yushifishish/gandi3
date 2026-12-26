@@ -19,13 +19,29 @@ const optionalArray = (value: unknown, check: (item: unknown) => boolean): boole
     value === undefined || all(value, check);
 const hasNumbers = (value: unknown, ...fields: string[]): boolean =>
     isObject(value) && fields.every(field => isNumber(value[field]));
-const isFx = (value: unknown): boolean =>
-    isObject(value) && isString(value.type) && isObject(value.params);
+const isFx = (value: unknown): boolean => {
+    if (!isObject(value) || !isString(value.type)) return false;
+    if (value.type === 'source') {
+        return typeof value.id === 'string' && value.id.length > 0
+            && (value.on === undefined || typeof value.on === 'boolean');
+    }
+    return isObject(value.params);
+};
+
+const sourceMatches = (track: Record<string, unknown>): boolean => {
+    const source = track.source;
+    if (source === undefined) return true;
+    const modules = Array.isArray(track.fx) ? track.fx : [];
+    if (source === null) return !modules.some(fx => isObject(fx) && fx.type === 'source');
+    if (!isObject(source) || source.type !== 'source' || typeof source.id !== 'string') return false;
+    return modules.some(fx => isObject(fx) && fx.type === 'source' && fx.id === source.id);
+};
 
 const isTrack = (track: unknown): boolean => isObject(track)
     && ['id', 'name', 'color', 'inst'].every(field => isString(track[field]))
     && hasNumbers(track, 'vol', 'pan', 'send') && hasNumbers(track.eq, 'low', 'mid', 'high')
     && all(track.fx, isFx)
+    && sourceMatches(track)
     && all(track.notes, note => isObject(note) && isString(note.id) && hasNumbers(note, 'pitch', 'start', 'dur', 'vel'))
     && optionalArray(track.automation, lane => isObject(lane) && isString(lane.target)
         && all(lane.points, point => hasNumbers(point, 'beat', 'value')))

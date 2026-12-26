@@ -54,7 +54,8 @@ function Tool({ui, part}: {ui: UI; part: MusicWindow}) {
 export function MusicPlusGroup({children, windows, setWindows}: Props & {children: React.ReactNode}) {
     const dock = useDock();
     const {musicPlusMode} = useSettings();
-    const multi = musicPlusMode === 'floating';
+    const [lesson, setLesson] = useState<{owner: string; layout: typeof dock.layout} | null>(null);
+    const multi = !lesson && musicPlusMode === 'floating';
     const [editors, setEditors] = useState(new Map<string, UI>());
     const current = useRef({dock, windows, multi});
     current.current = {dock, windows, multi};
@@ -90,14 +91,25 @@ export function MusicPlusGroup({children, windows, setWindows}: Props & {childre
         show(existing ?? {...makeWindow(s, 'song', null), fileId});
     }, [show]);
     const placed = new Set(panelsIn(dock.layout));
+    useLayoutEffect(() => {
+        if (!lesson || dock.followLocked) return;
+        if (!placed.has(lesson.owner)) {
+            setLesson(null);
+            return;
+        }
+        for (const w of windows) {
+            if (w.kind !== 'song' && placed.has(w.id)) dock.close(w.id);
+        }
+        if (!isShown(dock.layout, lesson.owner)) dock.activate(lesson.owner);
+    }, [lesson, dock, windows]);
     const songs = windows.filter(w => w.kind === 'song' && placed.has(w.id));
     const tools = windows.filter(w => w.kind !== 'song' && placed.has(w.id) && placed.has(w.owner) && multi);
     useLayoutEffect(() => {
-        if (dock.followLocked) return;
+        if (dock.followLocked || lesson) return;
         const keep = new Set([...songs, ...tools].map(w => w.id));
         for (const w of windows) if (!keep.has(w.id) && placed.has(w.id)) dock.close(w.id);
         if (keep.size !== windows.length) setWindows(old => old.filter(w => keep.has(w.id) || !windows.includes(w)));
-    }, [dock, windows, multi, setWindows]);
+    }, [dock, windows, multi, setWindows, lesson]);
     const connect = (song: MusicWindow, ui: UI | null) => {
         setEditors(old => {
             const next = new Map(old);
@@ -136,6 +148,19 @@ export function MusicPlusGroup({children, windows, setWindows}: Props & {childre
         {children}
         {songs.map(song => createPortal(<Gandi3MusicEditorPlus targetId={song.targetId} sessionKey={song.key}
             active={[song, ...tools.filter(w => w.owner === song.id)].some(w => isShown(dock.layout, w.id) || dock.layout.maximised === w.id)}
+            prepareGuide={() => {
+                if (dock.followLocked || lesson) return;
+                const snapshot = dock.layout;
+                setLesson({owner: song.id, layout: snapshot});
+                dock.activate(song.id);
+                const win = snapshot.floating.find(w => w.panels.includes(song.id));
+                if (win) dock.raiseFloating(win.id);
+            }}
+            finishGuide={() => {
+                if (lesson?.owner !== song.id) return;
+                if (!dock.followLocked) dock.applyLayout(lesson.layout);
+                setLesson(null);
+            }}
             connect={ui => connect(song, ui)}
             bindFile={fileId => setWindows(old => old.map(w => w.id === song.id ? {...w, fileId} : w))}
             openSong={(id, json, name) => {

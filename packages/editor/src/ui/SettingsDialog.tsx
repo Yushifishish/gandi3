@@ -787,6 +787,13 @@ const SettingsDialog: React.FC<{onClose: () => void; initialSection?: Section}> 
                                 </Row>
 
                                 <div className="settings-group">{i18nT('音乐编辑器Plus')}</div>
+                                <Row label={i18nT('操作方式')} hint={i18nT('自动识别鼠标和触屏。电脑模式右键打开菜单，拖动空白处框选，按住 Shift 拖动自动化曲线可框选控制点。')}>
+                                    <Select value={settings.musicPlusInput} options={[
+                                        {value: 'auto', label: i18nT('自动识别')},
+                                        {value: 'touch', label: i18nT('触屏')},
+                                        {value: 'desktop', label: i18nT('电脑')}
+                                    ]} onChange={value => setSetting('musicPlusInput', value)} />
+                                </Row>
                                 <Row
                                     label={i18nT('展示位置')}
                                     hint={i18nT('两种模式都能同时编辑多首乐曲。多窗口模式还可将钢琴和播放控制拆出，并同时打开不同轨道的 FX。')}
