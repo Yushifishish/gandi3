@@ -9395,6 +9395,7 @@ const UI = (() => {
 
         bind() {
             this.keyHandler = event => this.handleKey(event);
+            this.bindInputSource(this.root);
             this.root.addEventListener('keydown', this.keyHandler);
 
             this.watchTheme();
@@ -11222,6 +11223,7 @@ const UI = (() => {
             const root = Widgets.el('div', {class: 'gmw gmw-part', tabindex: '0'});
             root.style.cssText = this.root.style.cssText;
             host.append(root);
+            this.bindInputSource(root);
             root.addEventListener('keydown', this.keyHandler);
             const part = {root, kind, trackId};
             this.windowParts.set(host, part);
@@ -11782,11 +11784,25 @@ const UI = (() => {
             }
         }
 
+        bindInputSource(root) {
+            const remember = event => {
+                if (event.pointerType || event.type === 'contextmenu') {
+                    this.state.menuPointer = event.pointerType || (event.sourceCapabilities?.firesTouchEvents ? 'touch' : 'mouse');
+                }
+            };
+            root.addEventListener('pointerdown', remember, true);
+            root.addEventListener('contextmenu', remember, true);
+        }
+
+        guardTouchButtons(buttons, delay) {
+            if (Core.desktop(this.state, {pointerType: this.state.menuPointer})) return;
+            const enabled = Array.from(buttons).filter(button => !button.disabled);
+            enabled.forEach(button => { button.disabled = true; });
+            setTimeout(() => enabled.forEach(button => { button.disabled = false; }), delay);
+        }
+
         armMenu(menu) {
-            if (!menu) return;
-            const buttons = Array.from(menu.querySelectorAll('button'));
-            buttons.forEach(button => { button.disabled = true; });
-            setTimeout(() => buttons.forEach(button => { button.disabled = false; }), 320);
+            if (menu) this.guardTouchButtons(menu.querySelectorAll('button'), 320);
         }
 
         openPickList(title, entries, onPick) {
@@ -12945,8 +12961,7 @@ const UI = (() => {
                     this.createClip(trackId, beat);
                 }
             });
-            button.disabled = true;
-            setTimeout(() => { button.disabled = false; }, 340);
+            this.guardTouchButtons([button], 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
@@ -12997,8 +13012,7 @@ const UI = (() => {
                 event.stopPropagation();
                 add();
             });
-            button.disabled = true;
-            setTimeout(() => { button.disabled = false; }, 340);
+            this.guardTouchButtons([button], 340);
             this.root.append(button);
             this.addClipBtn = button;
             this.addClipOutside = event => {
