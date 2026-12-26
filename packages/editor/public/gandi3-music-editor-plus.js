@@ -7947,6 +7947,7 @@ const UI = (() => {
             this.editor = opts.editor || null;
             this.callbacks = opts.callbacks || {};
             this.autoSave = opts.autoSave || (() => {});
+            this.windowParts = new Map();
             this.startedAt = Date.now();
             this.sampleRate = 44100;
 
@@ -8056,6 +8057,11 @@ const UI = (() => {
 .gmw-seg button.on { background:var(--gmw-accent); color:#08121f; }
 
 .gmw-body { display:flex; flex:1; min-height:0; }
+.gmw.gmw-part { min-height:0; overflow:auto; }
+.gmw-part .gmw-dock { flex:1; min-height:0; }
+.gmw-part .gmw-dock > :not(.gmw-transport) { flex:1; min-height:0; }
+.gmw-part .gmw-menu { bottom:4px; max-height:calc(100% - 8px); overflow:auto; }
+.gmw-part .gmw-drawer-body > * { flex-shrink:0; }
 .gmw-dock { display:flex; flex-direction:column; flex:none; width:100%; min-width:0; }
 .gmw-pads { flex:none; width:100%; overflow:auto; background:var(--gmw-keyboard); border-top:1px solid var(--gmw-line); }
 .gmw-pad-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:8px; }
@@ -8396,6 +8402,7 @@ const UI = (() => {
             this.root.style.setProperty('--gmw-input', colors.row);
             this.root.style.setProperty('--gmw-btn', colors.blackRow);
             this.root.style.setProperty('--gmw-keyboard', colors.keyboard || '#0d0d12');
+            this.windowParts.forEach(part => { part.root.style.cssText = this.root.style.cssText; });
         }
 
 
@@ -9169,7 +9176,7 @@ const UI = (() => {
             let swallowClick = false;
             const transport = this.transport;
             transport.addEventListener('pointerdown', event => {
-                if (event.target.closest('input, select')) return;
+                if (this.pianoRoot || event.target.closest('input, select, button, .gmw-bpm')) return;
                 dockDrag = {
                     id: event.pointerId,
                     y: event.clientY,
@@ -10495,12 +10502,14 @@ const UI = (() => {
                         } catch (error) { }
                     }
                 }
-                if (this.masterMeterEl && this.engine.analyser) {
+                if ((this.masterMeterEl || this.windowParts.size) && this.engine.analyser) {
                     try {
                         this.engine.analyser.getByteTimeDomainData(buffer);
                         let peak = 0;
                         for (let i = 0; i < buffer.length; i += 1) peak = Math.max(peak, Math.abs(buffer[i] - 128) / 128);
-                        this.masterMeterEl.style.height = Math.round(Math.min(1, peak * 1.8) * 100) + '%';
+                        const level = Math.round(Math.min(1, peak * 1.8) * 100) + '%';
+                        if (this.masterMeterEl) this.masterMeterEl.style.height = level;
+                        this.windowParts.forEach(part => { if (part.view?.masterMeterEl) part.view.masterMeterEl.style.height = level; });
                     } catch (error) { }
                 }
             }, 90);
@@ -10694,7 +10703,7 @@ const UI = (() => {
         }
 
         syncDockButtons() {
-            if (this.closeKeysBtn) this.closeKeysBtn.hidden = !this.state.dockOpen;
+            if (this.closeKeysBtn) this.closeKeysBtn.hidden = !!this.pianoRoot || !this.state.dockOpen;
             if (this.dockOpenBtn) this.dockOpenBtn.hidden = this.state.dockOpen;
         }
 
@@ -10938,6 +10947,83 @@ const UI = (() => {
         }
 
 
+        attachPart(host, kind, trackId) {
+            const root = Widgets.el('div', {class: 'gmw gmw-part', tabindex: '0'});
+            root.style.cssText = this.root.style.cssText;
+            host.append(root);
+            root.addEventListener('keydown', this.keyHandler);
+            const part = {root, kind, trackId};
+            this.windowParts.set(host, part);
+            if (kind === 'piano') {
+                this.pianoRoot = root;
+                root.append(this.dockEl);
+                this.setDockOpen(true);
+                this.closeKeysBtn.hidden = true;
+                const resize = () => {
+                    root.classList.toggle('compact', root.clientWidth < 640);
+                    root.classList.toggle('narrow', root.clientWidth < 560);
+                    this.piano.resize();
+                };
+                if (typeof ResizeObserver !== 'undefined') {
+                    part.observer = new ResizeObserver(resize);
+                    part.observer.observe(root);
+                }
+                resize();
+            } else {
+                const view = part.view = Object.create(this);
+                view.root = root;
+                view.pickMenu = view.pickOutside = view.choiceMenu = view.choiceOutside = null;
+                view.activeTrack = () => this.state.project.tracks.find(t => t.id === trackId);
+                view.state = Object.create(this.state, {masterSelected: {value: trackId === null}});
+                for (const method of ['commit', 'liveMix', 'refreshAll', 'rememberFxParam', 'audition', 'flash', 'notifyError']) {
+                    view[method] = this[method].bind(this);
+                }
+                view.touchParam = kind => { this.lastParam = {trackId, kind}; };
+                view.renderFx = () => {
+                    const y = root.firstChild?.scrollTop || 0;
+                    view.closePickList();
+                    view.closeChoiceMenu();
+                    root.replaceChildren(Panels.buildFx(view));
+                    root.firstChild.scrollTop = y;
+                };
+                view.renderFx();
+            }
+            return () => {
+                this.windowParts.delete(host);
+                part.observer?.disconnect();
+                if (kind === 'piano') {
+                    this.closeCtrlMenu();
+                    this.pianoRoot = null;
+                    this.root.insertBefore(this.dockEl, this.edgeFxBtn);
+                    this.syncDockButtons();
+                    this.resizeViews();
+                } else {
+                    part.view.closePickList();
+                    part.view.closeChoiceMenu();
+                }
+                root.remove();
+            };
+        }
+
+        refreshParts() {
+            this.windowParts.forEach(part => {
+                if (!part.view) return;
+                const track = part.view.activeTrack();
+                if (part.trackId !== null && !track) {
+                    this.callbacks.closeFx?.(part.trackId);
+                    return;
+                }
+                const signature = JSON.stringify([this.state.project.master, track?.fx, track?.tone, track?.inst,
+                    track?.sends, track?.sendOn, track?.send, this.state.project.tracks.map(t => [t.id,t.name,t.color])]);
+                if (part.signature !== signature || part.track !== track || part.master !== this.state.project.master) {
+                    part.signature = signature;
+                    part.track = track;
+                    part.master = this.state.project.master;
+                    part.view.renderFx();
+                }
+            });
+        }
+
         toggleDrawer(name) {
             const open = !this.drawers[name];
             this.closeDrawers();
@@ -10982,6 +11068,13 @@ const UI = (() => {
         openDrawerContent(name) {
             const el = Widgets.el;
             if (name === 'fx') {
+                if (this.callbacks.openPart) {
+                    this.drawers.fx = false;
+                    const track = this.activeTrack();
+                    const owner = this.state.project.tracks.find(t => t.id === track?.channelId) || track;
+                    if (this.state.masterSelected || owner) this.callbacks.openPart('fx', this.state.masterSelected ? null : owner.id);
+                    return;
+                }
                 this.fxDrawer.replaceChildren(
                     el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: 'FX · 混音'})]),
                     Panels.buildFx(this)
@@ -11065,6 +11158,7 @@ const UI = (() => {
             const project = this.state.project;
             this.titleEl.textContent = (project.author ? project.author + ' · ' : '') + (project.title || '未命名工程');
             this.titleEl.title = this.titleEl.textContent;
+            this.callbacks.titleChanged?.(project.title);
         }
 
         refreshTop() {
@@ -11098,6 +11192,7 @@ const UI = (() => {
 
         refreshAll() {
             this.syncChannels();
+            this.refreshParts();
             this.syncBpmValue();
             this.buildStrips();
             this.syncTrackSelect();
@@ -11150,6 +11245,7 @@ const UI = (() => {
         commit() {
             this.syncChannels();
             this.history.commit(this.state.project);
+            this.refreshParts();
             this.updateUndoButtons();
             this.updateCounter();
             this.autoSave();
@@ -11312,7 +11408,10 @@ const UI = (() => {
                 el('div', {class: 'gmw-menu-sep'}),
                 item('生成器 / 编辑 / 和弦', () => this.openDrawer('tools'))
             ]);
-            this.root.append(menu);
+            if (this.callbacks.openPart && !this.pianoRoot) {
+                menu.prepend(item('钢琴与播放控制独立窗口', () => this.callbacks.openPart('piano', null)));
+            }
+            (this.pianoRoot || this.root).append(menu);
             this.ctrlMenu = menu;
             this.ctrlOutside = event => {
                 if (menu.contains(event.target) || event.target === this.toolsBtn) return;
@@ -13420,6 +13519,9 @@ const UI = (() => {
             this.engine.stop(false);
             this.playing = false;
             this.stopFrame();
+            this.windowParts.forEach(part => {
+                if (part.kind === 'fx') this.callbacks.closeFx?.(part.trackId);
+            });
             this.state.project = project;
             this.state.selection = [];
             this.state.clipSel = null;

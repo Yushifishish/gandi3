@@ -789,13 +789,13 @@ const SettingsDialog: React.FC<{onClose: () => void; initialSection?: Section}> 
                                 <div className="settings-group">{i18nT('音乐编辑器Plus')}</div>
                                 <Row
                                     label={i18nT('展示位置')}
-                                    hint={i18nT('固定界面在工作区以标签页打开，移动界面以可拖动、可调整大小的浮窗打开。')}
+                                    hint={i18nT('两种模式都能同时编辑多首乐曲。多窗口模式还可将钢琴和播放控制拆出，并同时打开不同轨道的 FX。')}
                                 >
                                     <Select
                                         value={settings.musicPlusMode}
                                         options={[
-                                            {value: 'fixed', label: i18nT('使用固定界面')},
-                                            {value: 'floating', label: i18nT('使用移动界面')}
+                                            {value: 'fixed', label: i18nT('单窗口模式')},
+                                            {value: 'floating', label: i18nT('多窗口模式')}
                                         ]}
                                         onChange={value => setSetting('musicPlusMode', value)}
                                     />

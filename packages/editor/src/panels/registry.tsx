@@ -80,7 +80,7 @@ export const SINGLETON_KINDS: PanelKind[] = [
      * （积木 / 造型 / 声音）的末尾标签 —— 角色组只有 285px 宽，三栏摆不下。
      * 不 keepMounted：千个瓦片常驻比重挂更贵，状态都在 library/session.ts 里。
      */
-    'library', 'video', 'musicPlus',
+    'library', 'video',
     /*
      * 粒子编辑器只有一个：它编辑「当前资源」（particles/store.ts），换资源不换页签。
      * 标题带上资源名，见 App.tsx。
@@ -101,7 +101,7 @@ export const SINGLETON_KINDS: PanelKind[] = [
 export const PER_TARGET_KINDS: PanelKind[] = ['blocks', 'costumes', 'sounds', 'rig', 'tilemap'];
 
 /** 一个文件开一个：`file#<文件 id>`，文件 id 全作品唯一，所以不带 `@角色`。 */
-export const PER_FILE_KINDS: PanelKind[] = ['file'];
+export const PER_FILE_KINDS: PanelKind[] = ['file', 'musicPlus'];
 
 export interface PanelRef {
     kind: PanelKind;

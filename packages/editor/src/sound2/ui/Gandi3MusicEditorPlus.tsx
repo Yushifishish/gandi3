@@ -26,6 +26,9 @@ type Props = {
     active?: boolean;
     /** 角色 + 当前乐曲；不同普通乐曲各有一份 Plus 草稿。 */
     sessionKey?: string;
+    connect?: (ui: WorkshopInstance | null) => void;
+    openSong?: (id: string, json: string, name: string) => boolean;
+    bindFile?: (id: string | null) => void;
 };
 
 type Any = Record<string, any>;
@@ -81,7 +84,9 @@ const pickFile = (accept: string): Promise<File | null> => new Promise(resolve =
     input.click();
 });
 
-export default function Gandi3MusicEditorPlus({targetId, active = true, sessionKey}: Props) {
+export default function Gandi3MusicEditorPlus({targetId, active = true, sessionKey, connect, openSong, bindFile}: Props) {
+    const bridge = useRef({connect, openSong, bindFile});
+    bridge.current = {connect, openSong, bindFile};
     const hostRef = useRef<HTMLDivElement>(null);
     const uiRef = useRef<WorkshopInstance | null>(null);
     const fileIdRef = useRef<string | null>(null);
@@ -184,7 +189,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
             let saving = false;
             ui.callbacks = {
                 // 插件里「新建工程」/套用模板也会走 setProject，必须同时断开旧文件绑定。
-                projectReplaced: () => { fileIdRef.current = null; },
+                projectReplaced: () => { fileIdRef.current = null; bridge.current.bindFile?.(null); },
                 saveProject: async () => {
                     if (saving) return;
                     saving = true;
@@ -201,6 +206,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                         // Opening a file binds only that ID. A new song never overwrites a namesake.
                         if (opened) writeFileBytesById(opened.id, new TextEncoder().encode(json));
                         else fileIdRef.current = createFile(uniqueProjectName(title, files), 'Json', json, ROOT_PLACE, 'json').id;
+                        bridge.current.bindFile?.(fileIdRef.current);
                         ui.markProjectSaved(savedAt);
                         toast.success(i18nT('工程已保存到作品文件'));
                     } catch (error) {
@@ -218,6 +224,11 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                     try {
                         const json = readFileById(id);
                         if (!json) { toast.warn(i18nT('找不到这个工程')); return false; }
+                        if (bridge.current.openSong) {
+                            const file = projectFiles().find(item => item.id === id);
+                            if (!file) return false;
+                            return bridge.current.openSong(id, json, projectTitleOf(file));
+                        }
                         return openProjectDocument(json, id);
                     } catch (error) {
                         toast.warn(i18nT('工程文件打不开：') + ((error as Error)?.message || error));
@@ -337,6 +348,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                     }
                 }
             };
+            bridge.current.connect?.(ui);
         };
 
         gmwReady().then(boot).catch(() => {
@@ -346,6 +358,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
 
         return () => {
             disposed = true;
+            bridge.current.connect?.(null);
             if (uiRef.current) {
                 try {
                     savePlusDraft(cacheKey, {

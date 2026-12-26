@@ -1970,9 +1970,9 @@ const SoundEditor: React.FC<{targetId: string | null; followMedia?: boolean}> = 
     const openMusicPlus = useOpenMusicPlus();
     useEffect(() => {
         if (!openMusicPlus || !plusKey || !targetId || !inEditor) return;
-        openMusicPlus({targetId, key: plusKey, followMedia});
+        openMusicPlus({targetId, key: plusKey, followMedia, name: draft.current ? draftName.current : sounds.find(x => x.index === selected)?.name});
         backToList();
-    }, [openMusicPlus, plusKey, targetId, inEditor, followMedia, backToList]);
+    }, [openMusicPlus, plusKey, targetId, inEditor, followMedia, backToList, sounds, selected]);
 
     /*
      * 资源面板「在声音编辑器中打开」：选中不等于进编辑器，得真的翻进去。请求可能先于
