@@ -8357,6 +8357,9 @@ const UI = (() => {
   border-left:1px solid var(--gmw-line); box-shadow:-10px 0 24px rgba(0,0,0,.35); display:flex; flex-direction:column; z-index:20;
   transform:translateX(104%); opacity:0; visibility:hidden; pointer-events:none;
   transition:transform .22s cubic-bezier(.2,.7,.3,1), opacity .18s ease, visibility .22s; }
+.gmw .gmw-drawer.gmw-project-drawer { width:min(380px, 94%); }
+.gmw.gmw-part .gmw-project-drawer { position:relative; inset:auto; flex:1; width:100%; min-height:0; border:0; box-shadow:none; transition:none; }
+.gmw.gmw-part .gmw-project-drawer > .gmw-drawer-head-bar { display:none; }
 .gmw-drawer.open { transform:none; opacity:1; visibility:visible; pointer-events:auto; }
 .gmw-drawer[hidden] { display:none; }
 .gmw-drawer-head-bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--gmw-line); flex:none; }
@@ -8573,7 +8576,7 @@ const UI = (() => {
             this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox, this.audioBox]);
 
             this.fxDrawer = el('div', {class: 'gmw-drawer'});
-            this.projectDrawer = el('div', {class: 'gmw-drawer'});
+            this.projectDrawer = el('div', {class: 'gmw-drawer gmw-project-drawer'});
             this.toolsDrawer = el('div', {class: 'gmw-drawer'});
             this.toast = el('div', {class: 'gmw-toast', hidden: 'hidden'});
             this.errorToast = el('div', {class: 'gmw-error-toast', hidden: 'hidden'});
@@ -10997,6 +11000,10 @@ const UI = (() => {
                     part.observer.observe(root);
                 }
                 resize();
+            } else if (kind === 'project') {
+                this.projectRoot = root;
+                root.append(this.projectDrawer, this.toast);
+                this.openProjectTab(this.projectTab);
             } else {
                 const view = part.view = Object.create(this);
                 view.root = root;
@@ -11025,6 +11032,13 @@ const UI = (() => {
                     this.root.insertBefore(this.dockEl, this.edgeFxBtn);
                     this.syncDockButtons();
                     this.resizeViews();
+                } else if (kind === 'project') {
+                    this.closeChoiceMenu();
+                    this.projectRoot = null;
+                    this.projectDrawer.classList.remove('open');
+                    this.root.insertBefore(this.projectDrawer, this.toolsDrawer);
+                    this.root.insertBefore(this.toast, this.errorToast);
+                    this.projectBtn.classList.remove('on');
                 } else {
                     part.view.closePickList();
                     part.view.closeChoiceMenu();
@@ -11072,7 +11086,7 @@ const UI = (() => {
             if (this.state.autoEdit) this.closeAutomation();
             Object.keys(this.drawers).forEach(key => { this.drawers[key] = false; });
             this.fxDrawer.classList.remove('open');
-            this.projectDrawer.classList.remove('open');
+            if (!this.projectRoot) this.projectDrawer.classList.remove('open');
             this.toolsDrawer.classList.remove('open');
             this.projectBtn.classList.remove('on');
             this.toolsBtn.classList.remove('on');
@@ -11109,6 +11123,11 @@ const UI = (() => {
                 );
                 this.fxDrawer.classList.add('open');
             } else if (name === 'project') {
+                if (this.callbacks.openPart) {
+                    this.drawers.project = false;
+                    this.callbacks.openPart('project', null);
+                    return;
+                }
                 this.projectDrawer.replaceChildren(
                     el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: '项目'})]),
                     Panels.buildProject(this, this.projectTab)
@@ -11173,6 +11192,12 @@ const UI = (() => {
 
         openProjectTab(tab) {
             this.projectTab = tab;
+            if (this.projectRoot) {
+                this.closeChoiceMenu();
+                this.projectDrawer.replaceChildren(Panels.buildProject(this, tab));
+                this.projectDrawer.classList.add('open');
+                return;
+            }
             this.openDrawerContent('project');
         }
 
@@ -11309,6 +11334,7 @@ const UI = (() => {
         }
 
         afterHistory() {
+            if (this.projectRoot) this.openProjectTab(this.projectTab);
             if (!this.state.project.tracks.some(t => t.id === this.state.activeTrackId)) {
                 this.state.activeTrackId = (this.state.project.tracks[0] && this.state.project.tracks[0].id) || null;
             }
@@ -11480,8 +11506,9 @@ const UI = (() => {
                 });
                 menu.append(button);
             });
-            this.root.append(menu);
-            const rootRect = this.root.getBoundingClientRect();
+            const menuRoot = this.projectRoot?.contains(anchor) ? this.projectRoot : this.root;
+            menuRoot.append(menu);
+            const rootRect = menuRoot.getBoundingClientRect();
             const anchorRect = anchor.getBoundingClientRect();
             const width = menu.offsetWidth || 180;
             const height = menu.offsetHeight || 200;
@@ -13551,6 +13578,7 @@ const UI = (() => {
                 if (part.kind === 'fx') this.callbacks.closeFx?.(part.trackId);
             });
             this.state.project = project;
+            if (this.projectRoot) this.openProjectTab('project');
             this.state.selection = [];
             this.state.clipSel = null;
             this.state.masterSelected = false;

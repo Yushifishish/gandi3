@@ -11,7 +11,7 @@ import {loadPlusDraft, newPlusDraftKey, savePlusDraft} from './gandi3MusicEditor
 import {parseProjectDocument} from './gandi3MusicEditorPlusProject';
 
 type Session = {targetId: string; key: string; followMedia: boolean; name?: string};
-type Part = 'piano' | 'fx';
+type Part = 'piano' | 'fx' | 'project';
 export type MusicWindow = Session & {
     id: string; owner: string; kind: 'song' | Part; host: HTMLElement;
     title: string; fileId: string | null; track: string | null; label: string;
@@ -30,7 +30,7 @@ function Slot({host}: {host: HTMLElement}) {
 
 export const musicPanel = (w: MusicWindow): PanelDef => ({
     id: w.id, keepMounted: true,
-    title: `${w.kind === 'song' ? t('音乐编辑器Plus') : w.kind === 'piano' ? t('钢琴') : `FX · ${w.label}`}（${w.title}）`,
+    title: `${w.kind === 'song' ? t('音乐编辑器Plus') : w.kind === 'project' ? t('项目') : w.kind === 'piano' ? t('钢琴') : `FX · ${w.label}`}（${w.title}）`,
     render: () => <Slot host={w.host} />
 });
 
@@ -80,7 +80,7 @@ export function MusicPlusGroup({children, windows, setWindows}: Props & {childre
             return;
         }
         const offset = (windows.length % 6) * 24;
-        const width = Math.min(w.kind === 'fx' ? 360 : 1040, Math.max(1, window.innerWidth - 24));
+        const width = Math.min(w.kind === 'project' ? 380 : w.kind === 'fx' ? 360 : 1040, Math.max(1, window.innerWidth - 24));
         const height = Math.min(w.kind === 'piano' ? 248 : 680, Math.max(1, window.innerHeight - 100));
         dock.openAt(w.id, {x: Math.max(12, window.innerWidth - width - 24 - offset), y: 64 + offset, width, height});
     }, [setWindows]);
@@ -129,6 +129,7 @@ export function MusicPlusGroup({children, windows, setWindows}: Props & {childre
                 const label = ui.state.project.tracks.find((x: {id: string}) => x.id === track)?.name ?? 'MASTER';
                 show({...makeWindow(song, kind, track), title: song.title, label});
             };
+            if (ui.drawers.project && !ui.projectRoot) ui.openDrawerContent('project');
         }
     }, [windows, editors, multi, dock.followLocked, show]);
     return <Open.Provider value={dock.followLocked ? null : open}>
