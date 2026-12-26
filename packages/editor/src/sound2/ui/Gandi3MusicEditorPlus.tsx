@@ -89,16 +89,27 @@ const pickFile = (accept: string): Promise<File | null> => new Promise(resolve =
 
 const GUIDE_KEY = 'gandi3.musicPlus.tourSeen';
 let guideShown = false;
-const musicGuide = (root: HTMLElement): TourStep[] => {
+const musicGuide = (root: HTMLElement, ui: WorkshopInstance): TourStep[] => {
+    let started = false;
     const spot = (selector: string) => () => Array.from(root.querySelectorAll(selector))
         .filter(el => el.getClientRects().length > 0);
     return [
         {id: 'welcome', title: tm('欢迎使用 Gandi3 mEP'), body: tm('从四个音符开始，写一段自己的旋律。跟着高亮区域试一试，或随时跳过。')},
         {id: 'tracks', title: tm('选一条乐器轨'), body: tm('点钢琴轨的名字选中它。MASTER 控制整首歌的音量，不用在这里写音符。'), targets: spot('.gmw-strips')},
         {id: 'notes', title: tm('写下第一小节'), body: tm('点轨道右边的空白处，再点出现的 +Clip。点乐段选「编辑」，在网格里从左到右点四下。位置越高，音调越高。'), targets: spot('.gmw-surface')},
-        {id: 'play', title: tm('听听节奏'), body: tm('点三角形播放，再点一次暂停。上下拖动 BPM 调整速度，点回到开头按钮再听一遍。'), targets: spot('.gmw-transport')},
+        {id: 'rewind', title: tm('从头开始'), body: tm('点击高亮的回到开头按钮，把播放头移回起点。'), targets: spot('.gmw-transport button:has(.gmw-ico.rewind)'), advanceOnClick: true},
+        {id: 'play', title: tm('试听旋律'), body: tm('点击播放键让时间线走起来。空白工程还没有音符，看到播放头移动就对了。'), targets: spot('.gmw-play'), advanceOnClick: true},
+        {id: 'pause', title: tm('暂停试听'), body: tm('再点一次播放键暂停，保留当前位置。正常播放会走完最后一个音所在的小节。'), targets: spot('.gmw-play'), advanceOnClick: true,
+            completed: () => {
+                if (ui.playing) started = true;
+                return started && !ui.playing;
+            }},
+        {id: 'tempo', title: tm('调整速度和录音'), body: tm('上下拖动 BPM 改变速度。需要录入演奏时，打开 REC 再弹底部键盘，结束时再点 REC。'), targets: spot('.gmw-transport')},
+        {id: 'edit', title: tm('整理乐段'), body: tm('拖动乐段可以移动它。复制后长按空白处粘贴；要切片或合并，打开乐段菜单里的「更多」。'), targets: spot('.gmw-surface')},
         {id: 'fx', title: tm('给旋律加一点空间'), body: tm('点右侧箭头打开 FX，在「添加模块」里选混响。多窗口模式下，每条轨道都可以有自己的 FX 窗口。'), targets: spot('.gmw-edge-fx')},
-        {id: 'save', title: tm('把乐曲留在作品里'), body: tm('打开项目菜单，在「工程」里填写曲名并保存。「另存」可导出 ZIP 备份或 WAV 音频。'), targets: spot('.gmw-project-btn')},
+        {id: 'automation', title: tm('让参数跟着音乐变化'), body: tm('先调一下 FX 旋钮，再从轨道菜单新建自动化。进入自动化乐段后，点按加点，拖动绘制曲线，长按拖动可框选。')},
+        {id: 'windows', title: tm('一边编曲，一边混音'), body: tm('在「设置 → 通用 → 音乐编辑器Plus」选择多窗口模式。播放栏的「⋯」可以拆出钢琴，不同轨道也可以各开一个 FX 窗口。')},
+        {id: 'save', title: tm('把乐曲留在作品里'), body: tm('点击高亮的项目菜单继续。在「工程」里填写曲名并保存。「另存」可导出 ZIP 备份或 WAV 音频。'), targets: spot('.gmw-project-btn'), advanceOnClick: true},
         {id: 'done', title: tm('轮到你了'), body: tm('想从一首完整的歌开始？先保存当前工程，再选「工程 → 模板 → 圣诞夜的小邮车」。在「关于」里可以重看本教程。')}
     ];
 };
@@ -123,7 +134,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                 if (window.localStorage.getItem(GUIDE_KEY)) return true;
                 window.localStorage.setItem(GUIDE_KEY, '1');
             } catch { /* 无本地存储时，仅在本次会话展示一次。 */ }
-            setGuide(musicGuide(root));
+            if (uiRef.current) setGuide(musicGuide(root, uiRef.current));
             return true;
         };
         if (start()) return;
@@ -228,7 +239,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
             let saving = false;
             ui.callbacks = {
                 openTutorial: () => {
-                    if (!disposed && hostRef.current) setGuide(musicGuide(hostRef.current));
+                    if (!disposed && hostRef.current) setGuide(musicGuide(hostRef.current, ui));
                 },
                 // 插件里「新建工程」/套用模板也会走 setProject，必须同时断开旧文件绑定。
                 projectReplaced: () => { fileIdRef.current = null; bridge.current.bindFile?.(null); },

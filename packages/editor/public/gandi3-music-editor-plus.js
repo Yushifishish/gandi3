@@ -618,6 +618,19 @@ const Model = (() => {
     };
 
     const totalBeats = project => project.bars * project.beatsPerBar;
+    const playbackEnd = project => {
+        const bar = project.beatsPerBar;
+        let last = 0;
+        for (const track of project.tracks) {
+            for (const events of [track.notes, track.audio]) {
+                for (const event of events || []) {
+                    const end = event.start + event.dur;
+                    if (Number.isFinite(end) && event.dur > 0) last = Math.max(last, end);
+                }
+            }
+        }
+        return last ? Math.max(1, Math.ceil(last / bar - 1e-9)) * bar : totalBeats(project);
+    };
 
     const trackById = (project, id) => project.tracks.filter(t => t.id === id)[0] || null;
 
@@ -1770,7 +1783,7 @@ const Model = (() => {
         createAudioClip, addAudioClip, splitAtBeat,
         insertSpace, deleteSpace, TEMPLATES, applyTemplate,
         COLORS, createProject, createTrack, addTrack, removeTrack, ensureTrack, trackById,
-        totalBeats, makeNote, addNote, removeNotes, notesInRange,
+        totalBeats, playbackEnd, makeNote, addNote, removeNotes, notesInRange,
         quantizeNotes, swingNotes, humanizeNotes, legatoNotes, transposeNotes,
         snapNotesToScale, removeDuplicates, sortNotes,
         chordTimeline, genChords, genDrums, genBass, genMelody, writeGenerated,
@@ -3649,20 +3662,21 @@ const Engine = (() => {
             const start = ac.currentTime + 0.07;
             this.currentBpm = project.bpm;
             this.beatDur = 60 / project.bpm;
-            this.totalBeats = Model.totalBeats(project);
+            this.totalBeats = loopRegion?.on || opts.recording ? Model.totalBeats(project) : Model.playbackEnd(project);
             const region = loopRegion && loopRegion.on
                 ? {on: true, start: Core.clamp(loopRegion.start, 0, this.totalBeats), end: Core.clamp(loopRegion.end, 0.5, this.totalBeats)}
                 : {on: false, start: 0, end: this.totalBeats};
             if (region.end <= region.start + 0.25) { region.on = false; region.start = 0; region.end = this.totalBeats; }
             this.loop = region;
             this.anchorTime = start;
-            this.anchorBeat = Math.max(0, fromBeat);
+            this.anchorBeat = !region.on && fromBeat >= this.totalBeats ? 0 : Math.max(0, fromBeat);
             this.scheduledBeat = this.anchorBeat;
             this.playing = true;
             this.metronome = !!opts.metronome;
             this.lastClickBeat = Math.floor(this.anchorBeat);
             this.activeSources = [];
-            this.scheduleWindow(this.anchorBeat, this.anchorBeat + 2, true);
+            this.scheduledBeat = region.on ? this.anchorBeat + 2 : Math.min(this.totalBeats, this.anchorBeat + 2);
+            this.scheduleWindow(this.anchorBeat, this.scheduledBeat, true);
             this.timer = setInterval(() => this.tick(), 30);
             return true;
         }
@@ -3730,14 +3744,22 @@ const Engine = (() => {
 
         tickUnsafe() {
             const now = this.ac.currentTime;
-            this.applyAutomation(this.position());
+            const position = this.position();
+            if (!this.loop.on && position >= this.totalBeats) {
+                this.lastPosition = this.totalBeats;
+                this.stop(true);
+                if (typeof this.onEnd === 'function') this.onEnd(this.totalBeats);
+                return;
+            }
+            this.applyAutomation(position);
             if (this.activeSources.length > 64) {
                 this.activeSources = this.activeSources.filter(source => !source.endTime || source.endTime > now - 0.3);
             }
             const lookahead = 0.35;
             let guard = 0;
             while (this.beatTime(this.scheduledBeat) < now + lookahead && guard < 32) {
-                const end = this.scheduledBeat + 2;
+                if (!this.loop.on && this.scheduledBeat >= this.totalBeats) break;
+                const end = this.loop.on ? this.scheduledBeat + 2 : Math.min(this.totalBeats, this.scheduledBeat + 2);
                 this.scheduleWindow(this.scheduledBeat, end, false);
                 this.scheduledBeat = end;
                 guard += 1;
@@ -3761,7 +3783,7 @@ const Engine = (() => {
             const latency = Core.clamp(Number(this.ac.outputLatency || this.ac.baseLatency || 0) || 0, 0, 0.25);
             const elapsed = Math.max(0, this.ac.currentTime - latency - this.anchorTime);
             const absolute = this.anchorBeat + elapsed / this.beatDur;
-            const pos = this.mapBeat(absolute);
+            const pos = this.loop.on ? this.mapBeat(absolute) : Math.min(absolute, this.totalBeats);
             this.lastPosition = pos;
             return pos;
         }
@@ -3769,12 +3791,7 @@ const Engine = (() => {
         scheduleWindow(from, to, fresh) {
             const project = this.project;
             if (!project) return;
-            if (!this.loop.on && from >= this.totalBeats) {
-                this.lastPosition = this.totalBeats;
-                this.stop(true);
-                if (typeof this.onEnd === 'function') this.onEnd(this.totalBeats);
-                return;
-            }
+            if (!this.loop.on && from >= this.totalBeats) return;
             const when0 = this.beatTime(from);
             const regionStart = this.loop.on ? this.loop.start : 0;
             const regionEnd = this.loop.on ? this.loop.end : this.totalBeats;
@@ -8087,8 +8104,7 @@ const UI = (() => {
         if (type === 'audio') return AUDIO_ICON;
         const inst = Engine.instOf(id);
         if (inst.kind === 'kit') return GRID_ICON;
-        if (['piano', 'epiano', 'organ', 'bell'].indexOf(id) >= 0) return KEYS_ICON;
-        return BARS_ICON;
+        return KEYS_ICON;
     };
 
     const AUDIO_EXTENSIONS = ['wav', 'mp3', 'ogg', 'flac', 'm4a', 'aac', 'opus', 'webm'];
@@ -10292,7 +10308,7 @@ const UI = (() => {
                 onchange: () => this.commit()
             });
             const masterIcon = el('span', {
-                class: 'gmw-strip-icon', style: 'color:' + (this.state.colors.accent || '#4ea1ff'), html: BARS_ICON,
+                class: 'gmw-strip-icon', style: 'color:' + (this.state.colors.accent || '#4ea1ff'), html: FX_ICON,
                 title: '显示 / 收起通道条'
             });
             masterIcon.addEventListener('click', event => {
@@ -10709,7 +10725,8 @@ const UI = (() => {
                 return;
             }
             const loop = this.state.loop;
-            let from = this.state.playhead >= Model.totalBeats(this.state.project) ? 0 : this.state.playhead;
+            const end = loop?.on || this.state.recording ? Model.totalBeats(this.state.project) : Model.playbackEnd(this.state.project);
+            let from = this.state.playhead >= end ? 0 : this.state.playhead;
             if (loop && loop.on && (from < loop.start - 1e-6 || from >= loop.end - 1e-6)) from = loop.start;
             this.startPlayback(from);
         }
@@ -10761,7 +10778,7 @@ const UI = (() => {
                 this.setPlayIcon(false);
                 this.renderPlayhead();
             };
-            this.engine.play(this.state.project, fromBeat, this.state.loop, {metronome: this.metronomeOn});
+            this.engine.play(this.state.project, fromBeat, this.state.loop, {metronome: this.metronomeOn, recording: this.state.recording});
             this.playing = true;
             this.setPlayIcon(true);
             this.startFrame();
@@ -11439,6 +11456,9 @@ const UI = (() => {
 
         commit() {
             this.syncChannels();
+            if (this.playing && !this.state.recording && !this.engine.loop.on) {
+                this.engine.totalBeats = Model.playbackEnd(this.state.project);
+            }
             this.history.commit(this.state.project);
             this.refreshParts();
             this.updateUndoButtons();
@@ -11476,6 +11496,7 @@ const UI = (() => {
         }
 
         afterHistory() {
+            if (this.playing && !this.state.recording && !this.engine.loop.on) this.engine.totalBeats = Model.playbackEnd(this.state.project);
             if (this.projectRoot) this.openProjectTab(this.projectTab);
             if (!this.state.project.tracks.some(t => t.id === this.state.activeTrackId)) {
                 this.state.activeTrackId = (this.state.project.tracks[0] && this.state.project.tracks[0].id) || null;
