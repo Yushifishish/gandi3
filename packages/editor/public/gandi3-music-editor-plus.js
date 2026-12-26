@@ -94,6 +94,13 @@ const Core = (() => {
         .map(w => w.item);
 
     return {
+        desktop(state, event) {
+            const mode = state.inputMode?.();
+            if (mode === 'desktop' || mode === 'touch') return mode === 'desktop';
+            if (event?.pointerType) return event.pointerType === 'mouse';
+            if (event?.sourceCapabilities?.firesTouchEvents) return false;
+            return event?.type === 'contextmenu' || !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+        },
         NOTE_NAMES, clamp, uid, clone, mtof, pc, midiName, nameToMidi,
         mulberry32, beatToTime, timeToBeat, formatBeat, formatDuration, stableSortBy
     };
@@ -4878,7 +4885,24 @@ const PianoRoll = (() => {
         bind() {
             const canvas = this.canvas;
             canvas.style.touchAction = 'none';
-            canvas.addEventListener('contextmenu', event => event.preventDefault());
+            canvas.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                if (!Core.desktop(this.state, event)) return;
+                const pos = this.pointerPos(event);
+                if (pos.y <= RULER_H || pos.x < KEY_W) return;
+                const hit = this.hitTest(pos.x, pos.y);
+                if (hit) {
+                    if (!this.isSelected(hit.track.id, hit.note.id)) this.state.selection = [{trackId: hit.track.id, noteId: hit.note.id}];
+                    this.state.activeTrackId = hit.track.id;
+                    this.state.lastNoteDur = hit.note.dur;
+                    this.onChange(); this.render();
+                }
+                const notes = this.selectedNotes().map(item => item.note);
+                if (notes.length) {
+                    const menu = notes.length > 1 ? this.onSelectionMenu : this.onNoteMenu;
+                    menu?.(notes, event.clientX, event.clientY);
+                }
+            });
             this.velCanvas.style.touchAction = 'none';
 
             canvas.addEventListener('pointerdown', event => {
@@ -4968,7 +4992,7 @@ const PianoRoll = (() => {
                     const nearRight = bigEnough && Math.abs(pos.x - (hit.nx + hit.nw)) <= handleRange;
                     const nearLeft = bigEnough && Math.abs(pos.x - hit.nx) <= handleRange;
                     this.state.activeTrackId = hit.track.id;
-                    if (!nearRight && !nearLeft && !event.shiftKey && !event.ctrlKey && this.onNoteMenu) {
+                    if (!Core.desktop(this.state, event) && !nearRight && !nearLeft && !event.shiftKey && !event.ctrlKey && this.onNoteMenu) {
                         const list = this.selectedNotes();
                         if (list.length && list[0].note) {
                             this.state.lastNoteDur = list[0].note.dur;
@@ -5010,7 +5034,8 @@ const PianoRoll = (() => {
                     scrollBeat: this.state.scrollBeat, topPitch: this.topPitch
                 };
                 const pending = this.drag;
-                pending.timer = setTimeout(() => {
+                pending.desktop = Core.desktop(this.state, event);
+                if (!pending.desktop) pending.timer = setTimeout(() => {
                     if (this.drag !== pending || pending.moved) return;
                     pending.mode = 'box';
                     if (!pending.add) {
@@ -5074,6 +5099,11 @@ const PianoRoll = (() => {
                     return;
                 }
                 if (drag.mode === 'pending') {
+                    if (drag.desktop && Math.hypot(pos.x - drag.x, pos.y - drag.y) > 4) {
+                        drag.mode = 'box';
+                        drag.moved = true;
+                        if (!drag.add) this.state.selection = [];
+                    }
                     if (!drag.moved && Math.hypot(pos.x - drag.x, pos.y - drag.y) > 30) {
                         drag.moved = true;
                         clearTimeout(drag.timer);
@@ -5095,7 +5125,7 @@ const PianoRoll = (() => {
                 }
                 if (drag.mode === 'move') {
                     if (!drag.moved) {
-                        if (Math.abs(pos.x - drag.x) > 20 || Math.abs(pos.y - drag.y) > 20) drag.moved = true;
+                        if (Math.max(Math.abs(pos.x - drag.x), Math.abs(pos.y - drag.y)) > (Core.desktop(this.state, event) ? 3 : 20)) drag.moved = true;
                         else return;
                     }
                     const snap = this.gridStep();
@@ -5144,6 +5174,7 @@ const PianoRoll = (() => {
             });
 
             const finish = event => {
+                if (event?.button === 2) return;
                 if (event && event.pointerId != null) {
                     this.pointers.delete(event.pointerId);
                     if (this.pointers.size < 2) this.pinch = null;
@@ -5168,7 +5199,7 @@ const PianoRoll = (() => {
                     return;
                 }
                 if (drag.mode === 'box') {
-                    if (this.state.selection.length && this.onSelectionMenu) {
+                    if (!drag.desktop && this.state.selection.length && this.onSelectionMenu) {
                         this.onSelectionMenu(this.selectedNotes().map(item => item.note), event ? event.clientX : 0, event ? event.clientY : 0);
                     }
                     this.render();
@@ -5181,7 +5212,7 @@ const PianoRoll = (() => {
                 }
                 if (drag.mode === 'resize-left') {
                     if (drag.moved) this.onEdit();
-                    else if (this.onNoteMenu) {
+                    else if (!Core.desktop(this.state, event) && this.onNoteMenu) {
                         const list = this.selectedNotes();
                         if (list.length && list[0].note) {
                             this.state.lastNoteDur = list[0].note.dur;
@@ -5192,7 +5223,7 @@ const PianoRoll = (() => {
                 }
                 if (drag.mode === 'resize') {
                     if (drag.moved) this.onEdit();
-                    else if (this.onNoteMenu) {
+                    else if (!Core.desktop(this.state, event) && this.onNoteMenu) {
                         const list = this.selectedNotes();
                         if (list.length && list[0].note) {
                             this.state.lastNoteDur = list[0].note.dur;
@@ -6415,6 +6446,7 @@ const Arrange = (() => {
             const canvas = this.canvas;
 
             canvas.addEventListener('pointerdown', event => {
+                if (event.button === 2) return;
                 if (this.isPlaying && this.isPlaying()) {
                     if (this.onPause) this.onPause();
                     return;
@@ -6438,8 +6470,13 @@ const Arrange = (() => {
                 }
                 if (this.pointers.size > 2) return;
 
+                if (Core.desktop(this.state, event) && (event.button === 1 || (event.altKey && p.y > RULER_H))) {
+                    event.preventDefault();
+                    this.drag = {mode: 'pan', startX: p.x, startY: p.y, scrollBeat: this.state.aScrollBeat || 0};
+                    return;
+                }
                 const playheadX = this.xOf(this.state.playhead || 0);
-                if (!this.state.marquee && Math.abs(p.x - playheadX) <= 14 && p.y > RULER_H) {
+                if (!this.state.marquee && Math.abs(p.x - playheadX) <= (Core.desktop(this.state, event) ? 4 : 14) && p.y > RULER_H) {
                     this.startPlayheadPress(p, event);
                     return;
                 }
@@ -6475,7 +6512,7 @@ const Arrange = (() => {
                             pointOriginals: this.clipPointSnapshots(auto, insideClip),
                             moved: false, longTimer: null
                         };
-                        this.drag.longTimer = setTimeout(() => {
+                        if (!Core.desktop(this.state, event)) this.drag.longTimer = setTimeout(() => {
                             if (this.drag && this.drag.mode === 'volume-move' && !this.drag.moved) {
                                 const drag = this.drag;
                                 this.drag = null;
@@ -6490,7 +6527,7 @@ const Arrange = (() => {
                             mode: 'automation-point', auto, track: autoRow.track, point, top,
                             startX: p.x, startY: p.y, beat0: point.beat, value0: point.value, moved: false, longTimer: null
                         };
-                        this.drag.longTimer = setTimeout(() => {
+                        if (!Core.desktop(this.state, event)) this.drag.longTimer = setTimeout(() => {
                             if (this.drag && this.drag.mode === 'automation-point' && !this.drag.moved) {
                                 const drag = this.drag;
                                 this.drag = null;
@@ -6519,7 +6556,7 @@ const Arrange = (() => {
                         pointOriginals: this.clipPointSnapshots(volumeHit.auto, volumeHit.clip),
                         moved: false, longTimer: null
                     };
-                    this.drag.longTimer = setTimeout(() => {
+                    if (!Core.desktop(this.state, event)) this.drag.longTimer = setTimeout(() => {
                         if (this.drag && this.drag.mode === 'volume-move' && !this.drag.moved) {
                             const drag = this.drag;
                             this.drag = null;
@@ -6598,13 +6635,14 @@ const Arrange = (() => {
                     trackId: index >= 0 ? this.project.tracks[index].id : null,
                     clientX: event.clientX, clientY: event.clientY, timer: null
                 };
-                press.timer = setTimeout(() => {
+                if (!Core.desktop(this.state, event)) press.timer = setTimeout(() => {
                     if (this.emptyPress !== press || press.moved) return;
                     press.long = true;
                     this.state.clipReady = null;
                     this.marquee = {x0: press.x, y0: press.y, x1: press.x, y1: press.y};
                     this.render();
                 }, 380);
+                press.desktop = Core.desktop(this.state, event);
                 this.emptyPress = press;
                 this.drag = {
                     mode: 'empty', startX: p.x, startY: p.y, scrollBeat: this.state.aScrollBeat,
@@ -6659,6 +6697,9 @@ const Arrange = (() => {
 
                 if (drag.mode === 'empty') {
                     const press = this.emptyPress;
+                    if (press?.desktop && !this.marquee && Math.hypot(dx, dy) > 4) {
+                        this.marquee = {x0: press.x, y0: press.y, x1: p.x, y1: p.y};
+                    }
                     if (this.marquee) {
                         this.marquee.x1 = p.x;
                         this.marquee.y1 = p.y;
@@ -6749,7 +6790,17 @@ const Arrange = (() => {
             });
 
             canvas.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                if (!Core.desktop(this.state, event)) return;
                 const p = this.pos(event);
+                const beat = Math.max(0, this.snap(this.beatAt(p.x)));
+                const x = event.clientX, y = event.clientY;
+                if (p.y <= RULER_H || Math.abs(p.x - this.xOf(this.state.playhead || 0)) <= 4) {
+                    const range = this.state.timeSel;
+                    if (range && beat >= range.start && beat <= range.end) this.onTimeMenu?.(x, y);
+                    else this.onTimeLongPress?.(beat, !!range, x, y);
+                    return;
+                }
                 const volumeHit = this.volumeClipAt(p.x, p.y);
                 if (volumeHit) {
                     event.preventDefault();
@@ -6757,7 +6808,19 @@ const Arrange = (() => {
                     return;
                 }
                 const autoRow = this.automationAt(p.y);
-                if (!autoRow) return;
+                if (!autoRow) {
+                    const hit = this.clipAt(p.x, p.y);
+                    if (hit) {
+                        this.ensureClipId(hit.track, hit.clip);
+                        this.onSelectTrack(hit.track.id, hit.clip);
+                        this.onSelectClip?.(hit.track, hit.clip, hit.kind || 'notes');
+                        this.onClipMenu?.(hit.track, hit.clip, hit.kind || 'notes', x, y);
+                    } else {
+                        const track = this.project.tracks[this.trackIndexAt(p.y)];
+                        if (track) this.onEmptyLongPress?.(track.id, beat, x, y);
+                    }
+                    return;
+                }
                 const clickBeat = Math.max(0, this.snap(this.beatAt(p.x)));
                 const clickClip = (autoRow.auto.clips || []).filter(clip => clickBeat >= clip.start - 1e-6 && clickBeat <= clip.end + 1e-6)[0];
                 if (clickClip) {
@@ -6766,12 +6829,13 @@ const Arrange = (() => {
                     return;
                 }
                 const point = this.automationPointAt(autoRow.auto, p.x, p.y, autoRow.rowTop);
-                if (!point) return;
+                if (!point) { this.onEmptyLongPress?.(autoRow.track.id, beat, x, y); return; }
                 event.preventDefault();
                 if (this.onAutomationPointMenu) this.onAutomationPointMenu(autoRow.track, autoRow.auto, point, event.clientX, event.clientY);
             });
 
             const finish = event => {
+                if (event.button === 2) return;
                 this.pointers.delete(event.pointerId);
                 if (this.pointers.size < 2) this.pinch = null;
                 if (this.playheadPress) {
@@ -6911,7 +6975,7 @@ const Arrange = (() => {
                 clientX: event.clientX, clientY: event.clientY, timer: null
             };
             this.playheadPress = press;
-            press.timer = setTimeout(() => {
+            if (!Core.desktop(this.state, event)) press.timer = setTimeout(() => {
                 if (this.playheadPress !== press || press.moved) return;
                 press.long = true;
                 if (this.onTimeLongPress) {
@@ -6928,7 +6992,8 @@ const Arrange = (() => {
                 clientX: event.clientX, clientY: event.clientY, timer: null
             };
             const press = this.rulerPress;
-            press.timer = setTimeout(() => {
+            press.desktop = Core.desktop(this.state, event);
+            if (!Core.desktop(this.state, event)) press.timer = setTimeout(() => {
                 if (this.rulerPress !== press || press.moved) return;
                 press.long = true;
                 if (inside) {
@@ -6944,6 +7009,11 @@ const Arrange = (() => {
         moveRulerPress(p) {
             const press = this.rulerPress;
             if (!press) return false;
+            if (press.desktop && !press.long && Math.abs(p.x - press.x) > 4) {
+                press.long = true;
+                press.armSelect = true;
+                this.onTimeClear?.();
+            }
             if (Math.hypot(p.x - press.x, p.y - press.y) > 14 && !press.long) {
                 press.moved = true;
                 clearTimeout(press.timer);
@@ -7000,7 +7070,7 @@ const Arrange = (() => {
                 return;
             }
             this.lastTap = {key, time: now};
-            if (this.onClipMenu) {
+            if (this.onClipMenu && !Core.desktop(this.state, event)) {
                 this.onClipMenu(drag.track, drag.clip, drag.kind || 'notes',
                     event ? event.clientX : 0, event ? event.clientY : 0);
             }
@@ -8167,6 +8237,7 @@ const UI = (() => {
             this.sampleRate = 44100;
 
             this.state = {
+                inputMode: typeof opts.inputMode === 'function' ? opts.inputMode : () => opts.inputMode,
                 project: opts.project || Model.demoProject(),
                 selection: [],
                 clipboard: [],
@@ -9079,8 +9150,16 @@ const UI = (() => {
                 this.state.volumePoints = this.volumePointsInSelection(hit, x0, y0, x1, y1);
                 this.renderVolumeEditor();
             };
+            canvas.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                if (!this.state.volumeEdit || !Core.desktop(this.state, event)) return;
+                const hit = this.volumeEditorHit(event), point = this.volumeEditorPointAt(event)?.point;
+                if (!hit || !point) return;
+                const selected = this.state.volumePoints;
+                this.openVolumePointsMenu(hit.auto, selected.includes(point) ? selected : [point], event.clientX, event.clientY);
+            });
             canvas.addEventListener('pointerdown', event => {
-                if (!this.state.volumeEdit || event.button === 2) return;
+                if (!this.state.volumeEdit || event.button > 0) return;
                 event.preventDefault();
                 pointers.set(event.pointerId, {x: event.clientX, y: event.clientY});
                 if (pointers.size === 2) {
@@ -9101,12 +9180,15 @@ const UI = (() => {
                 const hit = this.volumeEditorHit(event);
                 if (!hit || hit.beat < hit.clip.start - 1e-6 || hit.beat > hit.clip.end + 1e-6) return;
                 const pointHit = this.volumeEditorPointAt(event);
-                if (pointHit) {
+                if (Core.desktop(this.state, event) && event.shiftKey) {
+                    drag = {mode: 'select', pointerId: event.pointerId, auto: hit.auto, boxX: hit.x, boxY: hit.y};
+                    selectBox(hit, hit.x, hit.y, hit.x, hit.y);
+                } else if (pointHit) {
                     drag = {
                         mode: 'point', pointerId: event.pointerId, auto: hit.auto, point: pointHit.point,
                         startX: hit.x, startY: hit.y, moved: false, timer: null
                     };
-                    drag.timer = setTimeout(() => {
+                    if (!Core.desktop(this.state, event)) drag.timer = setTimeout(() => {
                         if (!drag || drag.mode !== 'point' || drag.moved) return;
                         drag.mode = 'select';
                         drag.boxX = drag.startX;
@@ -9120,7 +9202,7 @@ const UI = (() => {
                         startX: hit.x, startY: hit.y, startBeat: hit.beat, startValue: hit.value,
                         lastBeat: hit.beat, started: false, timer: null
                     };
-                    drag.timer = setTimeout(() => {
+                    if (!Core.desktop(this.state, event)) drag.timer = setTimeout(() => {
                         if (!drag || drag.mode !== 'pending' || drag.started) return;
                         drag.mode = 'select';
                         drag.boxX = drag.startX;
@@ -9198,7 +9280,8 @@ const UI = (() => {
                     const auto = drag.auto;
                     const point = drag.point;
                     drag = null;
-                    this.openVolumePointsMenu(auto, [point], event.clientX, event.clientY);
+                    this.state.volumePoints = [point];
+                    if (!Core.desktop(this.state, event)) this.openVolumePointsMenu(auto, [point], event.clientX, event.clientY);
                     this.renderVolumeEditor();
                     return;
                 }
@@ -10301,6 +10384,29 @@ const UI = (() => {
             if (this.roll) this.roll.render();
         }
 
+        bindRowMenu(row, open, reset) {
+            let timer, x, y;
+            const cancel = () => { clearTimeout(timer); timer = null; };
+            row.addEventListener('contextmenu', event => {
+                if (event.target.closest('input:not([type=range]), textarea, select')) return;
+                event.preventDefault();
+                if (!Core.desktop(this.state, event)) return;
+                cancel();
+                open(event.clientX, event.clientY);
+            });
+            row.addEventListener('pointerdown', event => {
+                cancel();
+                reset?.();
+                if (event.button > 0 || Core.desktop(this.state, event) || event.target.closest('input, button, select, .gmw-knob')) return;
+                x = event.clientX; y = event.clientY;
+                timer = setTimeout(() => { if (row.isConnected) open(x, y); }, 460);
+            });
+            row.addEventListener('pointermove', event => {
+                if (timer && Math.hypot(event.clientX - x, event.clientY - y) > 12) cancel();
+            });
+            for (const type of ['pointerup', 'pointercancel', 'pointerleave']) row.addEventListener(type, cancel);
+        }
+
         buildStrips() {
             const el = Widgets.el;
             const project = this.state.project;
@@ -10382,30 +10488,7 @@ const UI = (() => {
                             ])
                         ])
                     ]);
-                    let aliasTimer = null;
-                    let aliasX = 0;
-                    let aliasY = 0;
-                    aliasRow.addEventListener('pointerdown', event => {
-                        if (event.target.closest('input, button, select')) return;
-                        aliasX = event.clientX;
-                        aliasY = event.clientY;
-                        aliasTimer = setTimeout(() => {
-                            aliasTimer = null;
-                            this.openTrackMenu(track, aliasX, aliasY);
-                        }, 460);
-                    });
-                    aliasRow.addEventListener('pointermove', event => {
-                        if (aliasTimer && Math.hypot(event.clientX - aliasX, event.clientY - aliasY) > 12) {
-                            clearTimeout(aliasTimer);
-                            aliasTimer = null;
-                        }
-                    });
-                    ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-                        aliasRow.addEventListener(type, () => {
-                            if (aliasTimer) clearTimeout(aliasTimer);
-                            aliasTimer = null;
-                        });
-                    });
+                    this.bindRowMenu(aliasRow, (x, y) => this.openTrackMenu(track, x, y));
                     this.stripList.append(aliasRow);
                     return;
                 }
@@ -10507,31 +10590,7 @@ const UI = (() => {
                         el('div', {class: 'gmw-strip-bottom'}, [solo, pan, vol, meter])
                     ])
                 ]);
-                let holdTimer = null;
-                let holdX = 0;
-                let holdY = 0;
-                strip.addEventListener('pointerdown', event => {
-                    if (event.target.closest('input, button, select, .gmw-knob')) return;
-                    holdX = event.clientX;
-                    holdY = event.clientY;
-                    holdTimer = setTimeout(() => {
-                        holdTimer = null;
-                        this.openChannelMenu(track, holdX, holdY);
-                    }, 460);
-                });
-                strip.addEventListener('pointermove', event => {
-                    if (!holdTimer) return;
-                    if (Math.hypot(event.clientX - holdX, event.clientY - holdY) > 12) {
-                        clearTimeout(holdTimer);
-                        holdTimer = null;
-                    }
-                });
-                ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
-                    strip.addEventListener(type, () => {
-                        if (holdTimer) clearTimeout(holdTimer);
-                        holdTimer = null;
-                    });
-                });
+                this.bindRowMenu(strip, (x, y) => this.openChannelMenu(track, x, y));
                 this.stripList.append(strip);
                 const inlineVolume = new Set(Model.inlineVolumeAutos(track).map(auto => auto.id));
                 (track.automation || []).forEach(auto => {
@@ -10547,17 +10606,9 @@ const UI = (() => {
                             ])
                         ])
                     ]);
-                    let subHold = null;
-                    let subX = 0;
-                    let subY = 0;
                     let subLong = false;
-                    subRow.addEventListener('pointerdown', event => {
-                        subX = event.clientX;
-                        subY = event.clientY;
-                        subLong = false;
-                        subHold = setTimeout(() => {
-                            subHold = null;
-                            subLong = true;
+                    this.bindRowMenu(subRow, () => {
+                        subLong = true;
                             this.showMenu(subRow, [
                                 {label: '编辑自动化', action: () => this.openAutomation(track.id, auto.id)},
                                 {label: '删除自动化', action: () => {
@@ -10575,18 +10626,7 @@ const UI = (() => {
                                 {label: '导入 MIDI 轨道', disabled: true},
                                 {label: '删除通道', disabled: true}
                             ]);
-                        }, 480);
-                    });
-                    subRow.addEventListener('pointermove', event => {
-                        if (subHold && Math.hypot(event.clientX - subX, event.clientY - subY) > 12) {
-                            clearTimeout(subHold);
-                            subHold = null;
-                        }
-                    });
-                    ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => subRow.addEventListener(type, () => {
-                        if (subHold) clearTimeout(subHold);
-                        subHold = null;
-                    }));
+                    }, () => { subLong = false; });
                     subRow.addEventListener('click', event => {
                         if (subLong) { subLong = false; event.preventDefault(); return; }
                         this.selectTrack(track.id, null);
@@ -11026,9 +11066,18 @@ const UI = (() => {
                 let sampleTimer = null;
                 let holdMenu = false;
                 let start = null;
+                pad.addEventListener('contextmenu', event => {
+                    event.preventDefault();
+                    if (Core.desktop(this.state, event)) this.openPadMenu(track, pitch, event.clientX, event.clientY);
+                });
                 pad.addEventListener('pointerdown', event => {
+                    if (event.button > 0) return;
                     start = {x: event.clientX, y: event.clientY};
                     holdMenu = false;
+                    if (Core.desktop(this.state, event)) {
+                        try { pad.setPointerCapture(event.pointerId); } catch {}
+                        return;
+                    }
                     timer = setTimeout(() => {
                         timer = null;
                         dragging = pitch;
@@ -11038,12 +11087,15 @@ const UI = (() => {
                 });
                 pad.addEventListener('pointermove', event => {
                     if (start && Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
+                        if (Core.desktop(this.state, event)) { dragging = pitch; pad.classList.add('dragging'); }
                         if (timer) { clearTimeout(timer); timer = null; }
                         if (sampleTimer) { clearTimeout(sampleTimer); sampleTimer = null; }
                         holdMenu = false;
                     }
                 });
                 const finish = event => {
+                    if (!start || event.button > 0) return;
+                    start = null;
                     if (timer) {
                         clearTimeout(timer);
                         timer = null;
@@ -12278,7 +12330,7 @@ const UI = (() => {
                 }),
                 item('复制', () => {
                     this.state.clipboardTime = {start: from, end: to};
-                    this.flash('已复制时间条，长按时间条可粘贴');
+                    this.flash('已复制时间条，右键或长按时间条可粘贴');
                 }),
                 item('移到播放线', () => {
                     this.copyContent(from, to, this.state.playhead || 0);
@@ -12493,7 +12545,7 @@ const UI = (() => {
                 el('button', {class: 'gmw-clip-item', text: '复制', onclick: () => {
                     menu.remove();
                     if (entries[0]) this.state.clipboardClip = this.snapshotClip(entries[0].track, entries[0].clip, entries[0].kind);
-                    this.flash('已复制，长按空白处可粘贴');
+                    this.flash('已复制，右键或长按空白处可粘贴');
                 }}),
                 el('button', {class: 'gmw-clip-item', text: '吸附', onclick: () => apply((track, clip, kind) => this.snapClip(track, clip, kind))}),
                 el('button', {class: 'gmw-clip-item', text: '删除', onclick: () => apply((track, clip, kind) => this.deleteClip(track, clip, kind))}),
@@ -13076,7 +13128,7 @@ const UI = (() => {
                 autoDef: spec.def,
                 points
             };
-            this.flash('已复制，长按空白处可粘贴');
+            this.flash('已复制，右键或长按空白处可粘贴');
         }
 
         snapVolumeClip(auto, clip) {
@@ -13420,7 +13472,7 @@ const UI = (() => {
         copyClip(track, clip, kind) {
             const bounds = this.clipBounds(kind, clip);
             this.state.clipboardClip = this.snapshotClip(track, clip, kind);
-            this.flash('已复制，长按空白处可粘贴');
+            this.flash('已复制，右键或长按空白处可粘贴');
         }
 
         deleteClip(track, clip, kind) {
