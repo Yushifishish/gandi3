@@ -167,7 +167,6 @@ engine.buffers.set('pcm sample', {duration: 1, numberOfChannels: 1, length: 1000
 engine.currentBpm = 60;
 const pcm = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
 assert.ok(pcm.getChannelData(0)[0] > 0, 'onlyTrackId stem keeps its downstream effect chain and is not silent');
-assert.ok(engine.buses.get(pcmSource.id)?.sourceInput == null || true, 'offline source state is isolated from live buses');
 Model.setSource(pcmSource, false);
 const silentRemovedSource = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
 assert.equal(silentRemovedSource.getChannelData(0)[0], 0, 'removing source makes an audio track offline render silent');
