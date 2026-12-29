@@ -13316,36 +13316,73 @@ const UI = (() => {
         }
 
         openAudioClipPicker(track, beat, anchor) {
-            const items = [];
+            const el = Widgets.el;
+            this.closePickList();
+            this.closeChoiceMenu();
+            this.closeClipMenu();
+            const panel = el('div', {class: 'gmw-instrument-panel'});
+            const list = el('div', {class: 'gmw-instrument-list'});
+            const cats = el('div', {class: 'gmw-instrument-cats'});
+            const sources = [];
             const seen = new Set();
-            const addExisting = (sampleId, name) => {
-                if (!sampleId || seen.has(sampleId)) return;
-                seen.add(sampleId);
-                items.push({
-                    label: '已有音频：' + (name || sampleId),
-                    action: async () => {
-                        try {
-                            const record = await this.engine.sampleRecord(sampleId);
-                            if (!record || !record.bytes) { this.flash('找不到这个音频素材'); return; }
-                            const buffer = await this.engine.ensureSample(sampleId);
-                            if (!buffer) { this.flash('音频素材解码失败'); return; }
-                            this.seek(beat);
-                            await this.addAudioClipFromBuffer(name || '音频', buffer, null, sampleId);
-                        } catch (error) { this.flash('添加音频失败：' + ((error && error.message) || error)); }
-                    }
-                });
+            const remember = (id, name) => {
+                if (!id || seen.has(id)) return;
+                seen.add(id);
+                sources.push({id, name: name || id});
             };
-            (this.state.project.audioLibrary || []).forEach(item => addExisting(item.id, item.name));
-            this.state.project.tracks.forEach(item => {
-                (item.audio || []).forEach(clip => addExisting(clip.sampleId, clip.name));
-            });
-            items.push({
-                label: '上传音频文件…',
-                action: async () => {
-                    await this.importAudio(beat);
+            (this.state.project.audioLibrary || []).forEach(item => remember(item.id, item.name));
+            this.state.project.tracks.forEach(item => (item.audio || []).forEach(clip => remember(clip.sampleId, clip.name)));
+            const close = () => panel.remove();
+            const choose = async source => {
+                panel.remove();
+                try {
+                    const record = await this.engine.sampleRecord(source.id);
+                    if (!record || !record.bytes) { this.flash('找不到这个音频素材'); return; }
+                    const buffer = await this.engine.ensureSample(source.id);
+                    if (!buffer) { this.flash('音频素材解码失败'); return; }
+                    this.seek(beat);
+                    await this.addAudioClipFromBuffer(source.name || '音频', buffer, null, source.id);
+                } catch (error) {
+                    this.flash('添加音频失败：' + ((error && error.message) || error));
                 }
-            });
-            this.showMenu(anchor, items);
+            };
+            const fill = type => {
+                list.replaceChildren();
+                if (type === 'library') {
+                    if (!sources.length) list.append(el('div', {class: 'gmw-hint', text: '还没有上传过的音频。切换到「上传音频」添加文件。'}));
+                    sources.forEach(source => list.append(el('button', {
+                        class: 'gmw-instrument-item', text: source.name,
+                        onclick: () => choose(source)
+                    })));
+                } else {
+                    list.append(el('button', {
+                        class: 'gmw-instrument-item', text: '上传音频文件…',
+                        onclick: async () => { panel.remove(); await this.importAudio(beat); }
+                    }));
+                    list.append(el('div', {class: 'gmw-hint', text: '支持 WAV、MP3、OGG、FLAC 等音频文件。上传后即使删除乐段，文件仍会留在这里。'}));
+                }
+            };
+            const categories = [
+                {id: 'library', label: '我的音频'},
+                {id: 'upload', label: '上传音频'}
+            ];
+            categories.forEach((category, index) => cats.append(el('button', {
+                class: 'gmw-instrument-cat' + (index === 0 ? ' on' : ''), text: category.label,
+                onclick: event => {
+                    Array.from(cats.children).forEach(item => item.classList.remove('on'));
+                    event.currentTarget.classList.add('on');
+                    fill(category.id);
+                }
+            })));
+            panel.append(
+                el('div', {class: 'gmw-instrument-head'}, [
+                    el('b', {text: '音频片段'}), el('span', {class: 'gmw-grow'}),
+                    el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '关闭', onclick: close})
+                ]),
+                el('div', {class: 'gmw-instrument-body'}, [cats, list])
+            );
+            this.root.append(panel);
+            fill('library');
         }
 
         addEffectVolumeClip(track, beat) {
