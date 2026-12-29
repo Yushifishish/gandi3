@@ -755,6 +755,53 @@ const Model = (() => {
         return clip;
     };
 
+    const audioPlaybackRate = clip => Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) *
+        Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+
+    const loopBlocks = (baseStart, baseEnd, from, to) => {
+        const length = baseEnd - baseStart;
+        const blocks = [];
+        if (!(length > 0.05) || !(to > from)) return blocks;
+        let k = Math.floor((from - baseStart) / length);
+        while (baseStart + k * length < to - 1e-9 && baseStart + k * length + length <= from + 1e-9) k += 1;
+        while (baseStart + k * length >= to - 1e-9) k -= 1;
+        for (let guard = 0; guard < 8192; guard += 1) {
+            const block = baseStart + k * length;
+            if (block >= to - 1e-9) break;
+            if (block + length > from + 1e-9) blocks.push(block);
+            k += 1;
+        }
+        return blocks;
+    };
+
+    const audioLoopRecord = (track, clip) => (track && clip && (track.clipLoops || [])
+        .filter(item => item && item.kind === 'audio' && item.clipId === clip.id &&
+            item.baseEnd > item.baseStart + 0.05)[0]) || null;
+
+    /** Expand one visual audio clip into playable base-line pieces, preserving loop phase. */
+    const audioLoopPieces = (project, track, clip) => {
+        if (!clip) return [];
+        const record = audioLoopRecord(track, clip);
+        if (!record) return [clip];
+        const baseStart = record.baseStart;
+        const baseEnd = record.baseEnd;
+        const baseLen = baseEnd - baseStart;
+        const clipEnd = clip.start + clip.dur;
+        const secPerBeat = 60 / (Number(project && project.bpm) || 120);
+        const baseOffset = Number.isFinite(Number(record.baseOffset)) ? Number(record.baseOffset) : (clip.offset || 0);
+        const pieces = loopBlocks(baseStart, baseEnd, clip.start, clipEnd).map(block => {
+            const start = Math.max(clip.start, block);
+            const end = Math.min(clipEnd, block + baseLen);
+            if (end <= start + 1e-6) return null;
+            return Object.assign({}, clip, {
+                start,
+                dur: end - start,
+                offset: baseOffset + (start - block) * secPerBeat * audioPlaybackRate(clip)
+            });
+        }).filter(Boolean);
+        return pieces.length ? pieces : [clip];
+    };
+
     const addNote = (track, pitch, start, dur, vel) => {
         const note = makeNote(pitch, start, dur, vel);
         track.notes.push(note);
@@ -1375,11 +1422,15 @@ const Model = (() => {
             };
             const auto = createAutomation(spec.target, spec);
             const range = automationSpec(auto);
-            auto.points = (item && Array.isArray(item.points) ? item.points : []).slice(0, 512).map(point => ({
-                beat: Math.max(0, Number(point.beat) || 0),
-                value: Core.clamp(Number(point.value) || 0, range.min, range.max),
-                curve: !!point.curve
-            })).sort((a, b) => a.beat - b.beat);
+            auto.points = (item && Array.isArray(item.points) ? item.points : []).slice(0, 512).map(point => {
+                const out = {
+                    beat: Math.max(0, Number(point.beat) || 0),
+                    value: Core.clamp(Number(point.value) || 0, range.min, range.max),
+                    curve: !!point.curve
+                };
+                if (point && typeof point.gen === 'string' && point.gen) out.gen = point.gen;
+                return out;
+            }).sort((a, b) => a.beat - b.beat);
             auto.clips = (item && Array.isArray(item.clips) ? item.clips : []).slice(0, 64).map(clip => ({
                 id: clip.id || Core.uid('aclip'),
                 start: Math.max(0, Number(clip.start) || 0),
@@ -1387,11 +1438,15 @@ const Model = (() => {
             })).filter(clip => clip.end > clip.start);
             return auto;
         });
+        const loopedAudio = new Set((Array.isArray(raw.clipLoops) ? raw.clipLoops : [])
+            .filter(loop => loop && loop.kind === 'audio' && typeof loop.clipId === 'string')
+            .map(loop => loop.clipId));
         track.audio = (Array.isArray(raw.audio) ? raw.audio : []).slice(0, 64).map(item => {
             const clip = createAudioClip(item);
+            if (typeof item.id === 'string' && item.id) clip.id = item.id;
             clip.sampleId = typeof item.sampleId === 'string' ? item.sampleId : '';
             clip.name = typeof item.name === 'string' ? item.name.slice(0, 60) : '音频';
-            clip.dur = Core.clamp(Number(item.dur) || 1, 0.05, 600);
+            clip.dur = Core.clamp(Number(item.dur) || 1, 0.05, loopedAudio.has(item.id) ? 8192 : 600);
             clip.offset = Core.clamp(Number(item.offset) || 0, 0, 3600);
             clip.pitch = Core.clamp(Number(item.pitch) || 0, -24, 24);
             clip.speed = Core.clamp(Number(item.speed) || 1, 0.25, 4);
@@ -1416,6 +1471,11 @@ const Model = (() => {
                 };
                 if (typeof item.id === 'string' && item.id) loop.id = item.id;
                 if (typeof item.clipId === 'string' && item.clipId) loop.clipId = item.clipId;
+                if (typeof item.autoId === 'string' && item.autoId) loop.autoId = item.autoId;
+                if (item.kind === 'audio' || item.kind === 'automation' || item.kind === 'notes') loop.kind = item.kind;
+                if (Number.isFinite(Number(item.baseOffset))) loop.baseOffset = Math.max(0, Number(item.baseOffset));
+                if (Array.isArray(item.basePeaks)) loop.basePeaks = item.basePeaks.slice(0, 512)
+                    .map(value => Core.clamp(Number(value) || 0, 0, 1));
                 return loop;
             });
         track.clipCuts = (Array.isArray(raw.clipCuts) ? raw.clipCuts : []).slice(0, 256)
@@ -1854,7 +1914,7 @@ const Model = (() => {
         FX_TYPES, acceptsFx, createFx, hasSource, setSource, defaultFx, normalizeFxList,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
-        createAudioClip, addAudioClip, splitAtBeat,
+        createAudioClip, addAudioClip, splitAtBeat, audioPlaybackRate, loopBlocks, audioLoopRecord, audioLoopPieces,
         insertSpace, deleteSpace, TEMPLATES, applyTemplate,
         COLORS, createProject, createTrack, addTrack, removeTrack, ensureTrack, trackById,
         rememberAudio, totalBeats, playbackEnd, makeNote, addNote, removeNotes, notesInRange,
@@ -2380,7 +2440,7 @@ const Zip = (() => {
 
 /* GMW · 音频引擎：合成器、鼓机、混音总线、播放调度、离线渲染 */
 const Engine = (() => {
-    const audioPlaybackRate = clip => Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+    const audioPlaybackRate = clip => Model.audioPlaybackRate(clip);
 
     const soloEffectIds = project => {
         const ids = new Set();
@@ -3934,7 +3994,11 @@ const Engine = (() => {
 
             project.tracks.forEach(track => {
                 if (!Model.hasSource(track)) return;
+                const pieces = [];
                 (track.audio || []).forEach(clip => {
+                    Model.audioLoopPieces(project, track, clip).forEach(piece => pieces.push(piece));
+                });
+                pieces.forEach(clip => {
                     if (!this.loop.on) {
                         if (clip.start >= from && clip.start < to) {
                             this.scheduleAudio(track, clip, this.beatTime(clip.start), null);
@@ -4199,11 +4263,13 @@ const Engine = (() => {
             try {
                 audibleList.forEach(track => {
                     (track.audio || []).forEach(clip => {
-                        const slice = overlap(clip);
-                        if (!slice) return;
-                        const skipped = Core.beatToTime(slice.start - clip.start, bpm);
-                        const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
-                        this.scheduleAudio(track, {...clip, ...slice, offset}, beatTime(slice.start), graph);
+                        Model.audioLoopPieces(project, track, clip).forEach(piece => {
+                            const slice = overlap(piece);
+                            if (!slice) return;
+                            const skipped = Core.beatToTime(slice.start - piece.start, bpm);
+                            const offset = (piece.offset || 0) + skipped * audioPlaybackRate(piece);
+                            this.scheduleAudio(track, {...piece, ...slice, offset}, beatTime(slice.start), graph);
+                        });
                     });
                 });
                 audibleList.forEach(track => {
@@ -5554,6 +5620,36 @@ const Arrange = (() => {
         }));
     };
 
+    const loopRecordKind = record => record && record.kind ? record.kind : 'notes';
+
+    const slicePeakRange = (peaks, baseStart, baseEnd, nextStart, nextEnd) => {
+        const source = Array.isArray(peaks) ? peaks : [];
+        const length = baseEnd - baseStart;
+        if (!source.length || !(length > 0.05)) return source.slice();
+        const ratio0 = Core.clamp((nextStart - baseStart) / length, 0, 1);
+        const ratio1 = Core.clamp((nextEnd - baseStart) / length, 0, 1);
+        const i0 = Math.floor(ratio0 * source.length);
+        const i1 = Math.max(i0 + 1, Math.min(source.length, Math.ceil(ratio1 * source.length)));
+        return source.slice(i0, i1);
+    };
+
+    const repeatPeakRange = (peaks, baseStart, baseEnd, clipStart, clipEnd, count = 256) => {
+        const source = Array.isArray(peaks) && peaks.length ? peaks : [0];
+        const length = baseEnd - baseStart;
+        if (!(length > 0.05)) return source.slice();
+        const out = new Array(count).fill(0);
+        const span = Math.max(1e-6, clipEnd - clipStart);
+        for (let i = 0; i < count; i += 1) {
+            const beat = clipStart + (i / Math.max(1, count - 1)) * span;
+            const phase = (((beat - baseStart) % length) + length) % length;
+            out[i] = source[Math.min(source.length - 1, Math.floor(phase / length * source.length))] || 0;
+        }
+        return out;
+    };
+
+    const nearLoopRecord = (record, baseStart) =>
+        Math.abs(record.start - baseStart) < 1e-3 || Math.abs(record.baseStart - baseStart) < 1e-3;
+
     class View {
         constructor(options) {
             const opts = options || {};
@@ -5680,6 +5776,26 @@ const Arrange = (() => {
             ctx.lineWidth = 1;
         }
 
+        drawLoopPreview(track, clip, top, height) {
+            const drag = this.drag;
+            if (!drag || (drag.mode !== 'loop-right' && drag.mode !== 'loop-left')) return;
+            if (drag.track !== track || !drag.clip) return;
+            if (clip.id && drag.clip.id && clip.id !== drag.clip.id) return;
+            const from = drag.mode === 'loop-right' ? (drag.baseEnd != null ? drag.baseEnd : clip.end) : drag.loopStart;
+            const to = drag.mode === 'loop-right' ? drag.loopEnd : (drag.baseStart != null ? drag.baseStart : clip.start);
+            if (!(to > from + 0.001)) return;
+            const ctx = this.ctx;
+            ctx.globalAlpha = 0.28;
+            ctx.fillStyle = track.color;
+            ctx.fillRect(this.xOf(from), top, Math.max(2, (to - from) * this.ppb), height);
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(this.xOf(from) + 0.5, top + 0.5, Math.max(2, (to - from) * this.ppb), height);
+            ctx.setLineDash([]);
+        }
+
         drawAutomationClip(track, auto, clip, top, kind, label) {
             const ctx = this.ctx;
             const colors = this.state.colors || Widgets.DARK;
@@ -5725,6 +5841,7 @@ const Arrange = (() => {
                 });
             }
             this.drawAutomationLine(auto, top, clip.start, clip.end, kind === 'volume' ? 1.2 : 1.5);
+            this.drawLoopPreview(track, clip, y, h);
         }
 
         automationPointAt(auto, x, y, top) {
@@ -5878,71 +5995,101 @@ const Arrange = (() => {
         }
 
         rebuildLoop(track, baseStart, baseEnd, newStart, newEnd, clipId) {
-            const near = (a, b) => Math.abs(a - b) < 1e-3;
+            return this.resizeLoop(track, {kind: 'notes', clipId, baseStart, baseEnd}, newStart, newEnd);
+        }
+
+        resizeLoop(track, spec, newStart, newEnd) {
+            if (!track || !spec) return false;
+            const kind = spec.kind || 'notes';
+            const clipRef = spec.clip || null;
+            const autoRef = spec.auto || null;
+            const clipId = spec.clipId || (clipRef && clipRef.id) || null;
             const loops = track.clipLoops || (track.clipLoops = []);
-            let record = loops.find(item => item && ((clipId && item.clipId === clipId)
-                || near(item.start, baseStart) || near(item.start, newStart)
-                || near(item.baseStart, baseStart)));
-            let patternStart = baseStart;
-            let patternEnd = baseEnd;
+            const initialStart = spec.baseStart != null ? spec.baseStart
+                : clipRef ? (kind === 'audio' ? clipRef.start : clipRef.start) : 0;
+            const initialEnd = spec.baseEnd != null ? spec.baseEnd
+                : clipRef ? (kind === 'audio' ? clipRef.start + clipRef.dur : clipRef.end) : 0;
+            const near = (a, b) => Math.abs(a - b) < 1e-3;
+            let record = loops.find(item => {
+                if (!item || loopRecordKind(item) !== kind) return false;
+                if (kind === 'automation' && autoRef && item.autoId && item.autoId !== autoRef.id) return false;
+                if (clipId && item.clipId === clipId) return true;
+                if (kind === 'notes' && (!clipId || !item.clipId)) {
+                    return near(item.start, initialStart) || near(item.start, newStart)
+                        || near(item.baseStart, initialStart) || near(item.baseStart, newStart);
+                }
+                return false;
+            });
+            let patternStart = initialStart;
+            let patternEnd = initialEnd;
             if (record && record.baseEnd > record.baseStart + 0.05) {
                 patternStart = record.baseStart;
                 patternEnd = record.baseEnd;
             }
             const originalLength = patternEnd - patternStart;
-            if (originalLength <= 0.05) return;
+            if (!(originalLength > 0.05)) return false;
             const bpb = this.project.beatsPerBar || 4;
             const maxEnd = 512 * bpb;
-            const nextStart = Math.max(0, newStart);
-            const nextEnd = Math.min(maxEnd, Math.max(nextStart + 0.25, newEnd));
-            if (nextEnd <= nextStart + 0.05) return;
-            const clip = ensureClip(track, patternStart, patternEnd);
-            if (!record) {
-                record = {id: Core.uid('loop'), clipId: clipId || clip, start: patternStart,
-                    baseStart: patternStart, baseEnd: patternEnd, end: patternEnd};
-                loops.push(record);
+            const nextStart = Math.max(0, Number(newStart) || 0);
+            const nextEnd = Math.min(maxEnd, Math.max(nextStart + 0.25, Number(newEnd) || 0));
+            if (nextEnd <= nextStart + 0.05) return false;
+            const oldLen = patternEnd - patternStart;
+            let baseStart = patternStart;
+            let baseEnd = patternEnd;
+            let resetBase = false;
+            if (nextStart > baseStart && nextStart < baseEnd) {
+                baseStart = nextStart;
+            } else if (nextStart >= baseEnd) {
+                resetBase = true;
+                baseStart = nextStart;
+                baseEnd = Math.min(nextEnd, nextStart + originalLength);
             }
-            if (!record.id) record.id = Core.uid('loop');
-            if (clipId && !record.clipId) record.clipId = clipId;
-            const ownedId = clipId || record.clipId || clip;
-            let patternBaseStart = patternStart;
-            let patternBaseEnd = patternEnd;
-            if (nextStart > patternBaseStart && nextStart < patternBaseEnd) patternBaseStart = nextStart;
-            else if (nextStart >= patternBaseEnd) {
-                patternBaseStart = nextStart;
-                patternBaseEnd = Math.min(nextEnd, nextStart + originalLength);
+            if (nextEnd < baseEnd) baseEnd = nextEnd;
+            if (baseEnd <= baseStart + 0.05) {
+                resetBase = true;
+                baseStart = nextStart;
+                baseEnd = Math.min(nextEnd, nextStart + originalLength);
             }
-            if (nextEnd < patternBaseEnd) patternBaseEnd = nextEnd;
-            if (patternBaseEnd <= patternBaseStart + 0.05) {
-                patternBaseStart = nextStart;
-                patternBaseEnd = Math.min(nextEnd, nextStart + originalLength);
-            }
-            if (patternBaseEnd <= patternBaseStart + 0.05) return;
-            const owned = note => note.gen === record.id || note.clipId === ownedId;
-            const kept = [];
-            const trimmed = [];
-            for (const note of track.notes) {
-                if (!owned(note)) { kept.push(note); continue; }
-                const end = note.start + note.dur;
-                if (end <= nextStart + 1e-6 || note.start >= nextEnd - 1e-6) continue;
-                if (note.start < nextStart) {
-                    note.dur = end - nextStart;
-                    note.start = nextStart;
+            if (!(baseEnd > baseStart + 0.05)) return false;
+            const blocks = Model.loopBlocks(baseStart, baseEnd, nextStart, nextEnd);
+            const finalize = extra => {
+                if (!record) return;
+                record.start = nextStart;
+                record.end = nextEnd;
+                record.baseStart = baseStart;
+                record.baseEnd = baseEnd;
+                Object.assign(record, extra || {});
+                this.project.bars = Math.min(512, Math.max(this.project.bars, Math.ceil(nextEnd / bpb)));
+                this.onChange();
+            };
+
+            if (kind === 'notes') {
+                const clip = ensureClip(track, patternStart, patternEnd);
+                if (!record) {
+                    record = {id: Core.uid('loop'), kind: 'notes', clipId: clipId || clip,
+                        start: patternStart, baseStart: patternStart, baseEnd: patternEnd, end: patternEnd};
+                    loops.push(record);
                 }
-                if (note.start + note.dur > nextEnd) note.dur = nextEnd - note.start;
-                if (note.dur > 0.01) trimmed.push(note);
-            }
-            const source = trimmed
-                .filter(note => note.start >= patternBaseStart - 1e-6 && note.start < patternBaseEnd - 1e-6)
-                .map(note => ({pitch: note.pitch, offset: note.start - patternBaseStart, dur: note.dur, vel: note.vel}));
-            const length = patternBaseEnd - patternBaseStart;
-            const blocks = [patternBaseStart];
-            for (let block = patternBaseStart - length; block + length > nextStart - 1e-6; block -= length) {
-                if (block + length > nextStart + 1e-6) blocks.push(block);
-            }
-            for (let block = patternBaseStart + length; block < nextEnd - 1e-6; block += length) blocks.push(block);
-            const generated = [];
-            if (source.length) {
+                if (!record.id) record.id = Core.uid('loop');
+                if (!record.kind) record.kind = 'notes';
+                if (clipId && !record.clipId) record.clipId = clipId;
+                const ownedId = clipId || record.clipId || clip;
+                const owned = note => note.gen === record.id || note.clipId === ownedId;
+                const kept = [];
+                const trimmed = [];
+                for (const note of track.notes) {
+                    if (!owned(note)) { kept.push(note); continue; }
+                    const end = note.start + note.dur;
+                    if (end <= nextStart + 1e-6 || note.start >= nextEnd - 1e-6) continue;
+                    if (note.start < nextStart) { note.dur = end - nextStart; note.start = nextStart; }
+                    if (note.start + note.dur > nextEnd) note.dur = nextEnd - note.start;
+                    if (note.dur > 0.01) trimmed.push(note);
+                }
+                const source = trimmed
+                    .filter(note => note.start >= baseStart - 1e-6 && note.start < baseEnd - 1e-6)
+                    .map(note => ({pitch: note.pitch, offset: note.start - baseStart, dur: note.dur,
+                        vel: note.vel, clipId: note.clipId || ownedId}));
+                const generated = [];
                 blocks.forEach(block => {
                     source.forEach(item => {
                         let start = block + item.offset;
@@ -5956,19 +6103,103 @@ const Arrange = (() => {
                         }
                         dur = Math.min(dur, nextEnd - start);
                         if (dur <= 0.01) return;
-                        generated.push({id: Core.uid('n'), ...(block === patternBaseStart ? {} : {gen: record.id}),
+                        generated.push({id: Core.uid('n'), ...(block === baseStart ? {} : {gen: record.id}),
                             clipId: ownedId, pitch: item.pitch, start, dur, vel: item.vel});
                     });
                 });
+                track.notes = kept.concat(generated);
+                track.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+                finalize();
+                return true;
             }
-            track.notes = kept.concat(generated);
-            track.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
-            record.baseStart = patternBaseStart;
-            record.baseEnd = patternBaseEnd;
-            record.start = nextStart;
-            record.end = nextEnd;
-            this.project.bars = Math.min(512, Math.max(this.project.bars, Math.ceil(nextEnd / bpb)));
-            this.onChange();
+
+            if (kind === 'audio') {
+                const clip = clipRef;
+                if (!clip) return false;
+                if (!record) {
+                    record = {id: Core.uid('loop'), kind: 'audio', clipId: clip.id,
+                        start: patternStart, baseStart: patternStart, baseEnd: patternEnd, end: patternEnd,
+                        baseOffset: Number(clip.offset) || 0,
+                        basePeaks: Array.isArray(clip.peaks) ? clip.peaks.slice() : []};
+                    loops.push(record);
+                }
+                if (!record.id) record.id = Core.uid('loop');
+                record.kind = 'audio';
+                record.clipId = clip.id;
+                let baseOffset = Number.isFinite(Number(record.baseOffset)) ? Number(record.baseOffset) : (Number(clip.offset) || 0);
+                let basePeaks = Array.isArray(record.basePeaks) ? record.basePeaks.slice() : (Array.isArray(clip.peaks) ? clip.peaks.slice() : []);
+                if (resetBase && baseEnd - baseStart < oldLen - 1e-6) {
+                    basePeaks = slicePeakRange(basePeaks, patternStart, patternEnd,
+                        patternStart, patternStart + (baseEnd - baseStart));
+                }
+                if (!resetBase) {
+                    const bpm = this.project.bpm || 120;
+                    const secPerBeat = 60 / bpm;
+                    const rate = Model.audioPlaybackRate(clip);
+                    const trimLeft = Math.max(0, baseStart - patternStart);
+                    if (trimLeft > 1e-6) baseOffset += trimLeft * secPerBeat * rate;
+                    basePeaks = slicePeakRange(basePeaks, patternStart, patternEnd, baseStart, baseEnd);
+                }
+                clip.start = nextStart;
+                clip.dur = nextEnd - nextStart;
+                const baseLength = baseEnd - baseStart;
+                const phase = (((nextStart - baseStart) % baseLength) + baseLength) % baseLength;
+                const bpm = this.project.bpm || 120;
+                clip.offset = baseOffset + phase * (60 / bpm) * Model.audioPlaybackRate(clip);
+                clip.peaks = repeatPeakRange(basePeaks, baseStart, baseEnd, nextStart, nextEnd);
+                finalize({baseOffset, basePeaks});
+                return true;
+            }
+
+            if (kind === 'automation') {
+                const clip = clipRef;
+                const auto = autoRef;
+                if (!clip || !auto) return false;
+                if (!record) {
+                    record = {id: Core.uid('loop'), kind: 'automation', clipId: clip.id, autoId: auto.id,
+                        start: clip.start, baseStart: clip.start, baseEnd: clip.end, end: clip.end};
+                    loops.push(record);
+                }
+                if (!record.id) record.id = Core.uid('loop');
+                record.kind = 'automation';
+                record.clipId = clip.id;
+                record.autoId = auto.id;
+                const oldClipStart = clip.start;
+                const oldClipEnd = clip.end;
+                const oldBasePoints = (auto.points || [])
+                    .filter(point => !record.id || point.gen !== record.id)
+                    .filter(point => point.beat >= patternStart - 1e-6 && point.beat <= patternEnd + 1e-6)
+                    .map(point => ({beat: point.beat, value: point.value, curve: !!point.curve}));
+                const source = resetBase
+                    ? oldBasePoints.map(point => ({offset: point.beat - patternStart, value: point.value, curve: point.curve}))
+                    : oldBasePoints.filter(point => point.beat >= baseStart - 1e-6 && point.beat <= baseEnd + 1e-6)
+                        .map(point => ({offset: point.beat - baseStart, value: point.value, curve: point.curve}));
+                const kept = (auto.points || []).filter(point => {
+                    if (point.gen === record.id) return false;
+                    const owned = point.beat >= oldClipStart - 1e-6 && point.beat <= oldClipEnd + 1e-6;
+                    return !owned;
+                });
+                const generated = [];
+                const seen = new Set();
+                blocks.forEach(block => {
+                    source.forEach(item => {
+                        const beat = block + item.offset;
+                        if (beat < nextStart - 1e-6 || beat > nextEnd + 1e-6) return;
+                        if (block !== baseStart && (beat < block - 1e-6 || beat > block + (baseEnd - baseStart) + 1e-6)) return;
+                        const key = Math.round(beat * 1e6);
+                        if (seen.has(key)) return;
+                        seen.add(key);
+                        generated.push({beat, value: item.value, curve: !!item.curve,
+                            ...(block === baseStart ? {} : {gen: record.id})});
+                    });
+                });
+                auto.points = kept.concat(generated).sort((a, b) => a.beat - b.beat).slice(0, 512);
+                clip.start = nextStart;
+                clip.end = nextEnd;
+                finalize();
+                return true;
+            }
+            return false;
         }
 
         clipsInRect(rect) {
@@ -6051,6 +6282,13 @@ const Arrange = (() => {
             clip.id = id;
             clip.explicit = true;
             return id;
+        }
+
+        edgeDirection(x, startX, endX, ready) {
+            const wide = endX - startX >= 24;
+            const right = (ready && Math.abs(endX + 12 - x) < 24) || (wide && Math.abs(endX - x) <= 10);
+            const left = (ready && Math.abs(startX - x) < 24) || (wide && Math.abs(startX - x) <= 10);
+            return right ? 'right' : left ? 'left' : null;
         }
 
         clipAt(x, y) {
@@ -6381,22 +6619,7 @@ const Arrange = (() => {
                             ctx.stroke();
                         });
                     }
-                    if (this.drag && this.drag.track === track &&
-                        (this.drag.mode === 'loop-right' || this.drag.mode === 'loop-left')) {
-                        const from = this.drag.mode === 'loop-right' ? this.drag.baseEnd : this.drag.loopStart;
-                        const to = this.drag.mode === 'loop-right' ? this.drag.loopEnd : this.drag.baseStart;
-                        if (to > from + 0.001) {
-                            ctx.globalAlpha = 0.28;
-                            ctx.fillStyle = track.color;
-                            ctx.fillRect(this.xOf(from), y, Math.max(2, (to - from) * this.ppb), h);
-                            ctx.globalAlpha = 1;
-                            ctx.setLineDash([4, 3]);
-                            ctx.strokeStyle = '#ffffff';
-                            ctx.lineWidth = 1;
-                            ctx.strokeRect(this.xOf(from) + 0.5, y + 0.5, Math.max(2, (to - from) * this.ppb), h);
-                            ctx.setLineDash([]);
-                        }
-                    }
+                    this.drawLoopPreview(track, clip, y, h);
                     ctx.globalAlpha = 1;
                 });
 
@@ -6471,22 +6694,7 @@ const Arrange = (() => {
                             ctx.stroke();
                         });
                     }
-                    if (this.drag && this.drag.track === track &&
-                        (this.drag.mode === 'loop-right' || this.drag.mode === 'loop-left')) {
-                        const from = this.drag.mode === 'loop-right' ? this.drag.baseEnd : this.drag.loopStart;
-                        const to = this.drag.mode === 'loop-right' ? this.drag.loopEnd : this.drag.baseStart;
-                        if (to > from + 0.001) {
-                            ctx.globalAlpha = 0.28;
-                            ctx.fillStyle = track.color;
-                            ctx.fillRect(this.xOf(from), y, Math.max(2, (to - from) * this.ppb), h);
-                            ctx.globalAlpha = 1;
-                            ctx.setLineDash([4, 3]);
-                            ctx.strokeStyle = '#ffffff';
-                            ctx.lineWidth = 1;
-                            ctx.strokeRect(this.xOf(from) + 0.5, y + 0.5, Math.max(2, (to - from) * this.ppb), h);
-                            ctx.setLineDash([]);
-                        }
-                    }
+                    this.drawLoopPreview(track, clip, y, h);
                     ctx.globalAlpha = 1;
                 });
             });
@@ -6632,6 +6840,22 @@ const Arrange = (() => {
                     const clips = auto.clips || [];
                     const insideClip = clips.filter(clip => beat >= clip.start - 1e-6 && beat <= clip.end + 1e-6)[0] || null;
                     const inside = !!insideClip;
+                    const edgeClip = insideClip || clips.find(clip => p.x >= this.xOf(clip.start) - 12 && p.x <= this.xOf(clip.end) + 12) || null;
+                    const edgeReady = edgeClip && this.state.clipSel &&
+                        this.state.clipSel.trackId === autoRow.track.id && this.state.clipSel.clipId === edgeClip.id;
+                    const edge = edgeClip ? this.edgeDirection(p.x, this.xOf(edgeClip.start), this.xOf(edgeClip.end), !!edgeReady) : null;
+                    if (edgeClip && edge) {
+                        this.state.clipSel = {trackId: autoRow.track.id, start: edgeClip.start, end: edgeClip.end, kind: 'automation', clipId: edgeClip.id, autoId: auto.id};
+                        this.drag = {
+                            mode: edge === 'right' ? 'loop-right' : 'loop-left',
+                            loopKind: 'automation', kind: 'automation', track: autoRow.track, auto, clip: edgeClip, top,
+                            startX: p.x, startY: p.y, moved: false,
+                            baseStart: edgeClip.start, baseEnd: edgeClip.end,
+                            loopStart: edgeClip.start, loopEnd: edgeClip.end
+                        };
+                        this.render();
+                        return;
+                    }
                     if (insideClip) {
                         this.state.clipSel = {trackId: autoRow.track.id, start: insideClip.start, end: insideClip.end, kind: 'automation', clipId: insideClip.id, autoId: auto.id};
                         this.drag = {
@@ -6677,6 +6901,20 @@ const Arrange = (() => {
                 const volumeHit = this.volumeClipAt(p.x, p.y);
                 if (volumeHit) {
                     this.state.clipSel = {trackId: volumeHit.track.id, start: volumeHit.clip.start, end: volumeHit.clip.end, kind: 'volume', clipId: volumeHit.clip.id, autoId: volumeHit.auto.id};
+                    const edgeReady = this.state.clipReady && this.state.clipReady.trackId === volumeHit.track.id &&
+                        Math.abs(this.state.clipReady.start - volumeHit.clip.start) < 1e-6;
+                    const edge = this.edgeDirection(p.x, this.xOf(volumeHit.clip.start), this.xOf(volumeHit.clip.end), !!edgeReady);
+                    if (edge) {
+                        this.drag = {
+                            mode: edge === 'right' ? 'loop-right' : 'loop-left',
+                            loopKind: 'automation', kind: 'volume', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
+                            startX: p.x, startY: p.y, moved: false,
+                            baseStart: volumeHit.clip.start, baseEnd: volumeHit.clip.end,
+                            loopStart: volumeHit.clip.start, loopEnd: volumeHit.clip.end
+                        };
+                        this.render();
+                        return;
+                    }
                     this.render();
                     this.drag = {
                         mode: 'volume-move', track: volumeHit.track, auto: volumeHit.auto, clip: volumeHit.clip, top: volumeHit.top,
@@ -6710,15 +6948,20 @@ const Arrange = (() => {
                     const ready = selected && this.state.clipReady &&
                         this.state.clipReady.trackId === hit.track.id &&
                         Math.abs(this.state.clipReady.start - hit.clip.start) < 1e-6;
+                    const endX = this.xOf(hit.kind === 'audio' ? hit.clip.start + hit.clip.dur : hit.clip.end);
+                    const startX = this.xOf(hit.clip.start);
+                    const edge = this.edgeDirection(p.x, startX, endX, ready);
                     if (hit.kind === 'audio') {
                         this.state.audioSel = {trackId: hit.track.id, clipId: hit.clip.id};
-                        const endX = this.xOf(hit.clip.start + hit.clip.dur) + 12;
-                        const nearEnd = ready && Math.abs(endX - p.x) < 24;
+                        const clipEnd = hit.clip.start + hit.clip.dur;
                         this.drag = {
                             kind: 'audio',
-                            mode: nearEnd ? 'audio-stretch' : 'audio-move',
+                            loopKind: 'audio',
+                            mode: edge ? 'loop-' + edge : 'audio-move',
                             baseStart: hit.clip.start,
-                            baseEnd: hit.clip.start + hit.clip.dur,
+                            baseEnd: clipEnd,
+                            loopStart: hit.clip.start,
+                            loopEnd: clipEnd,
                             track: hit.track,
                             clip: hit.clip,
                             grabBeat: beat,
@@ -6731,13 +6974,9 @@ const Arrange = (() => {
                         return;
                     }
                     this.state.audioSel = null;
-                    const endX = this.xOf(hit.clip.end);
-                    const startX = this.xOf(hit.clip.start);
-                    const wide = endX - startX >= 24;
-                    const nearRight = (ready && Math.abs(endX + 12 - p.x) < 24) || (wide && Math.abs(endX - p.x) <= 10);
-                    const nearLeft = (ready && Math.abs(startX - p.x) < 24) || (wide && Math.abs(startX - p.x) <= 10);
                     this.drag = {
-                        mode: nearRight ? 'loop-right' : nearLeft ? 'loop-left' : 'move',
+                        mode: edge ? 'loop-' + edge : 'move',
+                        loopKind: 'notes',
                         kind: 'notes',
                         originTrackId: hit.track.id,
                         targetTrackId: hit.track.id,
@@ -6907,13 +7146,6 @@ const Arrange = (() => {
                     this.render();
                     return;
                 }
-                if (drag.mode === 'audio-stretch') {
-                    const end = Math.max(drag.clip.start + 0.05, this.snap(this.beatAt(p.x)));
-                    drag.clip.dur = Math.max(0.05, end - drag.clip.start);
-                    this.onChange();
-                    this.render();
-                    return;
-                }
                 if (drag.mode === 'loop-right') {
                     drag.loopEnd = Math.max(drag.baseStart + 0.25, this.snap(this.beatAt(p.x)));
                     this.render();
@@ -7004,14 +7236,29 @@ const Arrange = (() => {
                 }
                 if (drag.mode === 'loop-right' || drag.mode === 'loop-left') {
                     if (drag.moved) {
-                        if (drag.clip && drag.clip.region) {
+                        if (drag.clip && drag.clip.region && drag.loopKind !== 'automation' && drag.loopKind !== 'audio') {
                             this.stretchRegion(drag.track, drag.clip, drag.loopStart, drag.loopEnd);
                         } else {
-                            this.rebuildLoop(drag.track, drag.baseStart, drag.baseEnd, drag.loopStart, drag.loopEnd, drag.clip.id);
+                            this.resizeLoop(drag.track, {
+                                kind: drag.loopKind || (drag.kind === 'audio' ? 'audio' : drag.kind === 'automation' || drag.kind === 'volume' ? 'automation' : 'notes'),
+                                clip: drag.clip,
+                                auto: drag.auto
+                            }, drag.loopStart, drag.loopEnd);
                         }
-                        this.state.clipSel = {trackId: drag.track.id, start: drag.loopStart, end: drag.loopEnd, kind: 'notes'};
+                        if (drag.loopKind === 'audio') {
+                            this.state.clipSel = {trackId: drag.track.id, start: drag.clip.start,
+                                end: drag.clip.start + drag.clip.dur, kind: 'audio', clipId: drag.clip.id};
+                            this.state.audioSel = {trackId: drag.track.id, clipId: drag.clip.id};
+                        } else if (drag.loopKind === 'automation') {
+                            this.state.clipSel = {trackId: drag.track.id, start: drag.clip.start, end: drag.clip.end,
+                                kind: drag.kind === 'volume' ? 'volume' : 'automation', clipId: drag.clip.id, autoId: drag.auto.id};
+                        } else {
+                            this.state.clipSel = {trackId: drag.track.id, start: drag.loopStart, end: drag.loopEnd, kind: 'notes'};
+                        }
                         this.onEdit();
                         this.render();
+                    } else if (drag.loopKind === 'automation' && drag.auto && this.onVolumeClipMenu) {
+                        this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
                     } else {
                         this.handleClipTap(drag, event);
                     }
@@ -13137,6 +13384,7 @@ const UI = (() => {
             const el = Widgets.el;
             this.closeClipMenu();
             this.state.clipSel = {trackId: track.id, start: clip.start, end: clip.end, kind: 'volume', clipId: clip.id, autoId: auto.id};
+            this.state.clipReady = {trackId: track.id, start: clip.start, end: clip.end};
             this.arrange.render();
             const item = (label, handler, disabled) => el('button', {
                 class: 'gmw-clip-item' + (disabled ? ' disabled' : ''),
