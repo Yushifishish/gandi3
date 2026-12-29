@@ -733,7 +733,7 @@ const Model = (() => {
     const createAudioClip = (options) => {
         const opts = options || {};
         const gain = opts.gain == null ? 1 : Number(opts.gain);
-        return {
+        const clip = {
             id: Core.uid('ac'),
             sampleId: opts.sampleId || '',
             name: String(opts.name || '音频').slice(0, 60),
@@ -746,6 +746,9 @@ const Model = (() => {
             reverse: !!opts.reverse,
             peaks: (opts.peaks || []).slice(0, 512).map(value => Core.clamp(Number(value) || 0, 0, 1))
         };
+        const tempo = Number(opts.tempo);
+        if (Number.isFinite(tempo) && tempo > 0) clip.tempo = Core.clamp(tempo, 20, 300);
+        return clip;
     };
 
     const addAudioClip = (track, options) => {
@@ -755,8 +758,14 @@ const Model = (() => {
         return clip;
     };
 
-    const audioPlaybackRate = clip => Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) *
-        Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+    const audioPlaybackRate = (clip, bpm) => {
+        const current = Number(bpm) || 120;
+        const tempo = Number(clip && clip.tempo);
+        const base = Number.isFinite(tempo) && tempo > 0 ? tempo : current;
+        return (current / base) *
+            Math.pow(2, Core.clamp(Number(clip && clip.pitch) || 0, -24, 24) / 12) *
+            Core.clamp(Number(clip && clip.speed) || 1, 0.25, 4);
+    };
 
     const loopBlocks = (baseStart, baseEnd, from, to) => {
         const length = baseEnd - baseStart;
@@ -787,7 +796,8 @@ const Model = (() => {
         const baseEnd = record.baseEnd;
         const baseLen = baseEnd - baseStart;
         const clipEnd = clip.start + clip.dur;
-        const secPerBeat = 60 / (Number(project && project.bpm) || 120);
+        const bpm = Number(project && project.bpm) || 120;
+        const secPerBeat = 60 / bpm;
         const baseOffset = Number.isFinite(Number(record.baseOffset)) ? Number(record.baseOffset) : (clip.offset || 0);
         const pieces = loopBlocks(baseStart, baseEnd, clip.start, clipEnd).map(block => {
             const start = Math.max(clip.start, block);
@@ -796,7 +806,7 @@ const Model = (() => {
             return Object.assign({}, clip, {
                 start,
                 dur: end - start,
-                offset: baseOffset + (start - block) * secPerBeat * audioPlaybackRate(clip)
+                offset: baseOffset + (start - block) * secPerBeat * audioPlaybackRate(clip, bpm)
             });
         }).filter(Boolean);
         return pieces.length ? pieces : [clip];
@@ -1303,7 +1313,7 @@ const Model = (() => {
                 track.audio.forEach(clip => {
                     if (clip.start < at - 1e-6 && clip.start + clip.dur > at + 1e-6) {
                         const rest = clip.start + clip.dur - at;
-                        const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+                        const rate = audioPlaybackRate(clip, project.bpm);
                         const offset = (clip.offset || 0) + Core.beatToTime(at - clip.start, project.bpm) * rate;
                         const total = Math.max(1, (clip.peaks || []).length);
                         const cut = Math.max(1, Math.min(total - 1, Math.round(((at - clip.start) / clip.dur) * total)));
@@ -1314,7 +1324,8 @@ const Model = (() => {
                         extraClips.push(createAudioClip({
                             sampleId: clip.sampleId, name: clip.name, start: at, dur: rest,
                             offset, peaks: rightPeaks,
-                            gain: clip.gain, pitch: clip.pitch, speed: clip.speed, reverse: clip.reverse
+                            gain: clip.gain, pitch: clip.pitch, speed: clip.speed, reverse: clip.reverse,
+                            tempo: clip.tempo
                         }));
                         changed += 1;
                     }
@@ -1354,7 +1365,8 @@ const Model = (() => {
                 automation: t.automation || [],
                 audio: (t.audio || []).map(clip => ({
                     id: clip.id, sampleId: clip.sampleId, name: clip.name, start: clip.start, dur: clip.dur,
-                    offset: clip.offset, gain: clip.gain, pitch: clip.pitch || 0, speed: clip.speed || 1, reverse: !!clip.reverse, peaks: clip.peaks
+                    offset: clip.offset, gain: clip.gain, pitch: clip.pitch || 0, speed: clip.speed || 1, reverse: !!clip.reverse,
+                    tempo: clip.tempo, peaks: clip.peaks
                 })),
                 ccLinks: t.ccLinks || [],
                 drumPads: t.drumPads || [],
@@ -2440,7 +2452,7 @@ const Zip = (() => {
 
 /* GMW · 音频引擎：合成器、鼓机、混音总线、播放调度、离线渲染 */
 const Engine = (() => {
-    const audioPlaybackRate = clip => Model.audioPlaybackRate(clip);
+    const audioPlaybackRate = (clip, bpm) => Model.audioPlaybackRate(clip, bpm);
 
     const soloEffectIds = project => {
         const ids = new Set();
@@ -3619,7 +3631,7 @@ const Engine = (() => {
             if (!dest) return;
             const beatSeconds = 60 / (this.currentBpm || 120);
             const offset = Math.max(0, clip.offset || 0);
-            const rate = audioPlaybackRate(clip);
+            const rate = audioPlaybackRate(clip, this.currentBpm);
             const beats = Math.min(clip.dur, maxDuration == null ? Infinity : maxDuration);
             const sourceDuration = Math.min(buffer.duration - offset, beats * beatSeconds * rate);
             if (sourceDuration <= 0) return;
@@ -4006,7 +4018,7 @@ const Engine = (() => {
                         }
                         if (fresh && clip.start < from && clip.start + clip.dur > from) {
                             const skipped = Core.beatToTime(from - clip.start, project.bpm);
-                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
+                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip, project.bpm);
                             const remaining = Math.max(0.02, clip.dur - (from - clip.start));
                             this.scheduleAudio(track, Object.assign({}, clip, {offset, dur: remaining}), this.beatTime(from), null);
                         }
@@ -4016,7 +4028,7 @@ const Engine = (() => {
                         const mappedFrom = this.mapBeat(from);
                         if (clip.start < mappedFrom && clip.start + clip.dur > mappedFrom) {
                             const skipped = Core.beatToTime(mappedFrom - clip.start, project.bpm);
-                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip);
+                            const offset = (clip.offset || 0) + skipped * audioPlaybackRate(clip, project.bpm);
                             const remaining = Math.min(clip.dur - (mappedFrom - clip.start), Math.max(0.02, regionEnd - mappedFrom));
                             this.scheduleAudio(track, Object.assign({}, clip, {offset, dur: remaining}), this.beatTime(from), null, Math.max(0.02, regionEnd - mappedFrom));
                         }
@@ -4267,7 +4279,7 @@ const Engine = (() => {
                             const slice = overlap(piece);
                             if (!slice) return;
                             const skipped = Core.beatToTime(slice.start - piece.start, bpm);
-                            const offset = (piece.offset || 0) + skipped * audioPlaybackRate(piece);
+                            const offset = (piece.offset || 0) + skipped * audioPlaybackRate(piece, bpm);
                             this.scheduleAudio(track, {...piece, ...slice, offset}, beatTime(slice.start), graph);
                         });
                     });
@@ -6135,7 +6147,7 @@ const Arrange = (() => {
                 if (!resetBase) {
                     const bpm = this.project.bpm || 120;
                     const secPerBeat = 60 / bpm;
-                    const rate = Model.audioPlaybackRate(clip);
+                    const rate = Model.audioPlaybackRate(clip, bpm);
                     const trimLeft = Math.max(0, baseStart - patternStart);
                     if (trimLeft > 1e-6) baseOffset += trimLeft * secPerBeat * rate;
                     basePeaks = slicePeakRange(basePeaks, patternStart, patternEnd, baseStart, baseEnd);
@@ -6145,7 +6157,7 @@ const Arrange = (() => {
                 const baseLength = baseEnd - baseStart;
                 const phase = (((nextStart - baseStart) % baseLength) + baseLength) % baseLength;
                 const bpm = this.project.bpm || 120;
-                clip.offset = baseOffset + phase * (60 / bpm) * Model.audioPlaybackRate(clip);
+                clip.offset = baseOffset + phase * (60 / bpm) * Model.audioPlaybackRate(clip, bpm);
                 clip.peaks = repeatPeakRange(basePeaks, baseStart, baseEnd, nextStart, nextEnd);
                 finalize({baseOffset, basePeaks});
                 return true;
@@ -8254,16 +8266,6 @@ const Panels = (() => {
             typeof row[1] === 'string' ? el('b', {text: row[1]}) : row[1]
         ])));
         node.append(el('div', {class: 'gmw-drawer-sub', text: '工程信息'}), info);
-
-        const bpmRow = el('div', {class: 'gmw-tempo'}, [
-            el('button', {html: '<span class="gmw-ico minus"></span>', title: '减 1 BPM', onclick: () => ui.nudgeBpm(-1)}),
-            el('div', {class: 'gmw-tempo-val'}, [
-                el('b', {text: String(project.bpm)}),
-                el('span', {text: 'BPM'})
-            ]),
-            el('button', {html: '<span class="gmw-ico plus"></span>', title: '加 1 BPM', onclick: () => ui.nudgeBpm(1)})
-        ]);
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '速度'}), bpmRow);
 
         const meterSelect = el('select', {onchange: event => ui.setBeatsPerBar(Number(event.target.value))});
         [2, 3, 4, 5, 6, 7, 12].forEach(beats => {
@@ -12299,12 +12301,17 @@ const UI = (() => {
                 this.bpmTapBtn = el('button', {
                     class: 'gmw-bpm-round s-tap', text: 'TAP', title: '点按测速', onclick: () => this.tapTempo()
                 });
-                const panel = el('div', {class: 'gmw-bpm-editor'}, [
-                    this.metroPanelBtn,
-                    el('div', {class: 'gmw-bpm-center'}, [
+                const bpmRow = el('div', {class: 'gmw-tempo'}, [
+                    el('button', {html: '<span class="gmw-ico minus"></span>', title: '减 1 BPM', onclick: () => this.nudgeBpm(-1)}),
+                    el('div', {class: 'gmw-bpm-center gmw-tempo-val'}, [
                         this.bpmBig,
                         el('span', {class: 'gmw-bpm-unit', text: 'BPM'})
                     ]),
+                    el('button', {html: '<span class="gmw-ico plus"></span>', title: '加 1 BPM', onclick: () => this.nudgeBpm(1)})
+                ]);
+                const panel = el('div', {class: 'gmw-bpm-editor'}, [
+                    this.metroPanelBtn,
+                    bpmRow,
                     this.bpmTapBtn
                 ]);
                 overlay.append(
@@ -12359,12 +12366,12 @@ const UI = (() => {
 
         setBpm(value, commit) {
             const project = this.state.project;
+            const previous = Number(project.bpm) > 0 ? project.bpm : 120;
+            (project.tracks || []).forEach(track => (track.audio || []).forEach(clip => {
+                if (!(Number(clip.tempo) > 0)) clip.tempo = previous;
+            }));
             project.bpm = Core.clamp(Math.round(Number(value) || 120), 20, 300);
             this.syncBpmValue();
-            if (this.drawers.project) {
-                const shown = this.projectDrawer.querySelector('.gmw-tempo-val b');
-                if (shown) shown.textContent = String(project.bpm);
-            }
             if (commit !== false) {
                 if (this.playing) this.startPlayback(this.state.playhead);
                 this.commit();
@@ -12458,7 +12465,7 @@ const UI = (() => {
             const start = Math.max(0, Math.round((this.state.playhead || 0) / grid) * grid);
             const clip = Model.addAudioClip(track, {
                 sampleId: id, name: name || '音频', start, dur: beats, offset: 0,
-                peaks: Samples.peaksOf(buffer)
+                tempo: project.bpm, peaks: Samples.peaksOf(buffer)
             });
             this.commit();
             this.refreshAll();
@@ -12640,7 +12647,7 @@ const UI = (() => {
                 audio.forEach(clip => {
                     const clone = Model.createAudioClip({
                         sampleId: clip.sampleId, name: clip.name, start: Math.max(0, clip.start + shift),
-                        dur: clip.dur, offset: clip.offset, peaks: clip.peaks
+                        dur: clip.dur, offset: clip.offset, peaks: clip.peaks, tempo: clip.tempo
                     });
                     clone.gain = clip.gain == null ? 1 : clip.gain;
                     track.audio.push(clone);
@@ -13957,14 +13964,14 @@ const UI = (() => {
             }
             if (kind === 'audio') {
                 const rest = bounds.end - at;
-                const rate = Math.pow(2, Core.clamp(Number(clip.pitch) || 0, -24, 24) / 12) * Core.clamp(Number(clip.speed) || 1, 0.25, 4);
+                const rate = Model.audioPlaybackRate(clip, this.state.project.bpm);
                 const offset = (clip.offset || 0) + Core.beatToTime(at - clip.start, this.state.project.bpm) * rate;
                 const total = Math.max(1, clip.peaks.length);
                 const cut = Math.max(1, Math.min(total - 1, Math.round(((at - clip.start) / clip.dur) * total)));
                 const right = Model.createAudioClip({
                     sampleId: clip.sampleId, name: clip.name, start: at, dur: rest, offset,
                     gain: clip.gain, pitch: clip.pitch, speed: clip.speed, reverse: clip.reverse,
-                    peaks: clip.peaks.slice(cut)
+                    peaks: clip.peaks.slice(cut), tempo: clip.tempo
                 });
                 clip.dur = at - clip.start;
                 clip.peaks = clip.peaks.slice(0, cut);
