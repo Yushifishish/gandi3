@@ -1383,12 +1383,17 @@ const Model = (() => {
                 end: Math.max(0, Number(item.end) || 0)
             })).filter(item => item.end > item.start + 0.01);
         track.clipLoops = (Array.isArray(raw.clipLoops) ? raw.clipLoops : []).slice(0, 64)
-            .map(item => ({
-                start: Math.max(0, Number(item.start) || 0),
-                baseStart: Math.max(0, Number(item.baseStart) || 0),
-                baseEnd: Math.max(0, Number(item.baseEnd) || 0),
-                end: Math.max(0, Number(item.end) || 0)
-            }));
+            .map(item => {
+                const loop = {
+                    start: Math.max(0, Number(item.start) || 0),
+                    baseStart: Math.max(0, Number(item.baseStart) || 0),
+                    baseEnd: Math.max(0, Number(item.baseEnd) || 0),
+                    end: Math.max(0, Number(item.end) || 0)
+                };
+                if (typeof item.id === 'string' && item.id) loop.id = item.id;
+                if (typeof item.clipId === 'string' && item.clipId) loop.clipId = item.clipId;
+                return loop;
+            });
         track.clipCuts = (Array.isArray(raw.clipCuts) ? raw.clipCuts : []).slice(0, 256)
             .map(value => Math.max(0, Number(value) || 0)).sort((a, b) => a - b);
         track.drumSamples = {};
@@ -5843,48 +5848,56 @@ const Arrange = (() => {
             return list;
         }
 
-        rebuildLoop(track, baseStart, baseEnd, newStart, newEnd) {
-            const length = baseEnd - baseStart;
-            if (length <= 0.05) return;
-            ensureClip(track, baseStart, baseEnd);
-            const source = track.notes
-                .filter(note => note.start >= baseStart - 1e-6 && note.start < baseEnd - 1e-6)
-                .map(note => ({pitch: note.pitch, offset: note.start - baseStart, dur: note.dur, vel: note.vel, clipId: note.clipId}));
-            if (!source.length) return;
+        rebuildLoop(track, baseStart, baseEnd, newStart, newEnd, clipId) {
+            const near = (a, b) => Math.abs(a - b) < 1e-3;
             const loops = track.clipLoops || (track.clipLoops = []);
-            let record = loops.filter(item => Math.abs(item.baseStart - baseStart) < 1e-3)[0];
+            let record = loops.find(item => item && ((clipId && item.clipId === clipId)
+                || near(item.start, baseStart) || near(item.start, newStart)
+                || near(item.baseStart, baseStart)));
+            let patternStart = baseStart;
+            let patternEnd = baseEnd;
+            if (record && record.baseEnd > record.baseStart + 0.05) {
+                patternStart = record.baseStart;
+                patternEnd = record.baseEnd;
+            }
+            const length = patternEnd - patternStart;
+            if (length <= 0.05) return;
+            const bpb = this.project.beatsPerBar || 4;
+            const maxEnd = 512 * bpb;
+            const nextStart = Math.max(0, newStart);
+            const nextEnd = Math.min(maxEnd, Math.max(nextStart + 0.25, newEnd));
+            if (nextEnd <= patternStart + 0.05) return;
+            const clip = ensureClip(track, patternStart, patternEnd);
             if (!record) {
-                record = {id: Core.uid('loop'), start: baseStart, baseStart, baseEnd, end: baseEnd};
+                record = {id: Core.uid('loop'), clipId: clipId || clip, start: patternStart,
+                    baseStart: patternStart, baseEnd: patternEnd, end: patternEnd};
                 loops.push(record);
             }
             if (!record.id) record.id = Core.uid('loop');
-            if (Math.abs(newStart - record.start) < 1e-6 && Math.abs(newEnd - record.end) < 1e-6) return;
-
+            if (clipId && !record.clipId) record.clipId = clipId;
+            const source = track.notes
+                .filter(note => note.gen !== record.id && note.start >= patternStart - 1e-6 && note.start < patternEnd - 1e-6)
+                .map(note => ({pitch: note.pitch, offset: note.start - patternStart, dur: note.dur, vel: note.vel, clipId: note.clipId || clipId || clip}));
+            if (!source.length) return;
+            const generated = [];
+            const add = (block, item) => {
+                const start = block + item.offset;
+                if (start < nextStart - 1e-6 || start >= nextEnd - 1e-6) return;
+                generated.push({id: Core.uid('n'), gen: record.id, clipId: item.clipId,
+                    pitch: item.pitch, start, dur: item.dur, vel: item.vel});
+            };
+            for (let block = patternEnd; block < nextEnd - 1e-6; block += length) {
+                source.forEach(item => add(block, item));
+            }
+            for (let block = patternStart - length; block + length > nextStart - 1e-6; block -= length) {
+                source.forEach(item => add(block, item));
+            }
             track.notes = track.notes.filter(note => note.gen !== record.id);
-
-            for (let block = baseEnd; block < newEnd - 1e-6; block += length) {
-                source.forEach(item => {
-                    const start = block + item.offset;
-                    if (start < newEnd - 1e-6) {
-                        track.notes.push({id: Core.uid(), gen: record.id, clipId: item.clipId, pitch: item.pitch, start, dur: item.dur, vel: item.vel});
-                    }
-                });
-            }
-            for (let block = baseStart - length; block + length > newStart - 1e-6; block -= length) {
-                source.forEach(item => {
-                    const start = block + item.offset;
-                    if (start >= newStart - 1e-6) {
-                        track.notes.push({id: Core.uid(), gen: record.id, clipId: item.clipId, pitch: item.pitch, start, dur: item.dur, vel: item.vel});
-                    }
-                });
-            }
+            track.notes = track.notes.concat(generated);
             track.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
-            if (record) {
-                record.start = newStart;
-                record.end = newEnd;
-            } else {
-                loops.push({start: newStart, baseStart, baseEnd, end: newEnd});
-            }
+            record.start = nextStart;
+            record.end = nextEnd;
+            this.project.bars = Math.min(512, Math.max(this.project.bars, Math.ceil(nextEnd / bpb)));
             this.onChange();
         }
 
@@ -5915,8 +5928,10 @@ const Arrange = (() => {
         stretchRegion(track, clip, start, end) {
             const region = (track.clipRegions || []).filter(item => item.id === clip.id)[0];
             if (!region) return;
+            const bpb = this.project.beatsPerBar || 4;
             region.start = Math.max(0, start);
-            region.end = Math.max(region.start + 0.25, end);
+            region.end = Math.min(512 * bpb, Math.max(region.start + 0.25, end));
+            this.project.bars = Math.min(512, Math.max(this.project.bars, Math.ceil(region.end / bpb)));
         }
 
         moveClipToTrack(drag, targetId) {
@@ -6646,8 +6661,11 @@ const Arrange = (() => {
                         return;
                     }
                     this.state.audioSel = null;
-                    const nearRight = ready && Math.abs(this.xOf(hit.clip.end) + 12 - p.x) < 24;
-                    const nearLeft = ready && Math.abs(this.xOf(hit.clip.start) - p.x) < 24;
+                    const endX = this.xOf(hit.clip.end);
+                    const startX = this.xOf(hit.clip.start);
+                    const wide = endX - startX >= 24;
+                    const nearRight = (ready && Math.abs(endX + 12 - p.x) < 24) || (wide && Math.abs(endX - p.x) <= 10);
+                    const nearLeft = (ready && Math.abs(startX - p.x) < 24) || (wide && Math.abs(startX - p.x) <= 10);
                     this.drag = {
                         mode: nearRight ? 'loop-right' : nearLeft ? 'loop-left' : 'move',
                         kind: 'notes',
@@ -6919,7 +6937,7 @@ const Arrange = (() => {
                         if (drag.clip && drag.clip.region) {
                             this.stretchRegion(drag.track, drag.clip, drag.loopStart, drag.loopEnd);
                         } else {
-                            this.rebuildLoop(drag.track, drag.baseStart, drag.baseEnd, drag.loopStart, drag.loopEnd);
+                            this.rebuildLoop(drag.track, drag.baseStart, drag.baseEnd, drag.loopStart, drag.loopEnd, drag.clip.id);
                         }
                         this.state.clipSel = {trackId: drag.track.id, start: drag.loopStart, end: drag.loopEnd, kind: 'notes'};
                         this.onEdit();
@@ -11087,8 +11105,13 @@ const UI = (() => {
                 }));
             });
             if (!clips.length) list.append(el('span', {class: 'gmw-hint', text: '还没有音频片段'}));
+            const importButton = el('button', {
+                class: 'gmw-audio-import', text: '导入音频…',
+                title: '从电脑或手机选择音频文件',
+                onclick: () => this.importAudio(this.state.playhead || 0)
+            });
             this.audioBox.replaceChildren(
-                el('div', {class: 'gmw-audio-head'}, [el('b', {text: 'Audio Clip Track'})]),
+                el('div', {class: 'gmw-audio-head'}, [el('b', {text: 'Audio Clip Track'}), el('span', {class: 'gmw-grow'}), importButton]),
                 list
             );
             this.audioBox.style.height = Math.max(32, this.state.keysH) + 'px';
@@ -12574,15 +12597,22 @@ const UI = (() => {
         }
 
         openEmptyLongPress(trackId, beat, clientX, clientY) {
-            if (!trackId || !this.state.clipboardClip) return;
+            if (!trackId) return;
+            const track = this.state.project.tracks.filter(item => item.id === trackId)[0];
+            const audio = track && Model.trackType(track) === 'audio';
+            if (!this.state.clipboardClip && !audio) return;
             const el = Widgets.el;
             this.closePickList();
-            const menu = el('div', {class: 'gmw-clip-menu'}, [
-                el('button', {
-                    class: 'gmw-clip-item', text: '粘贴',
-                    onclick: () => { menu.remove(); this.pasteClipAt(trackId, beat); }
-                })
-            ]);
+            const items = [];
+            if (audio) items.push(el('button', {
+                class: 'gmw-clip-item', text: '导入音频片段…',
+                onclick: () => { menu.remove(); this.importAudio(beat); }
+            }));
+            if (this.state.clipboardClip) items.push(el('button', {
+                class: 'gmw-clip-item', text: '粘贴',
+                onclick: () => { menu.remove(); this.pasteClipAt(trackId, beat); }
+            }));
+            const menu = el('div', {class: 'gmw-clip-menu'}, items);
             this.root.append(menu);
             const rect = this.root.getBoundingClientRect();
             menu.style.left = Core.clamp(clientX - rect.left, 6, rect.width - 100) + 'px';
@@ -12871,6 +12901,7 @@ const UI = (() => {
             const noInstrument2 = Model.trackType(channel) === 'effect' || Model.trackType(channel) === 'audio';
             const audioChannel2 = Model.trackType(channel) === 'audio';
             add('通道设置', () => this.openChannelSettings(channel));
+            add('导入音频片段…', () => this.importAudio(this.state.playhead || 0), !audioChannel2);
             add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument2);
             add('克隆通道', () => this.cloneChannel(channel));
             add('添加轨道', () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
