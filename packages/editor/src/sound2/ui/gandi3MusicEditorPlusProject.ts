@@ -19,6 +19,9 @@ const optionalArray = (value: unknown, check: (item: unknown) => boolean): boole
     value === undefined || all(value, check);
 const hasNumbers = (value: unknown, ...fields: string[]): boolean =>
     isObject(value) && fields.every(field => isNumber(value[field]));
+const isAudioLibrary = (value: unknown): boolean =>
+    Array.isArray(value) && value.length <= 256 && value.every(item =>
+        isObject(item) && typeof item.id === 'string' && item.id.length > 0 && typeof item.name === 'string');
 const isFx = (value: unknown): boolean => {
     if (!isObject(value) || !isString(value.type)) return false;
     if (value.type === 'source') {
@@ -60,7 +63,9 @@ const validatedProject = (data: unknown): Record<string, unknown> => {
         || ![project.bpm, project.bars, project.beatsPerBar].every(value => isNumber(value) && value > 0)
         || !isObject(project.key) || !isNumber(project.key.root) || !isString(project.key.mode)
         || !isObject(project.master) || !hasNumbers(project.master, 'vol', 'pan') || !all(project.master.fx, isFx)
-        || !optionalArray(project.viz, isObject) || !all(project.tracks, isTrack)) {
+        || !optionalArray(project.viz, isObject)
+        || !(project.audioLibrary === undefined || isAudioLibrary(project.audioLibrary))
+        || !all(project.tracks, isTrack)) {
         throw new Error('Invalid Plus project structure');
     }
     // The serialized save time belongs to the envelope, not its musical data.

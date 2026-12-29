@@ -653,9 +653,32 @@ const Model = (() => {
             bars: opts.bars || 16,
             key: {root: opts.root == null ? 0 : opts.root, mode: opts.mode || 'major'},
             viz: [],
+            audioLibrary: [],
             master: {vol: 0.85, pan: 0, fx: []},
             tracks: []
         };
+    };
+
+    const rememberAudio = (project, id, name) => {
+        if (!project || typeof id !== 'string' || !id) return;
+        if (!Array.isArray(project.audioLibrary)) project.audioLibrary = [];
+        const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : '音频';
+        const found = project.audioLibrary.find(item => item && item.id === id);
+        if (found) found.name = label;
+        else project.audioLibrary.push({id, name: label});
+        if (project.audioLibrary.length > 256) project.audioLibrary = project.audioLibrary.slice(0, 256);
+    };
+    const normalizeAudioLibrary = (raw, tracks) => {
+        const out = [];
+        const seen = new Set();
+        const add = (id, name) => {
+            if (typeof id !== 'string' || !id || seen.has(id)) return;
+            seen.add(id);
+            out.push({id, name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : '音频'});
+        };
+        (Array.isArray(raw) ? raw : []).forEach(item => add(item && item.id, item && item.name));
+        (tracks || []).forEach(track => (track.audio || []).forEach(clip => add(clip.sampleId, clip.name)));
+        return out.slice(0, 256);
     };
 
     const totalBeats = project => project.bars * project.beatsPerBar;
@@ -1271,6 +1294,7 @@ const Model = (() => {
             key: project.key,
             master: {vol: project.master.vol, pan: project.master.pan || 0, fx: project.master.fx},
             viz: project.viz || [],
+            audioLibrary: project.audioLibrary || [],
             tracks: project.tracks.map(t => ({
                 id: t.id, type: t.type || (DRUM_INST_IDS.indexOf(t.inst) >= 0 ? 'drum' : 'keyboard'),
                 routeTo: t.routeTo || 'master',
@@ -1455,6 +1479,7 @@ const Model = (() => {
             targetId: item.targetId === 'master' ? 'master' : (typeof item.targetId === 'string' ? item.targetId : 'master')
         }));
         project.tracks = source.tracks.slice(0, 64).map((track, index) => normalizeTrack(track, index));
+        project.audioLibrary = normalizeAudioLibrary(source.audioLibrary, project.tracks);
         project.tracks.forEach(track => ensureEffectVolumeAutomation(project, track));
         return project;
     };
@@ -1832,7 +1857,7 @@ const Model = (() => {
         createAudioClip, addAudioClip, splitAtBeat,
         insertSpace, deleteSpace, TEMPLATES, applyTemplate,
         COLORS, createProject, createTrack, addTrack, removeTrack, ensureTrack, trackById,
-        totalBeats, playbackEnd, makeNote, addNote, removeNotes, notesInRange,
+        rememberAudio, totalBeats, playbackEnd, makeNote, addNote, removeNotes, notesInRange,
         quantizeNotes, swingNotes, humanizeNotes, legatoNotes, transposeNotes,
         snapNotesToScale, removeDuplicates, sortNotes,
         chordTimeline, genChords, genDrums, genBass, genMelody, writeGenerated,
@@ -4206,6 +4231,10 @@ const Engine = (() => {
 
     const sampleIds = project => {
         const ids = [];
+        (project.audioLibrary || []).forEach(item => {
+            const id = item && item.id;
+            if (id && ids.indexOf(id) < 0) ids.push(id);
+        });
         (project.tracks || []).forEach(track => {
             (track.audio || []).forEach(clip => { if (clip.sampleId && ids.indexOf(clip.sampleId) < 0) ids.push(clip.sampleId); });
             Object.keys(track.drumSamples || {}).forEach(key => {
@@ -5860,13 +5889,13 @@ const Arrange = (() => {
                 patternStart = record.baseStart;
                 patternEnd = record.baseEnd;
             }
-            const length = patternEnd - patternStart;
-            if (length <= 0.05) return;
+            const originalLength = patternEnd - patternStart;
+            if (originalLength <= 0.05) return;
             const bpb = this.project.beatsPerBar || 4;
             const maxEnd = 512 * bpb;
             const nextStart = Math.max(0, newStart);
             const nextEnd = Math.min(maxEnd, Math.max(nextStart + 0.25, newEnd));
-            if (nextEnd <= patternStart + 0.05) return;
+            if (nextEnd <= nextStart + 0.05) return;
             const clip = ensureClip(track, patternStart, patternEnd);
             if (!record) {
                 record = {id: Core.uid('loop'), clipId: clipId || clip, start: patternStart,
@@ -5875,26 +5904,67 @@ const Arrange = (() => {
             }
             if (!record.id) record.id = Core.uid('loop');
             if (clipId && !record.clipId) record.clipId = clipId;
-            const source = track.notes
-                .filter(note => note.gen !== record.id && note.start >= patternStart - 1e-6 && note.start < patternEnd - 1e-6)
-                .map(note => ({pitch: note.pitch, offset: note.start - patternStart, dur: note.dur, vel: note.vel, clipId: note.clipId || clipId || clip}));
-            if (!source.length) return;
+            const ownedId = clipId || record.clipId || clip;
+            let patternBaseStart = patternStart;
+            let patternBaseEnd = patternEnd;
+            if (nextStart > patternBaseStart && nextStart < patternBaseEnd) patternBaseStart = nextStart;
+            else if (nextStart >= patternBaseEnd) {
+                patternBaseStart = nextStart;
+                patternBaseEnd = Math.min(nextEnd, nextStart + originalLength);
+            }
+            if (nextEnd < patternBaseEnd) patternBaseEnd = nextEnd;
+            if (patternBaseEnd <= patternBaseStart + 0.05) {
+                patternBaseStart = nextStart;
+                patternBaseEnd = Math.min(nextEnd, nextStart + originalLength);
+            }
+            if (patternBaseEnd <= patternBaseStart + 0.05) return;
+            const owned = note => note.gen === record.id || note.clipId === ownedId;
+            const kept = [];
+            const trimmed = [];
+            for (const note of track.notes) {
+                if (!owned(note)) { kept.push(note); continue; }
+                const end = note.start + note.dur;
+                if (end <= nextStart + 1e-6 || note.start >= nextEnd - 1e-6) continue;
+                if (note.start < nextStart) {
+                    note.dur = end - nextStart;
+                    note.start = nextStart;
+                }
+                if (note.start + note.dur > nextEnd) note.dur = nextEnd - note.start;
+                if (note.dur > 0.01) trimmed.push(note);
+            }
+            const source = trimmed
+                .filter(note => note.start >= patternBaseStart - 1e-6 && note.start < patternBaseEnd - 1e-6)
+                .map(note => ({pitch: note.pitch, offset: note.start - patternBaseStart, dur: note.dur, vel: note.vel}));
+            const length = patternBaseEnd - patternBaseStart;
+            const blocks = [patternBaseStart];
+            for (let block = patternBaseStart - length; block + length > nextStart - 1e-6; block -= length) {
+                if (block + length > nextStart + 1e-6) blocks.push(block);
+            }
+            for (let block = patternBaseStart + length; block < nextEnd - 1e-6; block += length) blocks.push(block);
             const generated = [];
-            const add = (block, item) => {
-                const start = block + item.offset;
-                if (start < nextStart - 1e-6 || start >= nextEnd - 1e-6) return;
-                generated.push({id: Core.uid('n'), gen: record.id, clipId: item.clipId,
-                    pitch: item.pitch, start, dur: item.dur, vel: item.vel});
-            };
-            for (let block = patternEnd; block < nextEnd - 1e-6; block += length) {
-                source.forEach(item => add(block, item));
+            if (source.length) {
+                blocks.forEach(block => {
+                    source.forEach(item => {
+                        let start = block + item.offset;
+                        if (start >= nextEnd - 1e-6) return;
+                        let dur = item.dur;
+                        if (start < nextStart) {
+                            const end = start + dur;
+                            if (end <= nextStart + 1e-6) return;
+                            dur = end - nextStart;
+                            start = nextStart;
+                        }
+                        dur = Math.min(dur, nextEnd - start);
+                        if (dur <= 0.01) return;
+                        generated.push({id: Core.uid('n'), ...(block === patternBaseStart ? {} : {gen: record.id}),
+                            clipId: ownedId, pitch: item.pitch, start, dur, vel: item.vel});
+                    });
+                });
             }
-            for (let block = patternStart - length; block + length > nextStart - 1e-6; block -= length) {
-                source.forEach(item => add(block, item));
-            }
-            track.notes = track.notes.filter(note => note.gen !== record.id);
-            track.notes = track.notes.concat(generated);
+            track.notes = kept.concat(generated);
             track.notes.sort((a, b) => a.start - b.start || a.pitch - b.pitch);
+            record.baseStart = patternBaseStart;
+            record.baseEnd = patternBaseEnd;
             record.start = nextStart;
             record.end = nextEnd;
             this.project.bars = Math.min(512, Math.max(this.project.bars, Math.ceil(nextEnd / bpb)));
@@ -6845,11 +6915,11 @@ const Arrange = (() => {
                     return;
                 }
                 if (drag.mode === 'loop-right') {
-                    drag.loopEnd = Math.max(drag.baseEnd, this.snap(this.beatAt(p.x)));
+                    drag.loopEnd = Math.max(drag.baseStart + 0.25, this.snap(this.beatAt(p.x)));
                     this.render();
                 }
                 if (drag.mode === 'loop-left') {
-                    drag.loopStart = Math.min(drag.baseStart, Math.max(0, this.snap(this.beatAt(p.x))));
+                    drag.loopStart = Math.min(drag.baseEnd - 0.25, Math.max(0, this.snap(this.beatAt(p.x))));
                     this.render();
                 }
             });
@@ -8440,10 +8510,6 @@ const UI = (() => {
 .gmw-audio-kv { font-size:11px; color:var(--gmw-dim); line-height:1.5; }
 .gmw-volume-zoom-btns { display:flex; gap:6px; }
 .gmw-volume-zoom-btns .gmw-mini { flex:1; }
-.gmw-audio-dock { padding:8px 10px; display:flex; flex-direction:column; gap:6px; background:var(--gmw-panel); }
-.gmw-audio-head { display:flex; justify-content:space-between; align-items:center; }
-.gmw-audio-clips { display:flex; gap:6px; flex-wrap:wrap; overflow:auto; }
-.gmw-audio-clip { font-size:11px; padding:5px 8px; }
 .gmw-player { position:relative; height:100%; overflow:hidden; }
 .gmw-player-preview { position:absolute; left:50%; top:0; width:50%; height:100%; z-index:0; }
 .gmw-player-left { position:relative; z-index:2; width:50%; height:100%; padding:24px 20px; background:var(--gmw-panel); display:flex; flex-direction:column; gap:18px; min-width:0; overflow:hidden; }
@@ -8890,15 +8956,13 @@ const UI = (() => {
             this.keysCanvas = el('canvas');
             this.keysBox = el('div', {class: 'gmw-keys'}, [this.keysCanvas]);
             this.padsBox = el('div', {class: 'gmw-pads', hidden: 'hidden'});
-            this.audioBox = el('div', {class: 'gmw-audio-dock', hidden: 'hidden'});
             this.keysBox.hidden = true;
             this.padsBox.hidden = true;
-            this.audioBox.hidden = true;
             this.syncDockButtons();
 
             const stage = el('div', {class: 'gmw-stage'}, [this.surface]);
             const body = el('div', {class: 'gmw-body'}, [this.strips, stage]);
-            this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox, this.audioBox]);
+            this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox]);
 
             this.fxDrawer = el('div', {class: 'gmw-drawer'});
             this.projectDrawer = el('div', {class: 'gmw-drawer gmw-project-drawer'});
@@ -11042,8 +11106,7 @@ const UI = (() => {
                 this.state.keysOn = false;
                 this.keysBox.hidden = true;
                 this.padsBox.hidden = true;
-                this.audioBox.hidden = true;
-            } else {
+                } else {
                 if (this.state.dockKind !== 'none') this.state.keysOn = true;
                 this.updateDockContent();
                 if (this.state.keysOn) this.setKeyboardHeight(this.state.keysH);
@@ -11067,18 +11130,15 @@ const UI = (() => {
             const none = this.state.masterSelected || !!this.state.autoEdit || !track;
             let kind = 'piano';
             if (none) kind = 'none';
-            else if (Model.trackType(track) === 'audio') kind = 'audio';
+            else if (Model.trackType(track) === 'audio') kind = 'none';
             else if (Model.trackType(track) === 'effect') kind = 'none';
             else if (Engine.isDrumInst(track.inst)) kind = 'pads';
             this.state.dockKind = kind;
             if (kind === 'pads') this.buildPads();
-            if (kind === 'audio') this.buildAudioDock();
             const showKeys = kind === 'piano' && this.state.keysOn;
             const showPads = kind === 'pads' && this.state.keysOn;
-            const showAudio = kind === 'audio';
             this.keysBox.hidden = !showKeys;
             this.padsBox.hidden = !showPads;
-            this.audioBox.hidden = !showAudio;
             this.dockEl.classList.toggle('no-content', kind === 'none');
             if (showKeys) this.piano.resize();
             if (showPads) this.syncPadsHeight();
@@ -11086,35 +11146,6 @@ const UI = (() => {
 
         syncPadsHeight() {
             if (this.padsBox) this.padsBox.style.height = Math.max(32, this.state.keysH) + 'px';
-        }
-
-        buildAudioDock() {
-            const el = Widgets.el;
-            const track = this.activeTrack();
-            if (!track) return;
-            const clips = track.audio || [];
-            const list = el('div', {class: 'gmw-audio-clips'});
-            clips.forEach(clip => {
-                list.append(el('button', {
-                    class: 'gmw-audio-clip',
-                    text: clip.name + ' · ' + (clip.dur || 0).toFixed(2) + ' 拍',
-                    onclick: () => {
-                        this.state.audioSel = {trackId: track.id, clipId: clip.id};
-                        this.arrange.render();
-                    }
-                }));
-            });
-            if (!clips.length) list.append(el('span', {class: 'gmw-hint', text: '还没有音频片段'}));
-            const importButton = el('button', {
-                class: 'gmw-audio-import', text: '导入音频…',
-                title: '从电脑或手机选择音频文件',
-                onclick: () => this.importAudio(this.state.playhead || 0)
-            });
-            this.audioBox.replaceChildren(
-                el('div', {class: 'gmw-audio-head'}, [el('b', {text: 'Audio Clip Track'}), el('span', {class: 'gmw-grow'}), importButton]),
-                list
-            );
-            this.audioBox.style.height = Math.max(32, this.state.keysH) + 'px';
         }
 
         buildPads() {
@@ -11281,7 +11312,6 @@ const UI = (() => {
         setKeyboardHeight(height) {
             this.state.keysH = Core.clamp(height, 32, 340);
             this.keysBox.style.height = this.state.keysH + 'px';
-            if (this.audioBox) this.audioBox.style.height = Math.max(32, this.state.keysH) + 'px';
             this.syncPadsHeight();
             this.resizeViews();
         }
@@ -12175,6 +12205,7 @@ const UI = (() => {
             const id = sampleId || ('smp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
             if (bytes) await Samples.put(id, bytes, name);
             this.engine.buffers.set(id, buffer);
+            Model.rememberAudio(project, id, name || '音频');
             const beats = Math.max(0.25, Core.timeToBeat(buffer.duration || 1, project.bpm));
             const grid = this.state.snapOn ? (this.state.snap || 0.25) : 0.25;
             const start = Math.max(0, Math.round((this.state.playhead || 0) / grid) * grid);
@@ -13287,24 +13318,26 @@ const UI = (() => {
         openAudioClipPicker(track, beat, anchor) {
             const items = [];
             const seen = new Set();
-            this.state.project.tracks.forEach(item => {
-                (item.audio || []).forEach(clip => {
-                    if (!clip.sampleId || seen.has(clip.sampleId)) return;
-                    seen.add(clip.sampleId);
-                    items.push({
-                        label: '已有音频：' + (clip.name || clip.sampleId),
-                        action: async () => {
-                            try {
-                                const record = await this.engine.sampleRecord(clip.sampleId);
-                                if (!record || !record.bytes) { this.flash('找不到这个音频素材'); return; }
-                                const buffer = await this.engine.ensureSample(clip.sampleId);
-                                if (!buffer) { this.flash('音频素材解码失败'); return; }
-                                this.seek(beat);
-                                await this.addAudioClipFromBuffer(clip.name || '音频', buffer, null, clip.sampleId);
-                            } catch (error) { this.flash('添加音频失败：' + ((error && error.message) || error)); }
-                        }
-                    });
+            const addExisting = (sampleId, name) => {
+                if (!sampleId || seen.has(sampleId)) return;
+                seen.add(sampleId);
+                items.push({
+                    label: '已有音频：' + (name || sampleId),
+                    action: async () => {
+                        try {
+                            const record = await this.engine.sampleRecord(sampleId);
+                            if (!record || !record.bytes) { this.flash('找不到这个音频素材'); return; }
+                            const buffer = await this.engine.ensureSample(sampleId);
+                            if (!buffer) { this.flash('音频素材解码失败'); return; }
+                            this.seek(beat);
+                            await this.addAudioClipFromBuffer(name || '音频', buffer, null, sampleId);
+                        } catch (error) { this.flash('添加音频失败：' + ((error && error.message) || error)); }
+                    }
                 });
+            };
+            (this.state.project.audioLibrary || []).forEach(item => addExisting(item.id, item.name));
+            this.state.project.tracks.forEach(item => {
+                (item.audio || []).forEach(clip => addExisting(clip.sampleId, clip.name));
             });
             items.push({
                 label: '上传音频文件…',
@@ -13947,6 +13980,9 @@ const UI = (() => {
 
         sampleIdsOfProject(project) {
             const ids = [];
+            (project.audioLibrary || []).forEach(item => {
+                if (item && item.id && ids.indexOf(item.id) < 0) ids.push(item.id);
+            });
             (project.tracks || []).forEach(track => {
                 (track.audio || []).forEach(clip => { if (clip.sampleId && ids.indexOf(clip.sampleId) < 0) ids.push(clip.sampleId); });
                 Object.keys(track.drumSamples || {}).forEach(key => {
