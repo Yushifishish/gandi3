@@ -8684,6 +8684,7 @@ const UI = (() => {
             this.lastFrame = 0;
             this.metronomeOn = false;
             this.drawers = {fx: false, project: false, tools: false};
+            this.fxDrawerWidth = null;
             this.projectTab = 'project';
             this.meters = new Map();
             this.meterTimer = null;
@@ -8935,6 +8936,9 @@ const UI = (() => {
 .gmw-plus-circle::after { content:''; position:absolute; top:50%; left:4px; right:4px; height:2px; margin-top:-1px; background:currentColor; border-radius:1px; }
 .gmw-edge-fx { position:absolute; right:0; top:50%; transform:translateY(-50%); width:26px; height:64px; z-index:18; border-radius:10px 0 0 10px!important; background:var(--gmw-panel); border:1px solid var(--gmw-line); display:flex; align-items:center; justify-content:center; padding:0!important; opacity:.85; }
 .gmw-edge-fx:hover { opacity:1; border-color:var(--gmw-accent); }
+.gmw-fx-resize { position:absolute; left:0; top:0; bottom:0; width:10px; cursor:ew-resize; touch-action:none; z-index:4; }
+.gmw-fx-resize::after { content:''; position:absolute; left:0; top:50%; width:3px; height:38px; margin-top:-19px; border-radius:0 2px 2px 0; background:var(--gmw-line); opacity:.65; }
+.gmw-fx-resize:hover::after, .gmw-fx-resize.dragging::after { opacity:1; background:var(--gmw-accent); }
 .gmw-project-tabs { display:flex; gap:2px; border-bottom:1px solid var(--gmw-line); padding-bottom:4px; margin-bottom:4px; }
 .gmw-project-tabs button { flex:1; padding:7px 2px; font-size:11px; background:transparent; border:none; border-radius:0; color:var(--gmw-dim); }
 .gmw-project-tabs button.on { color:var(--gmw-text); font-weight:600; box-shadow:inset 0 -2px 0 var(--gmw-accent); }
@@ -9214,6 +9218,7 @@ const UI = (() => {
             this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox]);
 
             this.fxDrawer = el('div', {class: 'gmw-drawer'});
+            this.fxResize = el('div', {class: 'gmw-fx-resize', title: '拖动调整宽度'});
             this.projectDrawer = el('div', {class: 'gmw-drawer gmw-project-drawer'});
             this.toolsDrawer = el('div', {class: 'gmw-drawer'});
             this.toast = el('div', {class: 'gmw-toast', hidden: 'hidden'});
@@ -9781,6 +9786,7 @@ const UI = (() => {
             this.watchTheme();
             this.bindAudioEditor();
             this.bindVolumeEditor();
+            this.bindFxDrawerResize();
             this.soloCheckTimer = setInterval(() => this.checkSoloWarnings(), 50);
             this.fullscreenHandler = () => this.syncFullscreenButton();
             document.addEventListener('fullscreenchange', this.fullscreenHandler);
@@ -11659,6 +11665,43 @@ const UI = (() => {
             });
         }
 
+        bindFxDrawerResize() {
+            const handle = this.fxResize;
+            if (!handle) return;
+            let drag = null;
+            const move = event => {
+                if (!drag || (event.pointerId != null && drag.pointerId != null && event.pointerId !== drag.pointerId)) return;
+                const width = Core.clamp(drag.width + drag.x - event.clientX, 220, drag.max);
+                this.fxDrawerWidth = width;
+                this.fxDrawer.style.width = width + 'px';
+            };
+            const end = event => {
+                if (!drag || (event && event.pointerId != null && drag.pointerId != null && event.pointerId !== drag.pointerId)) return;
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', end);
+                window.removeEventListener('pointercancel', end);
+                drag = null;
+                handle.classList.remove('dragging');
+            };
+            handle.addEventListener('pointerdown', event => {
+                if (!this.drawers.fx) return;
+                event.preventDefault();
+                event.stopPropagation();
+                end();
+                const drawerRect = this.fxDrawer.getBoundingClientRect();
+                const rootRect = this.root.getBoundingClientRect();
+                const rootWidth = rootRect.width || drawerRect.right || 0;
+                const max = Math.max(220, Math.min(760, rootWidth - 48));
+                const width = Core.clamp(this.fxDrawerWidth || drawerRect.width || 340, 220, max);
+                drag = {x: event.clientX, width, max, pointerId: event.pointerId};
+                handle.classList.add('dragging');
+                try { handle.setPointerCapture(event.pointerId); } catch (error) { }
+                window.addEventListener('pointermove', move);
+                window.addEventListener('pointerup', end);
+                window.addEventListener('pointercancel', end);
+            });
+        }
+
         toggleDrawer(name) {
             const open = !this.drawers[name];
             this.closeDrawers();
@@ -11712,7 +11755,8 @@ const UI = (() => {
                 }
                 this.fxDrawer.replaceChildren(
                     el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: 'FX · 混音'})]),
-                    Panels.buildFx(this)
+                    Panels.buildFx(this),
+                    this.fxResize
                 );
                 this.fxDrawer.classList.add('open');
             } else if (name === 'project') {
