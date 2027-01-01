@@ -206,6 +206,8 @@ export interface Settings {
      * 默认关，保持极简外观。
      */
     lockedFloatTitlebar: boolean;
+    musicPlusInput: 'auto' | 'touch' | 'desktop';
+    musicPlusMode: 'fixed' | 'floating';
     /** 界面大小（字、图标、间距），见 InterfaceSize。 */
     interfaceSize: InterfaceSize;
     /**
@@ -420,6 +422,8 @@ const DEFAULTS: Settings = {
     dockedStageAutoFit: true,
     dockedStageCollapseSide: true,
     lockedFloatTitlebar: false,
+    musicPlusInput: 'auto',
+    musicPlusMode: 'fixed',
     interfaceSize: 'auto',
     tilemapTerrainLayouts: [],
     stripTwoColumns: false,
@@ -484,6 +488,8 @@ const read = (): Settings => {
                 paintShowBoardToggle: parsed.paintShowBoardToggle === true,
                 dockedStageCollapseSide: parsed.dockedStageCollapseSide !== false,
                 lockedFloatTitlebar: parsed.lockedFloatTitlebar === true,
+                musicPlusInput: parsed.musicPlusInput === 'desktop' || parsed.musicPlusInput === 'touch' ? parsed.musicPlusInput : 'auto',
+                musicPlusMode: parsed.musicPlusMode === 'floating' ? 'floating' : 'fixed',
                 // 手改过 localStorage 的垃圾值不能让新建作品抛错：只留非空字符串，去重
                 newProjectExtensions: Array.isArray(parsed.newProjectExtensions) ?
                     [...new Set(parsed.newProjectExtensions.filter(

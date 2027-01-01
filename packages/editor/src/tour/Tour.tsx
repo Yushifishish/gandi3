@@ -182,9 +182,9 @@ const Tour: React.FC<{onClose: () => void}> = ({onClose}) => {
     return ready ? <TourSteps onClose={onClose} /> : null;
 };
 
-const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
+export const TourSteps: React.FC<{onClose: () => void; guide?: TourStep[]}> = ({onClose, guide}) => {
     // 这一屏的布局里没有目标的步骤（窄屏没有独立积木栏）开场就滤掉，进度才数得对。
-    const steps = useMemo(() => STEPS.filter(s => !s.targets || s.targets().length > 0), []);
+    const steps = useMemo(() => (guide ?? STEPS).filter(s => !s.targets || s.targets().length > 0), [guide]);
     const [index, setIndex] = useState(0);
     const step = steps[index];
     const dock = useDock();
@@ -199,6 +199,10 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
         // 不能从空串起：没有目标的步骤量出来也是空串，会被当成「没变」，圈就停在上一步。
         let last: string | null = null;
         const tick = (): void => {
+            if (step.completed?.()) {
+                setIndex(i => i === index ? Math.min(i + 1, steps.length - 1) : i);
+                return;
+            }
             const next = measure(step);
             const key = next ? `${next.x},${next.y},${next.w},${next.h}` : '';
             if (key !== last) {
@@ -209,7 +213,7 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
         };
         tick();
         return () => cancelAnimationFrame(raf);
-    }, [step]);
+    }, [step, index, steps.length]);
 
     useLayoutEffect(() => {
         if (card.current) {
@@ -234,16 +238,23 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
         };
     }, [step]);
 
+    const clickRequired = step.advanceOnClick && !!box && box.w > 0 && box.h > 0;
+    useEffect(() => {
+        if (!step.advanceOnClick || !step.targets) return;
+        const targets = step.targets();
+        const advance = () => setIndex(i => i === index ? Math.min(i + 1, steps.length - 1) : i);
+        for (const target of targets) target.addEventListener('click', advance, true);
+        return () => { for (const target of targets) target.removeEventListener('click', advance, true); };
+    }, [step, index, steps.length]);
+
     const go = useCallback((delta: number): void => {
-        setIndex(i => {
-            const next = i + delta;
-            if (next >= steps.length) {
-                onClose();
-                return i;
-            }
-            return Math.max(0, next);
-        });
-    }, [steps.length, onClose]);
+        if (delta > 0 && clickRequired) return;
+        if (index + delta >= steps.length) {
+            onClose();
+            return;
+        }
+        setIndex(Math.max(0, index + delta));
+    }, [index, steps.length, onClose, clickRequired]);
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent): void => {
@@ -279,6 +290,12 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
     const pos = step.full
         ? {left: (window.innerWidth - width) / 2, top: window.innerHeight - cardH - 24}
         : placeCard(box, width, cardH);
+    if (guide) {
+        pos.left = Math.max(EDGE, Math.min(pos.left, window.innerWidth - width - EDGE));
+        if (box && box.y > cardH + GAP + EDGE && pos.top + cardH > box.y && pos.top < box.y + box.h) {
+            pos.top = box.y - GAP - cardH;
+        }
+    }
     const ring: Box = box ?? {x: window.innerWidth / 2, y: window.innerHeight / 2, w: 0, h: 0};
 
     return createPortal(
@@ -312,14 +329,14 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
                     {step.demo === 'scenes' ? <SceneDemo /> : null}
                     <h2 className="tour-title">{t(step.title)}</h2>
                     <p className="tour-body">{t(step.body)}</p>
-                    {first ? <Highlights /> : null}
+                    {first && !guide ? <Highlights /> : null}
                     {step.live ? <LiveDemo kind={step.live} origin={origin} /> : null}
                     {step.versus ? (
                         <p className="tour-versus">
                             <span>{t('与 2.0 的区别')}</span>{t(step.versus)}
                         </p>
                     ) : null}
-                    {last ? (
+                    {last && !guide ? (
                         <dl className="tour-keys">
                             <div><dt><kbd>Ctrl</kbd><kbd>F</kbd></dt><dd>{t('全局搜索')}</dd></div>
                             <div><dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>{t('转到文件')}</dd></div>
@@ -338,8 +355,8 @@ const TourSteps: React.FC<{onClose: () => void}> = ({onClose}) => {
                             <button type="button" className="tour-btn is-quiet" onClick={() => go(-1)}>{t('上一步')}</button>
                         )}
                         <span className="tour-spacer" />
-                        <button type="button" className="tour-btn is-main" onClick={() => go(1)}>
-                            {last ? t('开始使用') : t('下一步')}
+                        <button type="button" className="tour-btn is-main" disabled={!!clickRequired} onClick={() => go(1)}>
+                            {clickRequired ? t('请点击高亮区域') : last ? t('开始使用') : t('下一步')}
                         </button>
                     </div>
                 )}
