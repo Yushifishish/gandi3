@@ -24324,8 +24324,6 @@ const Panels = (() => {
     };
     const findFxDropChain = event => {
         if (!event) return null;
-        const direct = chainFromNode(event.target);
-        if (direct) return direct;
         const x = Number(event.clientX), y = Number(event.clientY);
         if (typeof document !== 'undefined' && typeof document.elementFromPoint === 'function' && Number.isFinite(x) && Number.isFinite(y)) {
             try {
@@ -24334,7 +24332,7 @@ const Panels = (() => {
                 if (chain) return chain;
             } catch (error) { }
         }
-        return null;
+        return chainFromNode(event.target);
     };
 
     const pad2 = n => (n < 10 ? '0' : '') + n;
@@ -24662,7 +24660,7 @@ const Panels = (() => {
             timer = null;
             document.removeEventListener('pointermove', onMove, false);
             document.removeEventListener('pointerup', onUp, true);
-            document.removeEventListener('pointercancel', onUp, true);
+            document.removeEventListener('pointercancel', onCancel, true);
             document.removeEventListener('touchmove', onTouchMove, false);
             if (session && session.dropTarget) session.dropTarget.classList.remove('gmw-fx-drop-target');
             if (session && session.ghost) {
@@ -24756,7 +24754,7 @@ const Panels = (() => {
             const dx = event.clientX - startX;
             const dy = event.clientY - startY;
             if (!session.dragging) {
-                if (Math.hypot(dx, dy) > 8) cleanup();
+                if (Math.hypot(dx, dy) > (session.tolerance || 16)) cleanup();
                 return;
             }
             if (event.cancelable) event.preventDefault();
@@ -24797,10 +24795,16 @@ const Panels = (() => {
             session.reordered = true;
         };
         const onUp = event => finish(event);
+        const onCancel = () => {
+            if (!session) return;
+            if (session.reordered) restoreSourceOrder();
+            cleanup();
+        };
         const onTouchMove = event => {
             if (session && session.dragging && event.cancelable) event.preventDefault();
         };
         const onDown = event => {
+            if (event.isPrimary === false) return;
             if (event.button != null && event.button !== 0) return;
             if (event.target && event.target.closest && event.target.closest('button, input, select, textarea, a')) return;
             if (!card.classList.contains('collapsed')) {
@@ -24809,7 +24813,8 @@ const Panels = (() => {
             }
             startX = event.clientX;
             startY = event.clientY;
-            session = {dragging: false, pointerId: event.pointerId, targetChain: null, dropTarget: null, reordered: false, ghost: null, lastX: startX, lastY: startY};
+            const tolerance = event.pointerType === 'touch' ? 18 : 16;
+            session = {dragging: false, pointerId: event.pointerId, targetChain: null, dropTarget: null, reordered: false, ghost: null, lastX: startX, lastY: startY, tolerance: tolerance};
             timer = setTimeout(() => {
                 if (!session) return;
                 session.dragging = true;
@@ -24818,15 +24823,18 @@ const Panels = (() => {
                 session.ghost.style.transform = 'translate3d(' + (session.lastX - startX) + 'px,' + (session.lastY - startY) + 'px,0)';
                 card.classList.add('dragging');
                 document.body.classList.add('gmw-dragging');
-            }, 420);
+            }, 320);
             document.addEventListener('pointermove', onMove, {passive: false});
             document.addEventListener('pointerup', onUp, true);
-            document.addEventListener('pointercancel', onUp, true);
+            document.addEventListener('pointercancel', onCancel, true);
             document.addEventListener('touchmove', onTouchMove, {passive: false});
         };
         card.addEventListener('pointerdown', onDown);
         card.addEventListener('contextmenu', event => {
-            if (card.classList.contains('collapsed')) event.preventDefault();
+            if (event.target && event.target.closest && event.target.closest('.gmw-fx-head')) event.preventDefault();
+        });
+        card.addEventListener('dragstart', event => {
+            if (event.target && event.target.closest && event.target.closest('.gmw-fx-head')) event.preventDefault();
         });
     };
     const fmtNumber = (control, value, ui) => {
@@ -26331,7 +26339,7 @@ const UI = (() => {
 .gmw-fx-chain { display:flex; flex-direction:column; gap:6px; }
 .gmw-fx { border:1px solid var(--gmw-line); border-radius:9px; overflow:hidden; }
 .gmw-fx.bypassed { opacity:.5; }
-.gmw-fx-head { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--gmw-input); cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.gmw-fx-head { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--gmw-input); cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
 .gmw-fx-body { padding:8px 9px 9px; display:flex; flex-direction:column; gap:7px; }
 .gmw-source-card { border:1px solid var(--gmw-line); border-radius:9px; overflow:hidden; }
 .gmw-source-head { background:var(--gmw-input); padding:6px 8px; }
