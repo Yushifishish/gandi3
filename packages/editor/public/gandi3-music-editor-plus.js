@@ -13871,53 +13871,52 @@ const ModuleDefs = (() => {
     };
     const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
     const bandControls = index => {
-        const keys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
         return [
-            {type: 'eqgraph', label: 'Bands'},
-            num('band' + index + 'Gain', 'Gain', -24, 24, 0.1, 0, 'dB'),
-            num('band' + index + 'Frequency', 'Frequency', 20, 20000, 1, [100, 400, 2000, 8000][index - 1], 'Hz'),
-            num('band' + index + 'Bandwidth', 'Bandwidth', 0.1, 10, 0.01, 1, 'oct'),
-            choice('band' + index + 'Channel', 'Channel', [['stereo', 'Stereo'], ['left', 'Left'], ['right', 'Right']], 'stereo'),
-            choice('band' + index + 'Type', 'Type', [['lowshelf', 'LowShelf'], ['peak', 'Peak'], ['highshelf', 'HiShelf']], index === 1 ? 'lowshelf' : index === 4 ? 'highshelf' : 'peak')
+            {type: 'eqgraph', label: '频段'}, 
+            num('band' + index + 'Gain', '增益', -24, 24, 0.1, 0, 'dB'),
+            num('band' + index + 'Frequency', '频率', 20, 20000, 1, [100, 400, 2000, 8000][index - 1], 'Hz'),
+            num('band' + index + 'Bandwidth', '带宽', 0.1, 10, 0.01, 1, 'oct'),
+            choice('band' + index + 'Channel', '声道', [['stereo', '立体声'], ['left', '左声道'], ['right', '右声道']], 'stereo'),
+            choice('band' + index + 'Type', '类型', [['lowshelf', '低架'], ['peak', '峰值'], ['highshelf', '高架']], index === 1 ? 'lowshelf' : index === 4 ? 'highshelf' : 'peak')
         ];
     };
     const extra = {
         eq: {
-            id: 'eq', name: 'Equalizer (Param EQ)',
-            pages: [1, 2, 3, 4].map(index => page('band' + index, 'BAND ' + index, bandControls(index))),
+            id: 'eq', name: '参数均衡器',
+            pages: [1, 2, 3, 4].map(index => page('band' + index, '频段 ' + index, bandControls(index))),
             presets: []
         },
         combFilter: {
-            id: 'combFilter', name: 'Comb Filter',
-            pages: [page('main', 'Main', [
-                choice('tracking', 'Tracking', [['on', 'On'], ['off', 'Off']], 'on'),
-                button('Snap', 'snapComb'),
-                choice('polarity', 'Polarity', [['positive', 'Positive'], ['negative', 'Negative']], 'positive'),
-                num('asym', 'Asym', 0, 100, 0.1, 0, '%'),
-                num('feedback', 'Feedback', 0, 100, 0.1, 50, '%'),
-                num('smoothing', 'Smoothing', 0, 100, 0.1, 50, '%'),
-                num('mix', 'Mix', 0, 100, 0.1, 50, '%'),
-                group('Octave / Note', [
-                    num('octave', 'Octave', 0, 8, 1, 4, ''),
-                    choice('note', 'Note', notes, 'C')
+            id: 'combFilter', name: '梳状滤波器',
+            pages: [page('main', '主', [
+                choice('tracking', '跟踪', [['on', '开'], ['off', '关']], 'on'),
+                button('吸附', 'snapComb'),
+                choice('polarity', '极性', [['positive', '正相'], ['negative', '反相']], 'positive'),
+                num('asym', '不对称', 0, 100, 0.1, 0, '%'),
+                num('feedback', '反馈', 0, 100, 0.1, 50, '%'),
+                num('smoothing', '平滑', 0, 100, 0.1, 50, '%'),
+                num('mix', '混合', 0, 100, 0.1, 50, '%'),
+                group('八度 / 音名', [
+                    num('octave', '八度', 0, 8, 1, 4, ''),
+                    choice('note', '音名', notes, 'C')
                 ]),
-                group('Freq', [num('freq', 'Freq', 20, 5000, 0.01, 261.63, 'Hz')])
+                group('频率', [num('freq', '频率', 20, 5000, 0.01, 261.63, 'Hz')])
             ])],
             presets: []
         },
         filter: {
-            id: 'filter', name: 'Filter',
-            pages: [page('main', 'Main', [
-                choice('type', 'Type', [['lowpass', 'Low Pass'], ['bandpass', 'Band Pass'], ['highpass', 'High Pass']], 'lowpass'),
-                choice('slope', 'Slope', [['24', '24 dB/Oct'], ['48', '48 dB/Oct'], ['96', '96 dB/Oct']], '24'),
-                num('freq', 'Frequency', 20, 20000, 1, 1000, 'Hz'),
-                num('res', 'Resonance', 0, 100, 0.1, 25, '%')
+            id: 'filter', name: '滤波器',
+            pages: [page('main', '主', [
+                choice('type', '类型', [['lowpass', '低通'], ['bandpass', '带通'], ['highpass', '高通']], 'lowpass'),
+                choice('slope', '斜率', [['24', '24 dB/倍频程'], ['48', '48 dB/倍频程'], ['96', '96 dB/倍频程']], '24'),
+                num('freq', '频率', 20, 20000, 1, 1000, 'Hz'),
+                num('res', '共振', 0, 100, 0.1, 25, '%')
             ])],
             presets: []
         },
         graphicEq: {
-            id: 'graphicEq', name: 'Graphic EQ',
-            pages: [page('main', 'Main', [
+            id: 'graphicEq', name: '图示均衡器',
+            pages: [page('main', '主', [
                 num('g80', '80 Hz', -18, 18, 0.1, 0, 'dB'),
                 num('g160', '160 Hz', -18, 18, 0.1, 0, 'dB'),
                 num('g375', '375 Hz', -18, 18, 0.1, 0, 'dB'),
@@ -13931,6 +13930,36 @@ const ModuleDefs = (() => {
         }
     };
     Object.keys(extra).forEach(id => { collect(extra[id]); ModuleDefs.FX_TYPES[id] = extra[id]; });
+})();
+
+
+/* GMW · 音源/效果器分类（供模块选择菜单分组） */
+const ModuleCategories = (() => {
+    const FX = [
+        {id: 'reverb', label: '混响', en: 'Reverb'},
+        {id: 'delay', label: '延迟', en: 'Delay'},
+        {id: 'dynamics', label: '动态', en: 'Dynamics'},
+        {id: 'distortion', label: '失真', en: 'Distortion'},
+        {id: 'eq', label: '均衡', en: 'EQ'},
+        {id: 'filter', label: '滤波', en: 'Filter'}
+    ];
+    const SOURCE = [
+        {id: 'sampler', label: '采样器', en: 'Sampler'},
+        {id: 'synth', label: '合成器', en: 'Synth'},
+        {id: 'bass', label: '低音合成器', en: 'Bass'}
+    ];
+    const FX_MAP = {
+        reverb: 'reverb', reverb2: 'reverb',
+        tapeDelay: 'delay', tranceDelay: 'delay',
+        autoduck: 'dynamics', compressor: 'dynamics', gate: 'dynamics', multiband: 'dynamics', leveller: 'dynamics',
+        distortion: 'distortion', waveshaper: 'distortion',
+        eq: 'eq', graphicEq: 'eq',
+        filter: 'filter', combFilter: 'filter'
+    };
+    const SOURCE_MAP = {dw: 'sampler', supersaw: 'synth', threeosc: 'synth', gm: 'synth', mini: 'synth', tb: 'bass'};
+    Object.entries(FX_MAP).forEach(([id, category]) => { if (ModuleDefs.FX_TYPES[id]) ModuleDefs.FX_TYPES[id].category = category; });
+    Object.entries(SOURCE_MAP).forEach(([id, category]) => { if (ModuleDefs.SOURCE_TYPES[id]) ModuleDefs.SOURCE_TYPES[id].category = category; });
+    return {FX, SOURCE, FX_MAP, SOURCE_MAP};
 })();
 
 
@@ -13949,7 +13978,8 @@ const FlmText = (() => {
         pan: 'Pan', vol: 'Volume', cut: 'Cutoff', res: 'Resonance', pitch: 'Pitch', filt: 'Filter',
         misc: 'Misc', eg: 'Envelope', fltEg: 'Filter Envelope', master: 'Master', main: 'Main',
         distortion: 'Distortion', pulseWidth: 'Pulse Width', tune: 'Tune', mixer: 'Mixer', envelope: 'Envelope',
-        low: 'Low', mid: 'Mid', high: 'High', shape: 'Shape', amp: 'Amp', eq: 'EQ'
+        low: 'Low', mid: 'Mid', high: 'High', shape: 'Shape', amp: 'Amp', eq: 'EQ',
+        band1: 'BAND 1', band2: 'BAND 2', band3: 'BAND 3', band4: 'BAND 4'
     };
     const tabs = {
         hertz: 'Hertz', oneShot: 'One Shot', sync: 'Sync', supersaw: 'SuperSaw', supersync: 'Sync',
@@ -14006,7 +14036,11 @@ const FlmText = (() => {
         '音量': 'Volume', '音高': 'Pitch', '音高包络': 'Pitch Envelope', '预延迟': 'PreDelay', '频段显示': 'Band',
         '驱动': 'Drive', '驱动前高通': 'Drive HP', '驱动音量': 'Drive Volume', '高切': 'High Cut', '高频': 'High',
         '高频分频': 'High Crossover', '高频宽度': 'High Width', '高频阻尼': 'High Damp', '齐奏声像': 'Unison Pan',
-        '齐奏声部': 'Unison', '齐奏相位': 'Unison Phase'
+        '齐奏声部': 'Unison', '齐奏相位': 'Unison Phase',
+        '频率': 'Frequency', '带宽': 'Bandwidth', '声道': 'Channel', '低架': 'LowShelf', '峰值': 'Peak', '高架': 'HiShelf',
+        '跟踪': 'Tracking', '吸附': 'Snap', '极性': 'Polarity', '正相': 'Positive', '平滑': 'Smoothing', '音名': 'Note',
+        '八度': 'Octave', '八度 / 音名': 'Octave / Note', '斜率': 'Slope', '低通': 'Low Pass', '带通': 'Band Pass', '高通': 'High Pass',
+        '24 dB/倍频程': '24 dB/Oct', '48 dB/倍频程': '48 dB/Oct', '96 dB/倍频程': '96 dB/Oct', '频段': 'Bands'
     };
     const optionLabels = {
         scurve2: 'S-Curve 2', scurve: 'S-Curve', triangle: 'Triangle', updown2: 'Up/Down 2', updown: 'Up/Down',
@@ -14026,7 +14060,9 @@ const FlmText = (() => {
         frequency: 'Pitch', pitch: 'Pitch', hp: 'High Pass', hpf: 'HPF', unisonDetune: 'Unison Detune',
         stereo: 'Stereo', pingpong: 'Ping-Pong', mirror: 'Mirror', all: 'All', low: 'Low', mid: 'Mid', high: 'High',
         hertz: 'Hertz', oneShot: 'One Shot', supersaw: 'SuperSaw', supersync: 'Sync', env: 'Envelope',
-        levels: 'Levels', arp: 'Arp', echo: 'Echo', chorus: 'Chorus', '(none)': 'None'
+        levels: 'Levels', arp: 'Arp', echo: 'Echo', chorus: 'Chorus', '(none)': 'None',
+        left: 'Left', right: 'Right', positive: 'Positive', negative: 'Negative', lowshelf: 'LowShelf', peak: 'Peak', highshelf: 'HiShelf',
+        lowpass: 'Low Pass', bandpass: 'Band Pass', highpass: 'High Pass', '24': '24 dB/Oct', '48': '48 dB/Oct', '96': '96 dB/Oct'
     };
     const units = {'半音': ' st', '音分': ' cents'};
     const uiStrings = {
@@ -23515,7 +23551,7 @@ const Panels = (() => {
     };
     const sourceDisplayName = (source, ui) => {
         if (!source) return tui(ui, '多采样音源');
-        if (source.kind === 'legacy') return tui(ui, 'MEP 内置 · ') + (Engine.instOf(source.preset).name || source.preset);
+        if (source.kind === 'legacy') return Engine.instOf(source.preset).name || source.preset;
         const spec = Model.SOURCE_TYPES[source.kind];
         return spec ? tmodule(ui, spec, source.kind) : tui(ui, '多采样音源');
     };
@@ -23538,10 +23574,28 @@ const Panels = (() => {
         ui.flash((label || '模块') + '已重置为默认值');
     };
     const openSourceTypeMenu = (ui, anchor, track) => {
-        ui.showMenu(anchor, Object.keys(Model.SOURCE_TYPES).map(id => ({
-            label: tmodule(ui, Model.SOURCE_TYPES[id], id),
-            action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
-        })));
+        const entries = [];
+        const categories = typeof ModuleCategories !== 'undefined' ? ModuleCategories.SOURCE : [];
+        const seen = new Set();
+        categories.forEach(category => {
+            const ids = Object.keys(Model.SOURCE_TYPES).filter(id => (Model.SOURCE_TYPES[id].category || 'other') === category.id);
+            if (!ids.length) return;
+            entries.push({heading: flmOn(ui) ? category.en : category.label});
+            ids.forEach(id => {
+                seen.add(id);
+                entries.push({
+                    label: tmodule(ui, Model.SOURCE_TYPES[id], id),
+                    action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
+                });
+            });
+        });
+        Object.keys(Model.SOURCE_TYPES).filter(id => !seen.has(id)).forEach(id => {
+            entries.push({
+                label: tmodule(ui, Model.SOURCE_TYPES[id], id),
+                action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
+            });
+        });
+        ui.showMenu(anchor, entries);
     };
     const openPresetMenu = (ui, anchor, spec, owner, target, isSource, track) => {
         const items = [
@@ -23835,7 +23889,21 @@ const Panels = (() => {
         class: 'gmw-add-module',
         html: '<span class="gmw-plus-circle"></span>' + tui(ui, '添加模块'),
         onclick: () => {
-            const entries = Object.keys(Model.FX_TYPES).map(id => ({id, label: tmodule(ui, Model.FX_TYPES[id], id)}));
+            const entries = [];
+            const seen = new Set();
+            const categories = typeof ModuleCategories !== 'undefined' ? ModuleCategories.FX : [];
+            categories.forEach(category => {
+                const ids = Object.keys(Model.FX_TYPES).filter(id => (Model.FX_TYPES[id].category || 'other') === category.id);
+                if (!ids.length) return;
+                entries.push({heading: flmOn(ui) ? category.en : category.label});
+                ids.forEach(id => {
+                    seen.add(id);
+                    entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
+                });
+            });
+            Object.keys(Model.FX_TYPES).filter(id => !seen.has(id)).forEach(id => {
+                entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
+            });
             ui.openPickList(tui(ui, '添加模块'), entries, id => {
                 const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
                 if (current !== owner || !Model.acceptsFx(id)) { ui.flash('当前轨道不适用此效果'); return; }
@@ -24782,6 +24850,7 @@ const UI = (() => {
 .gmw-pmeter-bar { height:8px; border-radius:4px; background:var(--gmw-line); overflow:hidden; }
 .gmw-pmeter-bar i { display:block; height:100%; width:0%; background:var(--gmw-accent); }
 .gmw-pgraph { width:100%; height:72px; display:block; border-radius:4px; }
+.gmw-menu-heading { padding:7px 10px 2px; font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--gmw-dim); text-transform:uppercase; }
 .gmw-eqgraph { width:100%; height:96px; display:block; border-radius:4px; cursor:pointer; }
 .gmw-eqdisplay { padding:4px 6px 6px; }
 
@@ -27899,6 +27968,10 @@ const UI = (() => {
             const menu = el('div', {class: 'gmw-clip-menu wide'});
             items.forEach(entry => {
                 if (!entry) return;
+                if (entry.heading) {
+                    menu.append(el('div', {class: 'gmw-menu-heading', text: entry.heading}));
+                    return;
+                }
                 if (entry.sep) {
                     menu.append(el('div', {class: 'gmw-menu-sep'}));
                     return;
@@ -27971,6 +28044,11 @@ const UI = (() => {
             this.closePickList();
             const menu = el('div', {class: 'gmw-menu'}, [el('div', {class: 'gmw-menu-title', text: title})]);
             entries.forEach(entry => {
+                if (!entry) return;
+                if (entry.heading) {
+                    menu.append(el('div', {class: 'gmw-menu-heading', text: entry.heading}));
+                    return;
+                }
                 menu.append(el('button', {
                     class: 'gmw-menu-item', text: entry.label,
                     onclick: () => {
