@@ -13843,13 +13843,105 @@ const ModuleDefs = (() => {
 })();
 
 
+/* GMW · 追加的 4 个效果器模块（Param EQ / Comb Filter / Filter / Graphic EQ） */
+(() => {
+    const num = (key, label, min, max, step, def, unit) => ({key, label, type: 'number', min, max, step, default: def, unit: unit || ''});
+    const choice = (key, label, options, def) => ({
+        key, label, type: 'choice',
+        options: options.map(item => Array.isArray(item) ? {value: item[0], label: item[1]} : {value: item, label: item}),
+        default: def == null ? (Array.isArray(options[0]) ? options[0][0] : options[0]) : def
+    });
+    const group = (label, controls) => ({type: 'group', label, controls});
+    const button = (label, action) => ({type: 'button', label, action});
+    const page = (id, label, controls) => ({id, label, controls});
+    const collect = spec => {
+        const params = {};
+        const add = control => {
+            if (!control) return;
+            if (control.type === 'group') { control.controls.forEach(add); return; }
+            if (['meter', 'graph', 'eqgraph', 'button'].indexOf(control.type) >= 0 || !control.key) return;
+            params[control.key] = control;
+        };
+        (spec.header || []).forEach(add);
+        (spec.pages || []).forEach(item => {
+            (item.controls || []).forEach(add);
+            (item.tabs || []).forEach(tab => (tab.controls || []).forEach(add));
+        });
+        spec.params = params;
+    };
+    const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const bandControls = index => {
+        const keys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        return [
+            {type: 'eqgraph', label: 'Bands'},
+            num('band' + index + 'Gain', 'Gain', -24, 24, 0.1, 0, 'dB'),
+            num('band' + index + 'Frequency', 'Frequency', 20, 20000, 1, [100, 400, 2000, 8000][index - 1], 'Hz'),
+            num('band' + index + 'Bandwidth', 'Bandwidth', 0.1, 10, 0.01, 1, 'oct'),
+            choice('band' + index + 'Channel', 'Channel', [['stereo', 'Stereo'], ['left', 'Left'], ['right', 'Right']], 'stereo'),
+            choice('band' + index + 'Type', 'Type', [['lowshelf', 'LowShelf'], ['peak', 'Peak'], ['highshelf', 'HiShelf']], index === 1 ? 'lowshelf' : index === 4 ? 'highshelf' : 'peak')
+        ];
+    };
+    const extra = {
+        eq: {
+            id: 'eq', name: 'Equalizer (Param EQ)',
+            pages: [1, 2, 3, 4].map(index => page('band' + index, 'BAND ' + index, bandControls(index))),
+            presets: []
+        },
+        combFilter: {
+            id: 'combFilter', name: 'Comb Filter',
+            pages: [page('main', 'Main', [
+                choice('tracking', 'Tracking', [['on', 'On'], ['off', 'Off']], 'on'),
+                button('Snap', 'snapComb'),
+                choice('polarity', 'Polarity', [['positive', 'Positive'], ['negative', 'Negative']], 'positive'),
+                num('asym', 'Asym', 0, 100, 0.1, 0, '%'),
+                num('feedback', 'Feedback', 0, 100, 0.1, 50, '%'),
+                num('smoothing', 'Smoothing', 0, 100, 0.1, 50, '%'),
+                num('mix', 'Mix', 0, 100, 0.1, 50, '%'),
+                group('Octave / Note', [
+                    num('octave', 'Octave', 0, 8, 1, 4, ''),
+                    choice('note', 'Note', notes, 'C')
+                ]),
+                group('Freq', [num('freq', 'Freq', 20, 5000, 0.01, 261.63, 'Hz')])
+            ])],
+            presets: []
+        },
+        filter: {
+            id: 'filter', name: 'Filter',
+            pages: [page('main', 'Main', [
+                choice('type', 'Type', [['lowpass', 'Low Pass'], ['bandpass', 'Band Pass'], ['highpass', 'High Pass']], 'lowpass'),
+                choice('slope', 'Slope', [['24', '24 dB/Oct'], ['48', '48 dB/Oct'], ['96', '96 dB/Oct']], '24'),
+                num('freq', 'Frequency', 20, 20000, 1, 1000, 'Hz'),
+                num('res', 'Resonance', 0, 100, 0.1, 25, '%')
+            ])],
+            presets: []
+        },
+        graphicEq: {
+            id: 'graphicEq', name: 'Graphic EQ',
+            pages: [page('main', 'Main', [
+                num('g80', '80 Hz', -18, 18, 0.1, 0, 'dB'),
+                num('g160', '160 Hz', -18, 18, 0.1, 0, 'dB'),
+                num('g375', '375 Hz', -18, 18, 0.1, 0, 'dB'),
+                num('g750', '750 Hz', -18, 18, 0.1, 0, 'dB'),
+                num('g1500', '1.5 kHz', -18, 18, 0.1, 0, 'dB'),
+                num('g3000', '3 kHz', -18, 18, 0.1, 0, 'dB'),
+                num('g6000', '6 kHz', -18, 18, 0.1, 0, 'dB'),
+                num('g12000', '12 kHz', -18, 18, 0.1, 0, 'dB')
+            ])],
+            presets: []
+        }
+    };
+    Object.keys(extra).forEach(id => { collect(extra[id]); ModuleDefs.FX_TYPES[id] = extra[id]; });
+})();
+
+
 /* GMW · FLM 描述模式：可选的英文界面文案（历史兼容；不影响默认 MEP 文案） */
 const FlmText = (() => {
     const moduleNames = {
         dw: 'DW Sampler', supersaw: 'SuperSaw', threeosc: '3x Osc', gm: 'GMSynth', mini: 'MiniSynth', tb: 'Transistor Bass',
         reverb: 'Reverb', reverb2: 'Reverb 2', tapeDelay: 'Tape Delay', tranceDelay: 'Trance Delay',
         autoduck: 'Autoduck', compressor: 'Compressor', distortion: 'Distortion', gate: 'Gate',
-        multiband: 'Multiband Compressor', leveller: 'Leveller', waveshaper: 'Waveshaper'
+        multiband: 'Multiband Compressor', leveller: 'Leveller', waveshaper: 'Waveshaper',
+        eq: 'Equalizer (Param EQ)', combFilter: 'Comb Filter', filter: 'Filter', graphicEq: 'Graphic EQ'
     };
     const pages = {
         sample: 'Sample', filter: 'Filter', fltEnv: 'Filter Envelope', frqEnv: 'Pitch Envelope', lfo: 'LFO',
@@ -13954,9 +14046,9 @@ const FlmText = (() => {
         pageLabel(moduleId, page) {
             const override = pageOverrides[moduleId] && exact(pageOverrides[moduleId], page.id);
             if (override) return override;
-            return exact(pages, page.id) || exact(labels, page.label) || page.id;
+            return exact(pages, page.id) || exact(labels, page.label) || (!/[\u4e00-\u9fff]/.test(page.label) ? page.label : page.id);
         },
-        tabLabel(tab) { return exact(tabs, tab.id) || exact(labels, tab.label) || String(tab.id); },
+        tabLabel(tab) { return exact(tabs, tab.id) || exact(labels, tab.label) || (!/[\u4e00-\u9fff]/.test(tab.label) ? tab.label : String(tab.id)); },
         label(text) { return exact(labels, text) || text; },
         optionLabel(option) {
             const value = String(option && option.value);
@@ -14114,6 +14206,46 @@ const FlmText = (() => {
         preset('管味', {shape: 'tube', x: 40, y: 65, drive: 35, postGain: -1, mix: 100, bass: 3, treble: -2, midFreq: 1400, midGain: 2}),
         preset('动态波形', {shape: 'cross', x: 55, y: 40, drive: 40, autoGain: true, mix: 85, lfoShape: 'sine', rate: 2, sync: false, xMod: 25, yMod: -20}),
         preset('正弦折叠', {shape: 'sine', x: 60, y: 60, drive: 50, postGain: -2, mix: 100, stereoSpread: 40, lfoShape: 'saw', rate: 1, xMod: 10, yMod: 10})
+    ];
+
+    F.eq.presets = [
+        preset('High Boost', {band4Gain: 10, band4Type: 'highshelf', band4Frequency: 8000, band3Gain: 3, band3Type: 'peak', band3Frequency: 3000}),
+        preset('High Reduce', {band4Gain: -10, band4Type: 'highshelf', band4Frequency: 8000, band3Gain: -3, band3Type: 'peak', band3Frequency: 3000}),
+        preset('Low and High Boost', {band1Gain: 8, band1Frequency: 100, band1Type: 'lowshelf', band4Gain: 8, band4Frequency: 8000, band4Type: 'highshelf'}),
+        preset('Low Boost', {band1Gain: 10, band1Frequency: 100, band1Type: 'lowshelf'}),
+        preset('Low Cut 50Hz', {band1Gain: -24, band1Frequency: 50, band1Type: 'lowshelf'}),
+        preset('Low Cut 200Hz', {band1Gain: -24, band1Frequency: 200, band1Type: 'lowshelf'}),
+        preset('Low Reduce', {band1Gain: -10, band1Frequency: 100, band1Type: 'lowshelf'})
+    ];
+
+    F.combFilter.presets = [
+        preset('Bassify', {tracking: 'on', octave: 2, note: 'C', feedback: 78, smoothing: 30, mix: 60, polarity: 'positive'}),
+        preset('Flanger', {tracking: 'on', octave: 5, note: 'A', feedback: 50, smoothing: 35, mix: 50, asym: 20, polarity: 'positive'}),
+        preset('Flanger +1 Oct', {tracking: 'on', octave: 6, note: 'A', feedback: 50, smoothing: 35, mix: 50, asym: 20}),
+        preset('Flanger +2 Oct', {tracking: 'on', octave: 7, note: 'A', feedback: 50, smoothing: 35, mix: 50, asym: 20}),
+        preset('Manual or Automated', {tracking: 'off', freq: 440, feedback: 50, smoothing: 40, mix: 50, asym: 0}),
+        preset('Max Sub', {tracking: 'on', octave: 1, note: 'C', feedback: 82, smoothing: 45, mix: 70, polarity: 'positive'}),
+        preset('Ringy', {tracking: 'on', octave: 5, note: 'C', feedback: 86, smoothing: 20, mix: 60, asym: 10, polarity: 'positive'}),
+        preset('Ringy (Wide)', {tracking: 'on', octave: 5, note: 'C', feedback: 86, smoothing: 20, mix: 65, asym: 55, polarity: 'negative'}),
+        preset('Simple Mixed Comb', {tracking: 'off', freq: 500, feedback: 40, smoothing: 50, mix: 40, asym: 0, polarity: 'positive'}),
+        preset('Simple Negative Comb', {tracking: 'off', freq: 500, feedback: 40, smoothing: 50, mix: 40, asym: 0, polarity: 'negative'}),
+        preset('Simple Positive Comb', {tracking: 'off', freq: 500, feedback: 40, smoothing: 50, mix: 40, asym: 0, polarity: 'positive'}),
+        preset('Stereo Delay (Fast Ping-Pong)', {tracking: 'off', freq: 1000, feedback: 62, smoothing: 20, mix: 50, asym: 80, polarity: 'negative'}),
+        preset('Stereo Delay (Wide and Slow)', {tracking: 'off', freq: 120, feedback: 58, smoothing: 60, mix: 50, asym: 90, polarity: 'positive'}),
+        preset('Subify', {tracking: 'on', octave: 2, note: 'C', feedback: 68, smoothing: 40, mix: 55, polarity: 'positive'})
+    ];
+
+    F.filter.presets = [
+        preset('Band Pass', {type: 'bandpass', slope: '48', freq: 1000, res: 40}),
+        preset('High Pass', {type: 'highpass', slope: '24', freq: 200, res: 25}),
+        preset('Low Pass', {type: 'lowpass', slope: '24', freq: 4000, res: 25}),
+        preset('Low Pass Steep', {type: 'lowpass', slope: '96', freq: 4000, res: 25})
+    ];
+
+    F.graphicEq.presets = [
+        preset('Downward Slope', {g80: 6, g160: 4.5, g375: 3, g750: 1.5, g1500: 0, g3000: -1.5, g6000: -3, g12000: -4.5}),
+        preset('Low Cut 80Hz', {g80: -18, g160: -9, g375: -3, g750: 0, g1500: 0, g3000: 0, g6000: 0, g12000: 0}),
+        preset('Upward Slope', {g80: -4.5, g160: -3, g375: -1.5, g750: 0, g1500: 1.5, g3000: 3, g6000: 4.5, g12000: 6})
     ];
 })();
 
@@ -16881,6 +17013,171 @@ const EffectDSP = (() => {
         };
         return {input, output, apply, dispose() { [input, output, node].forEach(n => { try { n.disconnect(); } catch (error) { } }); }};
     };
+    const buildParamEq = (ac, fx) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const bands = [];
+        let previous = input;
+        for (let i = 1; i <= 4; i += 1) {
+            const bandInput = makeGain(ac, 1), bandOutput = makeGain(ac, 1);
+            const splitter = ac.createChannelSplitter(2), merger = ac.createChannelMerger(2);
+            const filterL = ac.createBiquadFilter(), filterR = ac.createBiquadFilter();
+            const wetL = makeGain(ac, 1), wetR = makeGain(ac, 1), dryL = makeGain(ac, 0), dryR = makeGain(ac, 0);
+            bandInput.connect(splitter);
+            splitter.connect(filterL, 0, 0); splitter.connect(filterR, 1, 0);
+            splitter.connect(dryL, 0, 0); splitter.connect(dryR, 1, 0);
+            filterL.connect(wetL); filterR.connect(wetR);
+            wetL.connect(merger, 0, 0); dryL.connect(merger, 0, 0);
+            wetR.connect(merger, 0, 1); dryR.connect(merger, 0, 1);
+            merger.connect(bandOutput);
+            previous.connect(bandInput);
+            previous = bandOutput;
+            bands.push({bandInput, bandOutput, splitter, merger, filterL, filterR, wetL, wetR, dryL, dryR});
+        }
+        previous.connect(output);
+        const apply = params => {
+            const p = params || {};
+            bands.forEach((band, index) => {
+                const n = index + 1;
+                const gain = clamp(Number(p['band' + n + 'Gain']) || 0, -24, 24);
+                const freq = clamp(Number(p['band' + n + 'Frequency']) || [100, 400, 2000, 8000][index], 20, 20000);
+                const bandwidth = clamp(Number(p['band' + n + 'Bandwidth']) || 1, 0.1, 10);
+                const channel = p['band' + n + 'Channel'] || 'stereo';
+                const rawType = p['band' + n + 'Type'] || (index === 0 ? 'lowshelf' : index === 3 ? 'highshelf' : 'peak');
+                const filterType = rawType === 'peak' ? 'peaking' : rawType;
+                const q = clamp(Math.sqrt(Math.pow(2, bandwidth)) / Math.max(0.0001, Math.pow(2, bandwidth) - 1), 0.1, 18);
+                [band.filterL, band.filterR].forEach(filter => {
+                    try { filter.type = filterType; } catch (error) { filter.type = 'peaking'; }
+                    set(filter.frequency, freq);
+                    set(filter.gain, gain);
+                    set(filter.Q, q);
+                });
+                const useLeft = channel !== 'right';
+                const useRight = channel !== 'left';
+                set(band.wetL.gain, useLeft ? 1 : 0);
+                set(band.dryL.gain, useLeft ? 0 : 1);
+                set(band.wetR.gain, useRight ? 1 : 0);
+                set(band.dryR.gain, useRight ? 0 : 1);
+            });
+        };
+        return {
+            input, output, apply,
+            dispose() {
+                bands.forEach(band => [band.bandInput, band.bandOutput, band.splitter, band.merger, band.filterL, band.filterR, band.wetL, band.wetR, band.dryL, band.dryR].forEach(node => { try { node.disconnect(); } catch (error) { } }));
+                try { input.disconnect(); } catch (error) { }
+                try { output.disconnect(); } catch (error) { }
+            }
+        };
+    };
+    const buildGraphicEq = (ac, fx) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const frequencies = [80, 160, 375, 750, 1500, 3000, 6000, 12000];
+        const keys = ['g80', 'g160', 'g375', 'g750', 'g1500', 'g3000', 'g6000', 'g12000'];
+        const filters = frequencies.map(frequency => {
+            const filter = ac.createBiquadFilter();
+            filter.type = 'peaking';
+            filter.frequency.value = frequency;
+            filter.Q.value = 1.4;
+            filter.gain.value = 0;
+            return filter;
+        });
+        let tail = input;
+        filters.forEach(filter => { tail.connect(filter); tail = filter; });
+        tail.connect(output);
+        const apply = params => {
+            const p = params || {};
+            filters.forEach((filter, index) => set(filter.gain, clamp(Number(p[keys[index]]) || 0, -18, 18)));
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, ...filters].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const buildFilter = (ac, fx) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const stages = [];
+        for (let i = 0; i < 8; i += 1) {
+            const filter = ac.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1000;
+            filter.Q.value = 0.7;
+            stages.push(filter);
+        }
+        let connected = 0;
+        const reconnect = count => {
+            if (connected === count) return;
+            try { input.disconnect(); } catch (error) { }
+            stages.forEach(stage => { try { stage.disconnect(); } catch (error) { } });
+            let tail = input;
+            for (let i = 0; i < count; i += 1) { tail.connect(stages[i]); tail = stages[i]; }
+            tail.connect(output);
+            connected = count;
+        };
+        const apply = params => {
+            const p = params || {};
+            const type = p.type === 'bandpass' ? 'bandpass' : p.type === 'highpass' ? 'highpass' : 'lowpass';
+            const slope = String(p.slope || '24');
+            const count = slope === '96' ? 8 : slope === '48' ? 4 : 2;
+            const freq = clamp(Number(p.freq) || 1000, 20, 20000);
+            const resonance = clamp(Number(p.res) || 0, 0, 100);
+            const q = type === 'bandpass' ? 0.5 + resonance / 100 * 6 : 0.707 + resonance / 100 * 5;
+            stages.forEach(stage => {
+                stage.type = type;
+                set(stage.frequency, freq);
+                set(stage.Q, q);
+            });
+            reconnect(count);
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, ...stages].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const buildCombFilter = (ac, fx) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), dry = makeGain(ac, 0.5);
+        const splitter = ac.createChannelSplitter(2), merger = ac.createChannelMerger(2);
+        const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const channels = [0, 1].map(channel => {
+            const delay = ac.createDelay(0.5);
+            const wet = makeGain(ac, 0.5), feedback = makeGain(ac, 0);
+            splitter.connect(delay, channel, 0);
+            delay.connect(wet); wet.connect(merger, 0, channel);
+            delay.connect(feedback); feedback.connect(delay);
+            return {delay, wet, feedback};
+        });
+        input.connect(dry); dry.connect(output);
+        input.connect(splitter); merger.connect(output);
+        let started = false;
+        const apply = params => {
+            const p = params || {};
+            const noteIndex = Math.max(0, noteNames.indexOf(String(p.note || 'C')));
+            const octave = Number.isFinite(Number(p.octave)) ? Number(p.octave) : 4;
+            const midi = 12 * (octave + 1) + noteIndex;
+            const noteFreq = 440 * Math.pow(2, (midi - 69) / 12);
+            const freq = p.tracking === 'off' ? clamp(Number(p.freq) || 261.63, 20, 5000) : clamp(noteFreq, 20, 5000);
+            const baseDelay = clamp(1 / freq, 0.0002, 0.5);
+            const asym = clamp(Number(p.asym) || 0, 0, 100) / 100;
+            const sign = p.polarity === 'negative' ? -1 : 1;
+            const feedback = clamp(Number(p.feedback) || 0, 0, 100) / 100 * 0.95;
+            const smoothing = clamp(Number(p.smoothing) || 0, 0, 100) / 100;
+            const tau = 0.001 + smoothing * 0.18;
+            const mix = clamp(Number(p.mix) || 0, 0, 100) / 100;
+            channels.forEach((channel, index) => {
+                const target = baseDelay * (index === 1 ? 1 + asym * 0.25 : 1);
+                if (!started) set(channel.delay.delayTime, target);
+                else {
+                    try { channel.delay.delayTime.setTargetAtTime(target, ac.currentTime || 0, tau); } catch (error) { set(channel.delay.delayTime, target); }
+                }
+                set(channel.feedback.gain, sign * feedback);
+                set(channel.wet.gain, mix);
+            });
+            set(dry.gain, 1 - mix);
+            started = true;
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, dry, splitter, merger, ...channels.flatMap(channel => [channel.delay, channel.wet, channel.feedback])].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
     const build = (ac, fx, bpm) => {
         if (!fx) return null;
         if (fx.type === 'reverb' || fx.type === 'reverb2') return buildReverb(ac, fx);
@@ -16889,6 +17186,10 @@ const EffectDSP = (() => {
         if (fx.type === 'leveller') return buildLeveller(ac, fx);
         if (fx.type === 'multiband') return buildMultiband(ac, fx);
         if (fx.type === 'waveshaper') return buildWaveshaper(ac, fx, bpm);
+        if (fx.type === 'eq') return buildParamEq(ac, fx);
+        if (fx.type === 'combFilter') return buildCombFilter(ac, fx);
+        if (fx.type === 'filter') return buildFilter(ac, fx);
+        if (fx.type === 'graphicEq') return buildGraphicEq(ac, fx);
         const worklet = buildWorklet(ac, fx, bpm);
         return worklet || buildFallbackWorklet(ac, fx);
     };
@@ -23026,6 +23327,81 @@ const Panels = (() => {
         if (!ui._moduleUi) ui._moduleUi = {};
         return ui._moduleUi;
     };
+    const combNotes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const snapCombParams = params => {
+        if (!params) return;
+        const noteIndex = Math.max(0, combNotes.indexOf(String(params.note || 'C')));
+        const octave = Number.isFinite(Number(params.octave)) ? Number(params.octave) : 4;
+        if (params.tracking === 'off') {
+            const freq = Math.max(20, Math.min(5000, Number(params.freq) || 261.63));
+            const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+            const clamped = Math.max(0, Math.min(127, midi));
+            params.octave = Math.floor(clamped / 12) - 1;
+            params.note = combNotes[clamped % 12];
+            params.freq = Number((440 * Math.pow(2, (clamped - 69) / 12)).toFixed(2));
+        } else {
+            const midi = 12 * (octave + 1) + noteIndex;
+            params.freq = Number((440 * Math.pow(2, (midi - 69) / 12)).toFixed(2));
+        }
+    };
+    const renderEqGraph = (ui, spec, params, moduleKey) => {
+        const canvas = el('canvas', {class: 'gmw-eqgraph'});
+        const wrap = el('div', {class: 'gmw-pdisplay gmw-eqdisplay'}, [canvas]);
+        const draw = () => {
+            const ctx = canvas.getContext ? canvas.getContext('2d') : null;
+            if (!ctx) return;
+            const w = 320, h = 96;
+            try { canvas.width = w; canvas.height = h; } catch (error) { }
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(0,0,0,.12)';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(255,255,255,.10)';
+            ctx.lineWidth = 1;
+            for (let gy = 1; gy < 4; gy += 1) { ctx.beginPath(); ctx.moveTo(0, h * gy / 4); ctx.lineTo(w, h * gy / 4); ctx.stroke(); }
+            const current = moduleUi(ui)[moduleKey + ':page'];
+            const points = [];
+            [1, 2, 3, 4].forEach(index => {
+                const freq = Math.max(20, Math.min(20000, Number(params['band' + index + 'Frequency']) || [100, 400, 2000, 8000][index - 1]));
+                const gain = Math.max(-24, Math.min(24, Number(params['band' + index + 'Gain']) || 0));
+                const x = 16 + (Math.log(freq / 20) / Math.log(1000)) * (w - 32);
+                const y = h / 2 - (gain / 24) * (h / 2 - 10);
+                points.push({index, x, y});
+            });
+            ctx.strokeStyle = 'rgba(120,170,220,.45)';
+            ctx.beginPath();
+            points.forEach((point, index) => { if (index === 0) ctx.moveTo(point.x, point.y); else ctx.lineTo(point.x, point.y); });
+            ctx.stroke();
+            points.forEach(point => {
+                const active = current === 'band' + point.index;
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, active ? 6 : 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = active ? 'rgba(105,195,255,.95)' : 'rgba(180,200,220,.75)';
+                ctx.fill();
+                ctx.fillStyle = active ? '#07131f' : '#111820';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(point.index), point.x, point.y + 0.5);
+            });
+        };
+        draw();
+        canvas.addEventListener('click', event => {
+            if (!canvas.getBoundingClientRect) return;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width) return;
+            const x = (event.clientX - rect.left) / rect.width * 320;
+            const current = moduleUi(ui)[moduleKey + ':page'];
+            let best = 1, bestDistance = Infinity;
+            [1, 2, 3, 4].forEach(index => {
+                const freq = Math.max(20, Math.min(20000, Number(params['band' + index + 'Frequency']) || [100, 400, 2000, 8000][index - 1]));
+                const px = 16 + (Math.log(freq / 20) / Math.log(1000)) * (320 - 32);
+                if (Math.abs(px - x) < bestDistance) { best = index; bestDistance = Math.abs(px - x); }
+            });
+            const next = 'band' + best;
+            if (next !== current) { moduleUi(ui)[moduleKey + ':page'] = next; ui.renderFx(); }
+        });
+        return wrap;
+    };
     const collapseButton = (ui, key) => {
         const state = moduleUi(ui);
         const collapsed = !!state[key + ':collapsed'];
@@ -23243,13 +23619,32 @@ const Panels = (() => {
         try { drawCurve(canvas, spec && (spec.id === 'waveshaper' || spec.id === 'distortion') ? {type: 'transfer', drive: 2} : {}); } catch (error) { }
         return wrap;
     };
-    const renderControls = (ui, controls, params, spec, target, isSource, track) => {
+    const renderControls = (ui, controls, params, spec, target, isSource, track, moduleKey) => {
         const holder = el('div', {class: 'gmw-pcontrols'});
         (controls || []).forEach(control => {
             if (!control) return;
+            if (control.type === 'eqgraph') {
+                holder.append(renderEqGraph(ui, spec, params, moduleKey));
+                return;
+            }
+            if (control.type === 'button') {
+                const button = el('button', {
+                    class: 'gmw-pchoice', text: control.label,
+                    onclick: () => {
+                        if (control.action === 'snapComb') snapCombParams(params);
+                        ui.liveMix();
+                        ui.commit();
+                        ui.renderFx();
+                    }
+                });
+                holder.append(el('div', {class: 'gmw-prow'}, [
+                    el('span', {class: 'gmw-plabel', text: tlabel(ui, control.label)}), button, el('span', {class: 'gmw-pval'})
+                ]));
+                return;
+            }
             if (control.type === 'group') {
                 const group = el('div', {class: 'gmw-pgroup'}, [el('div', {class: 'gmw-pgroup-title', text: tlabel(ui, control.label || '')})]);
-                group.append(renderControls(ui, control.controls, params, spec, target, isSource, track));
+                group.append(renderControls(ui, control.controls, params, spec, target, isSource, track, moduleKey));
                 holder.append(group);
                 return;
             }
@@ -23322,7 +23717,7 @@ const Panels = (() => {
         const state = moduleUi(ui);
         const body = el('div', {class: 'gmw-fx-body'});
         const pages = spec.pages || [];
-        if (spec.header && spec.header.length) body.append(renderControls(ui, spec.header, params, spec, target, isSource, track));
+        if (spec.header && spec.header.length) body.append(renderControls(ui, spec.header, params, spec, target, isSource, track, key));
         if (!pages.length) return body;
         let current = state[key + ':page'];
         if (!current || !pages.some(page => page.id === current)) current = pages[0].id;
@@ -23352,9 +23747,9 @@ const Panels = (() => {
             })));
             body.append(tabRow);
             const currentTabDef = page.tabs.filter(tab => tab.id === currentTab)[0] || page.tabs[0];
-            body.append(renderControls(ui, currentTabDef.controls, params, spec, target, isSource, track));
+            body.append(renderControls(ui, currentTabDef.controls, params, spec, target, isSource, track, key));
         } else {
-            body.append(renderControls(ui, page.controls, params, spec, target, isSource, track));
+            body.append(renderControls(ui, page.controls, params, spec, target, isSource, track, key));
         }
         return body;
     };
@@ -24387,6 +24782,8 @@ const UI = (() => {
 .gmw-pmeter-bar { height:8px; border-radius:4px; background:var(--gmw-line); overflow:hidden; }
 .gmw-pmeter-bar i { display:block; height:100%; width:0%; background:var(--gmw-accent); }
 .gmw-pgraph { width:100%; height:72px; display:block; border-radius:4px; }
+.gmw-eqgraph { width:100%; height:96px; display:block; border-radius:4px; cursor:pointer; }
+.gmw-eqdisplay { padding:4px 6px 6px; }
 
 .gmw-info { display:flex; flex-direction:column; gap:4px; }
 .gmw-info-row { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--gmw-dim); }
