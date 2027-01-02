@@ -208,6 +208,8 @@ export interface Settings {
     lockedFloatTitlebar: boolean;
     musicPlusInput: 'auto' | 'touch' | 'desktop';
     musicPlusMode: 'fixed' | 'floating';
+    /** 在音乐编辑器 Plus 的音源/效果器卡片里使用 FLM 的英文名称与参数描述。 */
+    musicPlusFlmDescriptions: boolean;
     /** 界面大小（字、图标、间距），见 InterfaceSize。 */
     interfaceSize: InterfaceSize;
     /**
@@ -424,6 +426,7 @@ const DEFAULTS: Settings = {
     lockedFloatTitlebar: false,
     musicPlusInput: 'auto',
     musicPlusMode: 'fixed',
+    musicPlusFlmDescriptions: false,
     interfaceSize: 'auto',
     tilemapTerrainLayouts: [],
     stripTwoColumns: false,
@@ -490,6 +493,7 @@ const read = (): Settings => {
                 lockedFloatTitlebar: parsed.lockedFloatTitlebar === true,
                 musicPlusInput: parsed.musicPlusInput === 'desktop' || parsed.musicPlusInput === 'touch' ? parsed.musicPlusInput : 'auto',
                 musicPlusMode: parsed.musicPlusMode === 'floating' ? 'floating' : 'fixed',
+                musicPlusFlmDescriptions: parsed.musicPlusFlmDescriptions === true,
                 // 手改过 localStorage 的垃圾值不能让新建作品抛错：只留非空字符串，去重
                 newProjectExtensions: Array.isArray(parsed.newProjectExtensions) ?
                     [...new Set(parsed.newProjectExtensions.filter(

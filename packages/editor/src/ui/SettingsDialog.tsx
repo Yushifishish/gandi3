@@ -807,6 +807,15 @@ const SettingsDialog: React.FC<{onClose: () => void; initialSection?: Section}> 
                                         onChange={value => setSetting('musicPlusMode', value)}
                                     />
                                 </Row>
+                                <Row
+                                    label={i18nT('使用FLM的描述')}
+                                    hint={i18nT('音源与效果器界面改用 FLM 的英文名称和参数描述，方便 FLM 用户过渡；预设仍使用 MEP 自己的名称。')}
+                                >
+                                    <Toggle
+                                        on={settings.musicPlusFlmDescriptions}
+                                        onChange={on => setSetting('musicPlusFlmDescriptions', on)}
+                                    />
+                                </Row>
 
                                 <div className="settings-group">{i18nT('高级')}</div>
                                 <Row label={i18nT('新作品默认开启原版增强')}>
