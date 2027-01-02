@@ -14682,6 +14682,783 @@ const FlmText = (() => {
 })();
 
 
+/* GMW · 插件英文翻译表（与 FLM 描述开关无关） */
+const I18N_UI_EN = {
+    " · 空白": " · Empty",
+    " · 轨 ": " · Track ",
+    " · 音符 ": " · Notes ",
+    " · 音量": " · Volume",
+    " 个 MIDI 输入：": " MIDI inputs: ",
+    " 个和弦": " chords",
+    " 个点": " points",
+    " 个输入": " inputs",
+    " 个音": " notes",
+    " 个音吸到调内": " notes snapped to key",
+    " 个音，可以按 Q 量化或撤销重来": " notes. Press Q to quantize or undo.",
+    " 分钟": " min",
+    " 副本": " Copy",
+    " 半音": " semitones",
+    " 半音 · 速度 ": " semitones · Speed ",
+    " 号鼓垫指定采样": "",
+    " 处": " places",
+    " 小节": " bars",
+    " 小节插入 ": " bars inserted at ",
+    " 小节起的 ": " bars starting at ",
+    " 拍": " beats",
+    " 拍 / 小节": " beats / bar",
+    " 条自动化的点？": " automation points?",
+    " 条轨道（原有轨道保留）": " tracks (existing tracks kept)",
+    " 条轨道，然后逐条下载 WAV。浏览器可能会拦截连续下载，允许即可。": " tracks, then each is downloaded as WAV. Your browser may block multiple downloads; allow them.",
+    " 秒），先把小节数或循环区改小": " s). Reduce the number of bars or the loop range first.",
+    " 轨）": " tracks)",
+    "50 年代 I–vi–IV–V": "50s I–vi–IV–V",
+    "Alpha 测试版 · 功能仍在调整。重要作品请另存 ZIP 备份，套用模板前先保存当前工程。": "Alpha · Features are still being refined. Back up important projects as ZIP before trying templates.",
+    "CTRL 菜单": "CTRL menu",
+    "FX / 乐器": "FX / Instruments",
+    "FX · 混音": "FX · Mix",
+    "GME+ 工程": "GME+ Project",
+    "Gandi3 音乐编辑器 Plus": "Gandi3 Music Editor Plus",
+    "Gandi3 音乐编辑器 Plus 需要 Editor SDK 1.x": "Gandi3 Music Editor Plus requires Editor SDK 1.x",
+    "MASTER · 混响": "MASTER · Reverb",
+    "MEP 内置 · ": "MEP Built-in · ",
+    "MIDI 事件损坏": "MIDI event data is corrupted",
+    "MIDI 导入失败：": "MIDI import failed: ",
+    "MIDI 文件末尾有多余数据": "Extra data at the end of the MIDI file",
+    "MIDI 文件过大": "MIDI file is too large",
+    "MIDI 轨道过多": "Too many MIDI tracks",
+    "MIDI 轨道长度损坏": "MIDI track length is invalid",
+    "MIDI 连接失败：": "MIDI connection failed: ",
+    "MIDI 里没有轨道": "No tracks in the MIDI file",
+    "MIDI 音符过多": "Too many MIDI notes",
+    "My Files 导入暂未提供": "My Files import is not available yet",
+    "ZIP 中央目录损坏": "ZIP central directory is corrupted",
+    "ZIP 中缺少 project.json": "project.json is missing from the ZIP",
+    "ZIP 导入失败": "ZIP import failed",
+    "ZIP 导出失败": "ZIP export failed",
+    "ZIP 文件头损坏": "ZIP file header is corrupted",
+    "ZIP 文件过大": "ZIP file is too large",
+    "ZIP 条目损坏": "ZIP entry is corrupted",
+    "ZIP 条目过多": "Too many ZIP entries",
+    "ZIP 校验失败": "ZIP checksum failed",
+    "[GMW] 发音失败": "[GMW] Note playback failed",
+    "[GMW] 播放调度失败": "[GMW] Playback scheduling failed",
+    "[GMW] 音源发音失败": "[GMW] Source playback failed",
+    "[GMW] 音频片段播放失败": "[GMW] Audio clip playback failed",
+    "[Gandi3 音乐编辑器 Plus] 上次工程读取失败": "[Gandi3 Music Editor Plus] Failed to restore the previous project",
+    "[Gandi3 音乐编辑器 Plus] 自动保存失败": "[Gandi3 Music Editor Plus] Auto-save failed",
+    "[Gandi3 音乐编辑器 Plus] 采样解码失败": "[Gandi3 Music Editor Plus] Sample decoding failed",
+    "root 四分音符": "Root quarter notes",
+    "wav / mp3 / ogg：解码成音频片段，放在播放头，拖右边缘改长度": "wav / mp3 / ogg: decoded to an audio clip at the playhead. Drag its right edge to resize.",
+    "」会替换现在的工程，继续？": "” will replace the current project. Continue?",
+    "」链到 CC": "” to CC ",
+    "」，点 FX 选音色": "”. Open FX to pick a sound.",
+    "一条轨最多 8 条自动化": "A track can have at most 8 automation lanes",
+    "一键生成伴奏": "Generate a full backing track",
+    "七和弦": "Seventh",
+    "三锯齿键盘": "Triple Saw Keys",
+    "上传音频": "Upload Audio",
+    "上传音频文件…": "Upload audio file…",
+    "上次保存": "Last saved",
+    "上移 1 半音": "Move up 1 semitone",
+    "上行": "Up",
+    "下移 1 半音": "Move down 1 semitone",
+    "下行": "Down",
+    "下行 I–V–vi–iii–IV–I–ii–V": "Descending I–V–vi–iii–IV–I–ii–V",
+    "不是 MIDI 文件": "Not a MIDI file",
+    "不是有效的 ZIP 文件": "Not a valid ZIP file",
+    "不能连接到自身": "Cannot connect to itself",
+    "中": "C",
+    "中通鼓": "Mid Tom",
+    "中通鼓2": "Mid Tom 2",
+    "中频人声": "Mid Vocal",
+    "为这个通道添加了一条轨道": "Added a track for this channel",
+    "主输出声像": "Master pan",
+    "主音合成器": "Lead Synth",
+    "主音量": "Master volume",
+    "乐器": "Instrument",
+    "乐器换成了「": "Instrument changed to “",
+    "乐段重叠，已移动到旁边的空位": "Clips overlapped; moved to a free spot",
+    "乒乓八分": "Ping-pong Eighth",
+    "二分": "Half note",
+    "五声宫调": "Major Pentatonic",
+    "五声羽调": "Minor Pentatonic",
+    "交换了鼓垫位置": "Swapped pad positions",
+    "人声合唱": "Choir",
+    "人声稳贴": "Vocal Glue",
+    "人性化": "Humanize",
+    "会形成循环：": "Would create a loop: ",
+    "会渲染 ": "Will render ",
+    "位压碎": "Bit Crush",
+    "低切风": "Low-cut Wind",
+    "低通方波": "Low-pass Square",
+    "低通铺底": "Low-pass Pad",
+    "低通鼓": "Low Tom",
+    "低频": "Low End",
+    "低频收紧": "Low Tuck",
+    "作品里保存过的工程文件（「保存」写进去的那些）。": "Projects saved to this work via “Save”.",
+    "作者": "Authors",
+    "侧向扩散": "Side Diffusion",
+    "保存": "Save",
+    "保存到作品": "Save to Work",
+    "保存失败：": "Save failed: ",
+    "偏右 30": "Right 30",
+    "偏左 30": "Left 30",
+    "元数据": "Metadata",
+    "先在卷帘里选中音符（框选或 Ctrl+A）": "Select notes in the piano roll first (drag a box or press Ctrl+A)",
+    "先在编曲视图点选一个音频片段": "Select an audio clip in Arrange first",
+    "先选一条轨道": "Select a track first",
+    "先选一条轨道。": "Select a track first.",
+    "克隆了通道": "Channel cloned",
+    "克隆通道": "Clone channel",
+    "全屏": "Full Screen",
+    "全屏被拒绝：": "Full screen was denied: ",
+    "全选": "Select All",
+    "全部转成曲线点": "Convert all to curved points",
+    "全部转成直线点": "Convert all to straight points",
+    "八度 +": "Octave +",
+    "八度 -": "Octave −",
+    "八度跳跃": "Octave Bounce",
+    "关于": "About",
+    "关闭": "Close",
+    "关闭底部面板": "Close bottom panel",
+    "内核版本": "Core version",
+    "内部磁带回声": "Internal Tape Echo",
+    "再点": "Tap again",
+    "写进作品失败，已改为下载：": "Saving to Work failed; downloaded instead: ",
+    "军鼓": "Snare",
+    "军鼓2": "Snare 2",
+    "冬夜弦乐": "Winter Strings",
+    "减 1 BPM": "−1 BPM",
+    "减七和弦": "Diminished 7th",
+    "减三和弦": "Diminished Triad",
+    "切分": "Syncopated",
+    "切片": "Slice",
+    "创建": "Create",
+    "初雪大厅": "First Snow Hall",
+    "删掉了一段": "Deleted a section",
+    "删掉了第 ": "Deleted bar ",
+    "删除": "Delete",
+    "删除 ": "Delete ",
+    "删除 1 小节": "Delete 1 bar",
+    "删除了轨道": "Track deleted",
+    "删除点": "Delete point",
+    "删除空白": "Delete blank",
+    "删除自动化": "Delete automation",
+    "删除轨道": "Delete Track",
+    "删除选中的音频片段": "Delete selected audio clip",
+    "删除通道": "Delete channel",
+    "利底亚": "Lydian",
+    "力度": "Velocity",
+    "加 1 BPM": "+1 BPM",
+    "加九和弦": "Add9",
+    "加了 1 小节空白乐段": "Added 1 empty bar",
+    "加了「": "Added “",
+    "加了一段音频：": "Audio clip added: ",
+    "加花": "Fill",
+    "动态波形": "Dynamic Wave",
+    "升八度": "Octave Up",
+    "半减七和弦": "Half-Diminished 7th",
+    "单声道回带": "Mono Tape Return",
+    "卡农 I–V–vi–iii–IV–I–IV–V": "Canon I–V–vi–iii–IV–I–IV–V",
+    "卷帘": "Piano roll",
+    "压低 3dB": "Cut 3 dB",
+    "去重音": "Remove duplicate notes",
+    "双波主音": "Dual Wave Lead",
+    "双耳窄巷": "Binaural Alley",
+    "反向呼吸": "Reverse Breath",
+    "反向门": "Reverse Gate",
+    "反转": "Reverse",
+    "发送": "Send",
+    "发送开关": "Send on/off",
+    "发送量": "Send amount",
+    "取消": "Cancel",
+    "取消循环": "Loop off",
+    "取消选择": "Deselect",
+    "取消静音": "Unmute",
+    "另存": "Save As",
+    "另存 / 导入": "Save As / Import",
+    "另存 ▾": "Save As ▾",
+    "另存为 MIDI": "Save as new MIDI",
+    "只导出循环区": "Export loop range only",
+    "只支持未压缩的 ZIP 条目：": "Uncompressed ZIP entries only: ",
+    "叮叮镲": "Ride",
+    "可视化": "Visualizer",
+    "史诗 vi–IV–I–V": "Epic vi–IV–I–V",
+    "右": "R",
+    "合唱铃": "Choir Bells",
+    "合唱铺底": "Choir Pad",
+    "合并": "Union",
+    "合成": "Synth",
+    "吉他": "Guitar",
+    "吊镲": "Crash",
+    "同步脉冲": "Sync Pulse",
+    "名字": "Name",
+    "后面没有可以合并的片段": "No following clips to merge",
+    "后面没有可以合并的音量乐段": "No following volume clips to merge",
+    "否": "No",
+    "吸附": "Snap",
+    "吸附到第 ": "Snap to bar ",
+    "吸附到音阶": "Snap to scale",
+    "吸附后没有足够空间": "Not enough space after snapping",
+    "和下一段合并": "Merge with next",
+    "和下一段音量乐段合并": "Merge with next volume clip",
+    "和声小调": "Harmonic Minor",
+    "和弦": "Chords",
+    "和弦助手": "Chord Assistant",
+    "商店": "Shop",
+    "嘻哈": "Hip-Hop",
+    "噪声打击": "Noise Hit",
+    "四分": "Quarter note",
+    "四分之一拍": "Quarter-note Delay",
+    "回到开头": "Return to start",
+    "圆舞低音": "Waltz Bass",
+    "圣诞夜的小邮车": "The Little Postcart on Christmas Eve",
+    "在 Gandi 里编曲：多轨钢琴卷帘、合成器、鼓机、生成器，导出 WAV / MIDI": "Compose in Gandi: multi-track piano roll, synths, drum machine, generators, and WAV / MIDI export",
+    "在播放头拆分": "Split at playhead",
+    "在播放头拆开了 ": "Split at playhead: ",
+    "在播放线切开了片段": "Split clip at playhead",
+    "在播放线切开了空白乐段": "Split empty section at playhead",
+    "在第 ": "In bar ",
+    "地通鼓": "Floor Tom",
+    "均衡母带": "EQ Master",
+    "基于 Gandi 3 编辑器插件 SDK": "Built on the Gandi 3 Editor Plugin SDK",
+    "增三和弦": "Augmented Triad",
+    "声像": "Pan",
+    "复制": "Copy",
+    "复制到下一小节": "Copy to next bar",
+    "复制到播放线": "Copy to playhead",
+    "多利亚": "Dorian",
+    "多采样音源": "Multi-sample source",
+    "大七和弦": "Major 7th",
+    "大三和弦": "Major Triad",
+    "大六和弦": "Major 6th",
+    "大调": "Major",
+    "套用「": "Apply “",
+    "宽磁抖带": "Wide Tape Wobble",
+    "宽立体脏": "Wide Stereo Dirt",
+    "宽脉低音": "Wide Pulse Bass",
+    "宽锯主音": "Wide Saw Lead",
+    "宽阔总线": "Wide Bus",
+    "宿主不允许": "Not allowed by host",
+    "导入": "Import",
+    "导入 ": "Import ",
+    "导入 1": "Import 1",
+    "导入 2": "Import 2",
+    "导入 3": "Import 3",
+    "导入 4": "Import 4",
+    "导入 5": "Import 5",
+    "导入 MIDI": "Import MIDI",
+    "导入 MIDI 轨道": "Import MIDI track",
+    "导入 ZIP": "Import ZIP",
+    "导入 ▾": "Import ▾",
+    "导入工程 JSON": "Import project JSON",
+    "导入音频到当前轨": "Import audio to current track",
+    "导入音频到当前轨道": "Import audio to current track",
+    "导入音频片段…": "Import audio clip…",
+    "导出 MIDI": "Export MIDI",
+    "导出 WAV": "Export WAV",
+    "导出 ZIP": "Export ZIP",
+    "导出分轨": "Export stems",
+    "导出分轨（WAV）": "Export stems (WAV)",
+    "导出的 WAV 会作为声音素材加进当前角色；MIDI 可以用 Gandi 的「导入 MIDI」继续编曲。": "Exported WAV is added to the current character as a sound. For MIDI, continue in Gandi with “Import MIDI”.",
+    "导出范围太长（": "Export range is too long (",
+    "导出范围：只导循环区": "Range: loop only",
+    "导出范围：整首": "Range: full song",
+    "小七和弦": "Minor 7th",
+    "小三和弦": "Minor Triad",
+    "小九和弦": "Minor 9th",
+    "小六和弦": "Minor 6th",
+    "小房间": "Small Room",
+    "小调 i–VI–III–VII": "Minor i–VI–III–VII",
+    "层叠回声": "Stacked Echo",
+    "展开": "Expand",
+    "展开模块": "Expand module",
+    "属七和弦": "Dominant 7th",
+    "属九和弦": "Dominant 9th",
+    "工作室鼓组": "Studio Kit",
+    "工具": "Tools",
+    "工程": "Project",
+    "工程信息": "Project Info",
+    "工程已保存到作品里的「GME+ 工程」": "Project saved to Work as “GME+ Project”",
+    "工程已打开": "Project opened",
+    "工程文件不是合法 JSON": "Project file is not valid JSON",
+    "工程文件缺少 tracks": "Project file is missing tracks",
+    "工程文件过大": "Project file is too large",
+    "左": "L",
+    "左边点「＋ 轨道」开始，或者用工具里的生成器铺一段伴奏": "Click “+ Track” on the left to start, or use the generator in Tools to lay down a backing track",
+    "已分割音量乐段": "Volume clip split",
+    "已删除自动化": "Automation deleted",
+    "已删除音量片段": "Volume clip deleted",
+    "已删除音频片段": "Audio clip deleted",
+    "已复制时间条，右键或长按时间条可粘贴": "Time bar copied. Right-click or long-press the time bar to paste.",
+    "已复制，右键或长按空白处可粘贴": "Copied. Right-click or long-press an empty area to paste.",
+    "已套用模板：": "Template applied: ",
+    "已导入 ": "Imported ",
+    "已导入 ZIP：": "ZIP imported: ",
+    "已导出 ZIP": "ZIP exported",
+    "已恢复合成鼓音": "Restored synthesized drum sound",
+    "已打开工程：": "Project opened: ",
+    "已把「": "Linked “",
+    "已新建 ": "Created ",
+    "已添加自动化 clip": "Automation clip added",
+    "已添加音量自动化片段": "Volume automation clip added",
+    "已清空自动化点": "Automation points cleared",
+    "已生成「": "Generated “",
+    "已经到工程结尾了，先把小节数改大": "Already at the end of the project. Increase the bar count first.",
+    "已经发送到 ": "Already sent to ",
+    "已经在小节线上": "Already on a bar line",
+    "已给 ": "Assigned a sample to pad ",
+    "已解除 MIDI 链接": "MIDI link cleared",
+    "已连接 ": "Connected ",
+    "已连接：": "Connected: ",
+    "平滑呼吸": "Smooth Breathing",
+    "应用摇摆": "Apply swing",
+    "底鼓": "Kick",
+    "底鼓2": "Kick 2",
+    "延迟空间": "Delay Space",
+    "延迟闪避": "Delay Ducking",
+    "开关": "Toggle",
+    "开始导出": "Start export",
+    "开镲": "Open Hat",
+    "弗里几亚": "Phrygian",
+    "弦乐": "Strings",
+    "弹拨": "Plucked",
+    "强力压制": "Heavy Squash",
+    "强力和弦": "Power Chord",
+    "强烈泵动": "Heavy Pumping",
+    "当前位置已被乐段占用": "This position is already occupied by a clip",
+    "当前位置没有足够空间添加乐段": "Not enough room to add a clip here",
+    "当前位置没有足够空间添加自动化 clip": "Not enough room to add an automation clip here",
+    "当前位置没有足够空间添加音量乐段": "Not enough room to add a volume clip here",
+    "当前使用 MEP 内置乐器 · ": "Currently using MEP built-in instrument · ",
+    "当前宿主不支持列出作品里的文件。": "The host does not support listing Work files.",
+    "当前宿主不能打开作品里的文件": "The host cannot open files from Work",
+    "当前轨道不适用此效果": "This effect cannot be used on the current track",
+    "录了 ": "Recorded ",
+    "录音中：按底部钢琴就会录进当前轨道，再点 REC 结束": "Recording: play the bottom keyboard to record into the current track. Press REC again to stop.",
+    "录音：点走带栏的 REC，播着的时候按底部钢琴，音会录进当前轨道。": "Recording: press REC in the transport, then play the bottom keyboard while it runs. Notes are recorded into the current track.",
+    "录音：边放边把弹的音录进当前轨道": "Record: capture what you play into the current track while it plays",
+    "循环低鸣": "Loop Drone",
+    "循环：": "Loop: ",
+    "恢复合成音色": "Restore synth sound",
+    "我的音频": "My Audio",
+    "打开": "Open",
+    "打开失败：": "Open failed: ",
+    "打开底部面板": "Open bottom panel",
+    "找不到这个音频素材": "Audio sample not found",
+    "把 ": "Snapped ",
+    "把播放头放到音量乐段中间再分割": "Move the playhead into the middle of the volume clip before splitting",
+    "抒情": "Ballad",
+    "抒情 I–iii–vi–V": "Ballad I–iii–vi–V",
+    "抖动曲线": "Flutter curve",
+    "折叠": "Collapse",
+    "折叠模块": "Collapse module",
+    "折波": "Fold",
+    "拍号": "Time Signature",
+    "拍号改成每小节 ": "Time signature set to ",
+    "拍手": "Clap",
+    "拖动改 BPM；点按打开速度面板": "Drag to change BPM; tap to open the tempo panel",
+    "拖动调整宽度": "Drag to adjust width",
+    "挂二和弦": "Sus2",
+    "挂四和弦": "Sus4",
+    "指定采样…": "Assign sample…",
+    "推子 / 乐曲栏": "Mixer / Song",
+    "提升 3dB": "Boost +3 dB",
+    "提升 6dB": "Boost +6 dB",
+    "插入 ": "Insert ",
+    "插入 1 小节": "Insert 1 bar",
+    "插入 4 小节进行": "Insert 4-bar progression",
+    "插入空白": "Insert blank",
+    "插入通道（换乐器）": "Insert channel (change instrument)",
+    "摇摆": "Swing",
+    "摇滚": "Rock",
+    "撤销": "Undo",
+    "撤销（Ctrl+Z）": "Undo (Ctrl+Z)",
+    "播放 / 暂停（空格）": "Play / Pause (Space)",
+    "播放头附近没有跨过去的音符或音频": "No notes or audio crossing the playhead",
+    "播放线不在这一段里": "The playhead is not in this section",
+    "播放线那里没有跨越的音符": "No notes crossing the playhead",
+    "支持 WAV、MP3、OGG、FLAC 等音频文件。上传后即使删除乐段，文件仍会留在这里。": "Supports WAV, MP3, OGG, FLAC and more. Uploaded files stay here even if you delete the clip.",
+    "收起": "Collapse",
+    "放克": "Funk",
+    "效果轨": "FX Track",
+    "效果轨 · AUX": "FX Track · AUX",
+    "效果轨发送开关": "FX track send on/off",
+    "效果轨道（AUX）": "FX Track (AUX)",
+    "效果轨音量乐段": "FX track volume clip",
+    "效果轨音量乐段只能粘贴到效果轨": "FX track volume clips can only be pasted onto an FX track",
+    "效果链": "Effect Chain",
+    "整段吸到调内": "Snap all to key",
+    "新乐器": "New instrument",
+    "新工程已建好": "New project created",
+    "新建": "New",
+    "新建会丢掉当前工程，继续？": "Creating a new project will discard the current one. Continue?",
+    "新建工程": "New project",
+    "新建自动化轨": "New automation lane",
+    "新建自动化轨：": "New automation lane: ",
+    "新建通道：": "New channel: ",
+    "新轨道": "New track",
+    "方波主音": "Square Lead",
+    "旁通": "Bypass",
+    "旋律": "Melody",
+    "旋钮上下拖动改值。新建自动化请用轨道菜单。": "Drag knobs up or down to adjust values. Use the track menu to create automation.",
+    "时值 ×2": "Double duration",
+    "时值 ÷2": "Halve duration",
+    "时长": "Duration",
+    "是": "Yes",
+    "显示 / 收起乐器栏": "Show / hide instrument bar",
+    "显示 / 收起通道条": "Show / hide track list",
+    "显示 / 隐藏底部钢琴": "Show / hide bottom piano",
+    "显示其它轨道的幽灵音符": "Show ghost notes from other tracks",
+    "暂不支持这个通道类型": "This channel type is not supported yet",
+    "暖磁短响": "Warm Tape Short",
+    "暖管": "Warm Tube",
+    "暗色空间": "Dark Space",
+    "暗色长拍": "Dark Long Delay",
+    "曲线": "Curve",
+    "更多…": "More…",
+    "更好的 Gandi3 音乐编辑器": "A better Gandi3 music editor",
+    "更换音源模块": "Change source module",
+    "最多 16 个效果模块": "Up to 16 effects per chain",
+    "木管": "Woodwind",
+    "木色电钢": "Wooden EP",
+    "未命名工程": "Untitled project",
+    "未知作者": "Unknown artist",
+    "未连接": "Not connected",
+    "本次编辑": "This session",
+    "机架": "Rack",
+    "柔光铺底": "Soft Glow Pad",
+    "柔和控制": "Gentle Control",
+    "柔和门": "Soft Gate",
+    "柔波": "Soft Wave",
+    "查看连接错误": "View routing errors",
+    "柱式长音": "Sustained chords",
+    "标题": "Title",
+    "根音八分": "Root eighth notes",
+    "模块": "Module",
+    "模板": "Template",
+    "次低音": "Sub Bass",
+    "歌曲": "Songs",
+    "歌词暂未提供": "Lyrics not available",
+    "正在渲染分轨…": "Rendering stems…",
+    "正在编辑的轨道": "Editing track",
+    "正常": "Normal",
+    "正弦折叠": "Sine Fold",
+    "氛围垫音": "Ambient Pad",
+    "没发现 MIDI 输入设备": "No MIDI input devices found",
+    "没有可写入的音频通道": "No writable audio channels",
+    "流行": "Pop",
+    "流行 I–V–vi–IV": "Pop I–V–vi–IV",
+    "混合利底亚": "Mixolydian",
+    "混响发送": "Reverb Send",
+    "添加发送": "Add send",
+    "添加模块": "Add Module",
+    "添加轨道": "Add track",
+    "添加轨道（同通道）": "Add track (same channel)",
+    "添加音频失败：": "Failed to add audio: ",
+    "清空全部 ": "Clear all ",
+    "清空自动化": "Clear automation",
+    "清空音符": "Clear notes",
+    "炉火钢琴": "Hearth Piano",
+    "点按测速": "Tap tempo",
+    "爵士 ii–V–I": "Jazz ii–V–I",
+    "版本": "Version",
+    "独奏": "Solo",
+    "环形钟声": "Ring Bells",
+    "现场鼓组": "Live Kit",
+    "琶音": "Arpeggio",
+    "琶音上行": "Arp Up",
+    "生成和弦": "Generate chords",
+    "生成器": "Generator",
+    "生成器 / 编辑 / 和弦": "Generator / Edit / Chords",
+    "生成旋律": "Generate melody",
+    "生成贝斯": "Generate bass",
+    "生成鼓组": "Generate drums",
+    "用多条轨道叠出一首歌：在钢琴卷帘写旋律，给鼓组排节奏，也可以导入音频，用 FX 和自动化调整音色。": "Layer tracks into a song: write melodies in the piano roll, program drums, import audio, and shape the sound with FX and automation.",
+    "电子": "Electronic",
+    "电平": "Level",
+    "电钢琴": "Electric Piano",
+    "目标不存在或不是效果轨": "Target does not exist or is not an FX track",
+    "目标轨没有对应的效果模块": "Target track has no matching effect module",
+    "短促抽吸": "Quick Suck",
+    "硬切门": "Hard Gate",
+    "硬削": "Hard Clip",
+    "硬核低音": "Hardcore Bass",
+    "硬限": "Hard Limit",
+    "移到播放线": "Move to playhead",
+    "移相迷宫": "Phaser Maze",
+    "移调 +1": "Transpose +1",
+    "移调 -1": "Transpose −1",
+    "移除发送": "Remove send",
+    "空白工程": "Blank Project",
+    "窄幅短拍": "Narrow Short Delay",
+    "窄脉冲": "Narrow Pulse",
+    "立体大厅": "Stereo Hall",
+    "等待 MIDI CC：转一下控制器": "Waiting for MIDI CC: move a controller",
+    "等待输入": "Waiting for input",
+    "管味": "Tubey",
+    "管弦": "Orchestral",
+    "粒子电平": "Particle level",
+    "粘贴": "Paste",
+    "粘贴了时间条": "Time bar pasted",
+    "粘贴好了": "Pasted",
+    "粘贴时间条": "Paste time bar",
+    "精简锯齿": "Slim Saw",
+    "系统监控": "System monitor",
+    "系统监控（CPU / RAM）": "System monitor (CPU / RAM)",
+    "紧密回声": "Tight Echo",
+    "经典酸线": "Classic Acid Line",
+    "继续点": "Keep tapping",
+    "编辑": "Edit",
+    "编辑自动化": "Edit automation",
+    "胶水总线": "Glue Bus",
+    "脉冲主音": "Pulse Lead",
+    "脉冲电平": "Pulse level",
+    "自动化": "Automation",
+    "自然小调": "Natural Minor",
+    "节拍器": "Metronome",
+    "节拍门": "Beat Gate",
+    "蓝调": "Blues",
+    "蓝调 12 小节": "12-Bar Blues",
+    "行走贝斯": "Walking Bass",
+    "裁切到选区": "Crop to selection",
+    "解除 MIDI 链接": "Clear MIDI link",
+    "解除链接（CC": "Unlink (CC",
+    "请在 Gandi3 音乐编辑器Plus 中打开教程": "Open the tutorial inside Gandi3 Music Editor Plus",
+    "读取中…": "Reading…",
+    "读取失败：": "Read failed: ",
+    "读取文件失败": "Failed to read file",
+    "调": "Key",
+    "调制垫音": "Modulated Pad",
+    "调色板": "Palette",
+    "调频铃": "FM Bell",
+    "贝斯": "Bass",
+    "走带": "Transport",
+    "踏镲": "Pedal Hat",
+    "轨道": "Track",
+    "轨道 ": "Track ",
+    "轨道 MIDI 已放进作品：": "Track MIDI added to Work: ",
+    "轨道不存在": "Track does not exist",
+    "转成曲线点": "Convert to curve",
+    "转成直线点": "Convert to straight",
+    "软饱和": "Soft Saturation",
+    "轻闪避": "Light Ducking",
+    "辉光频谱": "Glow spectrum",
+    "边击": "Rimshot",
+    "近场反射": "Near-field Reflections",
+    "近场立体": "Near-field Stereo",
+    "返回": "Back",
+    "返回编曲": "Back to Arrange",
+    "还没保存过。去「工程」页点「保存」就会出现在这里。": "Nothing saved yet. Go to “Project” and press “Save” to see it here.",
+    "还没放链接": "No link set",
+    "还没有上传过的音频。切换到「上传音频」添加文件。": "No uploaded audio yet. Switch to “Upload audio” to add files.",
+    "还没有自动化": "No automation yet",
+    "还没有轨道": "No tracks yet",
+    "这个动作在当前宿主里不可用": "This action is not available in the current host",
+    "这个浏览器不支持 Web MIDI": "This browser does not support Web MIDI",
+    "这个浏览器不支持离线渲染": "This browser does not support offline rendering",
+    "这个浏览器不能播放音频：": "This browser cannot play audio: ",
+    "这个浏览器或宿主不支持全屏（可能被 iframe 限制）": "This browser or host does not support full screen (possibly restricted by an iframe)",
+    "这个浏览器没有 Web Audio": "This browser does not support Web Audio",
+    "这是错误的 ZIP 文件": "Invalid ZIP file",
+    "这是错误的工程文件": "Invalid project file",
+    "这是错误的音频文件": "Invalid audio file",
+    "这条轨还没有音符": "This track has no notes yet",
+    "进行": "Progression",
+    "连奏": "Legato",
+    "连接 MIDI 键盘": "Connect MIDI keyboard",
+    "退出乐段编辑": "Exit clip editing",
+    "退出全屏": "Exit Full Screen",
+    "退出可视化": "Exit visualizer",
+    "选中钢琴轨，点编曲区空白处的 +Clip。点乐段选「编辑」，在网格上点按写音符。按播放试听，在「工程」里保存，或用「另存」导出。": "Select the piano track and click +Clip in an empty area of Arrange. Click the clip and choose “Edit”, then tap the grid to write notes. Press Play to listen, save from “Project”, or export with “Save As”.",
+    "选了 ": "Selected ",
+    "选择当前小节": "Select current bar",
+    "通道": "Channel",
+    "通道设置": "Channel settings",
+    "速度": "Tempo",
+    "采样与输入": "Samples & Input",
+    "采样导入失败": "Sample import failed",
+    "重做": "Redo",
+    "重做（Ctrl+Shift+Z）": "Redo (Ctrl+Shift+Z)",
+    "重新打开教程": "Reopen tutorial",
+    "量化": "Quantize",
+    "量化整轨": "Quantize whole track",
+    "量化选中": "Quantize selection",
+    "钟琴": "Glockenspiel",
+    "钢琴": "Piano",
+    "钢琴与播放控制独立窗口": "Piano and transport in a separate window",
+    "铜管": "Brass",
+    "链接到 MIDI CC": "Link to MIDI CC",
+    "链接到调制轮（CC1）": "Link to mod wheel (CC1)",
+    "链接最近参数": "Link recent parameter",
+    "链接最近参数（CC": "Link recent parameter (CC",
+    "错误": "Errors",
+    "键盘": "Keyboard",
+    "镜像附点": "Mirrored Dotted",
+    "镶边主音": "Flanged Lead",
+    "长带双摆": "Long Tape Double Swing",
+    "长空尾迹": "Long Sky Tail",
+    "长笛": "Flute",
+    "门控脉冲": "Gated Pulse",
+    "闭镲": "Closed Hat",
+    "阿鱼阿音教编曲 高级课程": "Ayu Ayin Teaches Arranging: Advanced Course",
+    "降八度": "Octave Down",
+    "隐藏轨道": "Hide track",
+    "雪夜钟声": "Snowy Night Bells",
+    "雪花扩散": "Snowflake diffusion",
+    "需要浏览器支持 Web MIDI": "A browser with Web MIDI support is required",
+    "霓虹波形": "Neon waveform",
+    "静音": "Mute",
+    "音名": "Note",
+    "音源": "Source",
+    "音符": "Notes",
+    "音符已清空，轨道还在": "Notes cleared; the track remains",
+    "音调": "Pitch",
+    "音调 ": "Pitch ",
+    "音量": "Volume",
+    "音频": "Audio",
+    "音频录制": "Audio recording",
+    "音频文件过大": "Audio file is too large",
+    "音频片段": "Audio clip",
+    "音频片段只能放在 Audio Clip Track 上": "Audio clips can only be placed on an Audio Clip Track",
+    "音频片段轨": "Audio clip track",
+    "音频素材解码失败": "Failed to decode audio sample",
+    "音频轨请选择音频片段": "Select an audio clip on an audio track",
+    "项目": "Project",
+    "项目菜单": "Project menu",
+    "预设": "Presets",
+    "预设与内置乐器": "Presets and built-in instruments",
+    "风琴": "Organ",
+    "驱动酸性": "Driven Acid",
+    "高级课程还没做完": "The advanced course is not finished yet",
+    "高通鼓": "High Tom",
+    "高通鼓2": "High Tom 2",
+    "高频控制": "High Control",
+    "鼓": "Drums",
+    "鼓盒门": "Drum Box Gate",
+    "鼓组": "Drum Kit",
+    "鼓组瞬态": "Drum Transient",
+    "＋ 新建 Audio Clip Track": "+ New Audio Clip Track",
+    "＋ 新建 Effect Track（AUX）": "+ New FX Track (AUX)",
+    "：发送目标不存在或不是效果轨": ": send target does not exist or is not an FX track",
+    "：发送目标不能是自己": ": send target cannot be the track itself",
+    "：发送目标无效": ": invalid send target",
+    "：未连接发送或效果轨": ": no send or FX track connected",
+    "：目标不存在或不是效果轨": ": target does not exist or is not an FX track",
+    "：连接有循环": ": routing contains a loop",
+    "：连接有循环（": ": routing contains a loop (",
+    "）": ")",
+    "（": " (",
+    "、": ", ",
+    "」": "”",
+    "」，": "”, ",
+    "：": ": ",
+    "已切换": " switched",
+    "已重置为默认值": " reset to defaults",
+    "菜单": "Menu",
+    "剪切": "Cut",
+    "更换": "Replace",
+    "更换模块": "Replace Module",
+    "剪贴板为空": "Clipboard is empty",
+    "已复制效果模块": "Effect copied",
+    "已剪切效果模块": "Effect cut",
+    "已粘贴效果模块": "Effect pasted",
+    "已更换效果模块": "Effect replaced",
+    "已给 {pad} 号鼓垫指定采样": "Assigned a sample to pad {pad}",
+    "录了 {count} 个音，可以按 Q 量化或撤销重来": "Recorded {count} notes. Press Q to quantize or undo.",
+    "把 {count} 个音吸到调内": "Snapped {count} notes to the key",
+    "选了 {count} 小节": "Selected {count} bars",
+    "已连接 {count} 个 MIDI 输入：{names}": "Connected {count} MIDI inputs: {names}",
+    "已生成「{name}」，{count} 个音": "Generated “{name}”, {count} notes",
+    "已新建 {count} 条轨道（原有轨道保留）": "Created {count} tracks (existing tracks kept)",
+    "已导入 {name}（{count} 轨）": "Imported {name} ({count} tracks)",
+    "导出范围太长（{sec} 秒），先把小节数或循环区改小": "Export range is too long ({sec} s). Reduce the number of bars or the loop range first.",
+    "会渲染 {count} 条轨道，然后逐条下载 WAV。浏览器可能会拦截连续下载，允许即可。": "Will render {count} tracks, then download each as WAV. Your browser may block multiple downloads; allow them.",
+    "新建自动化轨：{name}": "New automation lane: {name}",
+    "已把「{name}」链到 CC{cc}": "Linked “{name}” to CC {cc}",
+    "加了「{name}」，点 FX 选音色": "Added “{name}”. Open FX to pick a sound.",
+    "吸附到第 {bar} 小节": "Snap to bar {bar}",
+    "在第 {bar} 小节插入 {count} 小节": "Inserted {count} bars at bar {bar}",
+    "删掉了第 {bar} 小节起的 {count} 小节": "Deleted {count} bars starting at bar {bar}",
+    "套用「{name}」会替换现在的工程，继续？": "Applying “{name}” will replace the current project. Continue?",
+    "已套用模板：{name}": "Template applied: {name}",
+    "清空全部 {count} 条自动化的点？": "Clear all {count} automation points?",
+    "在播放头拆开了 {count} 处": "Split {count} places at playhead",
+    "乐器换成了「{name}」": "Instrument changed to “{name}”",
+    "[自动化:": "[Automation: ",
+    "新建音频片段轨": "New audio clip track",
+    "新建效果轨": "New FX track",
+    "自动化乐段重叠，已移动到旁边的空位": "Automation clip overlapped; moved to an empty spot",
+    "音量乐段重叠，已移动到旁边的空位": "Volume clip overlapped; moved to an empty spot",
+};
+
+
+/* GMW · 插件通用语言层（跟随宿主语言，独立于 FLM 描述开关） */
+const I18n = (() => {
+    const metadata = {};
+    const hasCjk = text => /[\u4e00-\u9fff]/.test(String(text == null ? '' : text));
+    const add = (zh, en) => {
+        if (!zh || !en || zh === en) return;
+        if (typeof en === 'string' && !hasCjk(en)) metadata[zh] = en;
+    };
+    const walkControls = (moduleId, controls) => {
+        (controls || []).forEach(control => {
+            if (!control) return;
+            if (control.type === 'group') {
+                add(control.label, FlmText.label(control.label));
+                walkControls(moduleId, control.controls);
+                return;
+            }
+            add(control.label, FlmText.label(control.label));
+            (control.options || []).forEach(option => add(option.label, FlmText.optionLabel(option)));
+        });
+    };
+    const addModule = (moduleId, spec) => {
+        add(spec.name, FlmText.moduleName(moduleId));
+        walkControls(moduleId, spec.header);
+        (spec.pages || []).forEach(page => {
+            add(page.label, FlmText.pageLabel(moduleId, page));
+            walkControls(moduleId, page.controls);
+            (page.tabs || []).forEach(tab => {
+                add(tab.label, FlmText.tabLabel(tab));
+                walkControls(moduleId, tab.controls);
+            });
+        });
+    };
+    Object.keys(ModuleDefs.SOURCE_TYPES || {}).forEach(id => addModule(id, ModuleDefs.SOURCE_TYPES[id]));
+    Object.keys(ModuleDefs.FX_TYPES || {}).forEach(id => addModule(id, ModuleDefs.FX_TYPES[id]));
+    if (typeof ModuleCategories !== 'undefined') {
+        (ModuleCategories.SOURCE || []).forEach(item => add(item.label, item.en));
+        (ModuleCategories.FX || []).forEach(item => add(item.label, item.en));
+    }
+    const dictionary = Object.assign({}, metadata, I18N_UI_EN || {});
+    const detect = () => {
+        const lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || '';
+        return /^en\b/i.test(String(lang).toLowerCase()) ? 'en' : 'zh-cn';
+    };
+    const t = (text, params) => {
+        if (text == null) return text;
+        const key = String(text);
+        const english = detect() === 'en';
+        let value = english ? dictionary[key] : key;
+        if (value == null) value = key;
+        if (params && typeof value === 'string') {
+            value = value.replace(/\{(\w+)\}/g, (match, name) => params[name] == null ? match : String(params[name]));
+        }
+        return value;
+    };
+    return {
+        t,
+        translate: t,
+        isEnglish: () => detect() === 'en',
+        locale: detect,
+        has: key => Object.prototype.hasOwnProperty.call(dictionary, key),
+        dictionary
+    };
+})();
+const t = (text, params) => I18n.t(text, params);
+
+
 /* GMW · 工程模型：轨道、音符、编辑操作、生成器、撤销 */
 const Model = (() => {
     const COLORS = ['#4ea1ff', '#ff7a59', '#41d1a7', '#c084fc', '#ffd166', '#ff6b9d', '#7dd3fc', '#a3e635'];
@@ -14822,7 +15599,7 @@ const Model = (() => {
             routeTo: typeof opts.routeTo === 'string' && opts.routeTo ? opts.routeTo : 'master',
             sends: Array.isArray(opts.sends) ? opts.sends : [],
             channelId: opts.channelId || id,
-            name: opts.name || '新轨道',
+            name: opts.name || t('新轨道'),
             color: safeColor(opts.color, COLORS[0]),
             inst: opts.inst || 'piano',
             vol: opts.vol == null ? 0.8 : opts.vol,
@@ -14851,7 +15628,7 @@ const Model = (() => {
         const opts = options || {};
         return {
             version: 1,
-            title: opts.title || '未命名工程',
+            title: opts.title || t('未命名工程'),
             author: opts.author || '',
             createdAt: opts.createdAt || Date.now(),
             lastSavedAt: 0,
@@ -14869,7 +15646,7 @@ const Model = (() => {
     const rememberAudio = (project, id, name) => {
         if (!project || typeof id !== 'string' || !id) return;
         if (!Array.isArray(project.audioLibrary)) project.audioLibrary = [];
-        const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : '音频';
+        const label = typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : t('音频');
         const found = project.audioLibrary.find(item => item && item.id === id);
         if (found) found.name = label;
         else project.audioLibrary.push({id, name: label});
@@ -14881,7 +15658,7 @@ const Model = (() => {
         const add = (id, name) => {
             if (typeof id !== 'string' || !id || seen.has(id)) return;
             seen.add(id);
-            out.push({id, name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : '音频'});
+            out.push({id, name: typeof name === 'string' && name.trim() ? name.trim().slice(0, 120) : t('音频')});
         };
         (Array.isArray(raw) ? raw : []).forEach(item => add(item && item.id, item && item.name));
         (tracks || []).forEach(track => (track.audio || []).forEach(clip => add(clip.sampleId, clip.name)));
@@ -14908,7 +15685,7 @@ const Model = (() => {
     const addTrack = (project, options) => {
         const used = project.tracks.length;
         const track = createTrack(Object.assign({
-            name: '轨道 ' + (used + 1),
+            name: t('轨道 ') + (used + 1),
             color: COLORS[used % COLORS.length]
         }, options || {}));
         project.tracks.push(track);
@@ -14943,7 +15720,7 @@ const Model = (() => {
         const clip = {
             id: Core.uid('ac'),
             sampleId: opts.sampleId || '',
-            name: String(opts.name || '音频').slice(0, 60),
+            name: String(opts.name || t('音频')).slice(0, 60),
             start: Math.max(0, Number(opts.start) || 0),
             dur: Core.clamp(Number(opts.dur) || 1, 0.05, 600),
             offset: Core.clamp(Number(opts.offset) || 0, 0, 3600),
@@ -15295,7 +16072,7 @@ const Model = (() => {
         return {
             id: Core.uid('auto'),
             target: spec && spec.target ? spec.target : legacy.key,
-            name: spec && spec.name ? spec.name : legacy.name,
+            name: spec && spec.name ? t(spec.name) : t(legacy.name),
             min: spec && Number.isFinite(spec.min) ? spec.min : legacy.min,
             max: spec && Number.isFinite(spec.max) ? spec.max : legacy.max,
             def: spec && Number.isFinite(spec.def) ? spec.def : legacy.def,
@@ -15308,14 +16085,14 @@ const Model = (() => {
         if (!track || track.type !== 'effect') return;
         if ((track.automation || []).some(auto => auto.target === 'volume')) return;
         if (!Array.isArray(track.automation)) track.automation = [];
-        const auto = createAutomation('volume', {target: 'volume', name: '音量', min: 0, max: 1.2, def: track.vol});
+        const auto = createAutomation('volume', {target: 'volume', name: t('音量'), min: 0, max: 1.2, def: track.vol});
         track.automation.push(auto);
     };
 
     const automationSpec = auto => {
         const legacy = targetSpec(auto && auto.target);
         return {
-            name: auto && auto.name ? auto.name : legacy.name,
+            name: auto && auto.name ? auto.name : t(legacy.name),
             min: auto && Number.isFinite(auto.min) ? auto.min : legacy.min,
             max: auto && Number.isFinite(auto.max) ? auto.max : legacy.max,
             def: auto && Number.isFinite(auto.def) ? auto.def : legacy.def
@@ -15436,10 +16213,10 @@ const Model = (() => {
         const song = createProject({bars: 16, bpm: 110, beatsPerBar: 3});
         song.beatsPerBar = 3;
         song.author = 'Gandi3 mEP';
-        const bells = addTrack(song, {name: '雪夜钟声', inst: 'bell'});
-        const keys = addTrack(song, {name: '炉火钢琴', inst: 'piano'});
-        const strings = addTrack(song, {name: '冬夜弦乐', inst: 'strings'});
-        const bass = addTrack(song, {name: '圆舞低音', inst: 'bass'});
+        const bells = addTrack(song, {name: t('雪夜钟声'), inst: 'bell'});
+        const keys = addTrack(song, {name: t('炉火钢琴'), inst: 'piano'});
+        const strings = addTrack(song, {name: t('冬夜弦乐'), inst: 'strings'});
+        const bass = addTrack(song, {name: t('圆舞低音'), inst: 'bass'});
         bells.vol = 0.76; keys.vol = 0.54; strings.vol = 0.29; bass.vol = 0.39;
         const chords = [
             [36,60,64,67], [35,59,62,67], [33,57,60,64], [31,55,59,62],
@@ -15481,11 +16258,11 @@ const Model = (() => {
         christmas: {name: '圣诞夜的小邮车', build: christmasWaltz},
         blank: {name: '空白工程', build: () => {
             const project = createProject({bars: 16});
-            addTrack(project, {name: '钢琴', inst: 'piano'});
+            addTrack(project, {name: t('钢琴'), inst: 'piano'});
             return project;
         }},
         reply: {name: 'The Reply', build: () => {
-            if (typeof DefaultSong !== 'undefined') return deserialize(JSON.stringify(DefaultSong));
+            if (typeof DefaultSong !== 'undefined') { const song = deserialize(JSON.stringify(DefaultSong)); song.tracks.forEach(track => { track.name = t(track.name); }); return song; }
             return createProject({bars: 16});
         }}
     };
@@ -15493,7 +16270,7 @@ const Model = (() => {
     const applyTemplate = kind => {
         const template = TEMPLATES[kind] || TEMPLATES.blank;
         const project = template.build();
-        project.title = template.name;
+        project.title = t(template.name);
         return project;
     };
 
@@ -15587,7 +16364,7 @@ const Model = (() => {
     const normalizeTrack = (raw, index) => {
         const track = createTrack({
             id: typeof raw.id === 'string' ? raw.id : undefined,
-            name: typeof raw.name === 'string' ? raw.name.slice(0, 40) : '轨道 ' + (index + 1),
+            name: typeof raw.name === 'string' ? raw.name.slice(0, 40) : t('轨道 ') + (index + 1),
             color: safeColor(raw.color, COLORS[index % COLORS.length]),
             inst: typeof raw.inst === 'string' ? raw.inst : 'piano',
             vol: Number(raw.vol),
@@ -15663,7 +16440,7 @@ const Model = (() => {
             const clip = createAudioClip(item);
             if (typeof item.id === 'string' && item.id) clip.id = item.id;
             clip.sampleId = typeof item.sampleId === 'string' ? item.sampleId : '';
-            clip.name = typeof item.name === 'string' ? item.name.slice(0, 60) : '音频';
+            clip.name = typeof item.name === 'string' ? item.name.slice(0, 60) : t('音频');
             clip.dur = Core.clamp(Number(item.dur) || 1, 0.05, loopedAudio.has(item.id) ? 8192 : 600);
             clip.offset = Core.clamp(Number(item.offset) || 0, 0, 3600);
             clip.pitch = Core.clamp(Number(item.pitch) || 0, -24, 24);
@@ -15726,10 +16503,10 @@ const Model = (() => {
         try {
             data = JSON.parse(text);
         } catch (error) {
-            throw new Error('工程文件不是合法 JSON');
+            throw new Error(t('工程文件不是合法 JSON'));
         }
         const source = data && data.project ? data.project : data;
-        if (!source || !Array.isArray(source.tracks)) throw new Error('工程文件缺少 tracks');
+        if (!source || !Array.isArray(source.tracks)) throw new Error(t('工程文件缺少 tracks'));
         const project = createProject({
             bpm: Number(source.bpm),
             beatsPerBar: Number(source.beatsPerBar),
@@ -15745,7 +16522,7 @@ const Model = (() => {
         project.master.vol = Core.clamp(Number.isFinite(source.master?.vol) ? source.master.vol : 0.85, 0, 1);
         project.master.pan = Core.clamp(Number(source.master && source.master.pan) || 0, -1, 1);
         project.master.fx = normalizeFxList(source.master && source.master.fx, []);
-        project.title = typeof source.title === 'string' ? source.title.slice(0, 60) : '未命名工程';
+        project.title = typeof source.title === 'string' ? source.title.slice(0, 60) : t('未命名工程');
         project.author = typeof source.author === 'string' ? source.author.slice(0, 40) : '';
         project.createdAt = Number(source.createdAt) || Date.now();
         project.lastSavedAt = Number(data.lastSavedAt || source.lastSavedAt) || 0;
@@ -15819,9 +16596,9 @@ const Model = (() => {
 
     const demoProject = () => {
         const project = createProject({bars: 8, bpm: 96});
-        const pad = addTrack(project, {name: '和弦', inst: 'pad', color: COLORS[3]});
-        const bass = addTrack(project, {name: '贝斯', inst: 'bass', color: COLORS[1]});
-        const drums = addTrack(project, {name: '鼓组', inst: 'kit', color: COLORS[0]});
+        const pad = addTrack(project, {name: t('和弦'), inst: 'pad', color: COLORS[3]});
+        const bass = addTrack(project, {name: t('贝斯'), inst: 'bass', color: COLORS[1]});
+        const drums = addTrack(project, {name: t('鼓组'), inst: 'kit', color: COLORS[0]});
         pad.notes = genChords(project, {progId: 'pop', rhythm: 'sustain', octave: 4});
         bass.notes = genBass(project, {progId: 'pop', style: 'eighths'});
         drums.notes = genDrums(project, {style: 'pop'});
@@ -15913,7 +16690,7 @@ const Model = (() => {
             const target = track.routeTo || 'master';
             if (target !== 'master') {
                 const dest = byId.get(target);
-                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：目标不存在或不是效果轨');
+                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + t('：目标不存在或不是效果轨'));
             }
             const routeChain = [track.name];
             let cursor = track;
@@ -15921,7 +16698,7 @@ const Model = (() => {
             while (cursor && (cursor.routeTo || 'master') !== 'master') {
                 if (seen.has(cursor.id)) {
                     routeChain.push(cursor.name);
-                    errors.push(track.name + '：连接有循环（' + routeChain.join(' → ') + '）');
+                    errors.push(track.name + t('：连接有循环（') + routeChain.join(' → ') + t('）'));
                     break;
                 }
                 seen.add(cursor.id);
@@ -15933,8 +16710,8 @@ const Model = (() => {
             (track.sends || []).forEach(send => {
                 if (!send || send.on === false) return;
                 const dest = byId.get(send.targetId);
-                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + '：发送目标不存在或不是效果轨');
-                if (send.targetId === track.id) errors.push(track.name + '：发送目标不能是自己');
+                if (!dest || trackType(dest) !== 'effect') errors.push(track.name + t('：发送目标不存在或不是效果轨'));
+                if (send.targetId === track.id) errors.push(track.name + t('：发送目标不能是自己'));
             });
             const walk = (id, trail, path) => {
                 if (trail.has(id)) return path.concat(id);
@@ -15954,16 +16731,16 @@ const Model = (() => {
                 return null;
             };
             const cycle = walk(track.id, new Set(), [track.id]);
-            if (!errors.some(item => item.indexOf(track.name + '：连接有循环') === 0) && cycle) {
+            if (!errors.some(item => item.indexOf(track.name + '：连接有循环') === 0 || item.indexOf(track.name + ': routing contains a loop') === 0) && cycle) {
                 const names = cycle.map(id => (byId.get(id) || {name: id}).name);
-                errors.push(track.name + '：连接有循环（' + names.join(' → ') + '）');
+                errors.push(track.name + t('：连接有循环（') + names.join(' → ') + t('）'));
             }
         });
         const disconnected = disconnectedTrackIds(project);
         project.tracks.forEach(track => {
             if (!disconnected.has(track.id)) return;
-            if (!errors.some(message => message.indexOf(track.name + '：') === 0)) {
-                errors.push(track.name + '：未连接发送或效果轨');
+            if (!errors.some(message => message.indexOf(track.name + '：') === 0 || message.indexOf(track.name + ':') === 0)) {
+                errors.push(track.name + t('：未连接发送或效果轨'));
             }
         });
         return errors;
@@ -15996,18 +16773,18 @@ const Model = (() => {
 
     const connectError = (project, trackId, target) => {
         const track = project.tracks.filter(item => item.id === trackId)[0];
-        if (!track) return '轨道不存在';
+        if (!track) return t('轨道不存在');
         if (target === 'master') return '';
         const dest = project.tracks.filter(item => item.id === target)[0];
-        if (!dest || trackType(dest) !== 'effect') return '目标不存在或不是效果轨';
-        if (track.id === dest.id) return '不能连接到自身';
+        if (!dest || trackType(dest) !== 'effect') return t('目标不存在或不是效果轨');
+        if (track.id === dest.id) return t('不能连接到自身');
         const byId = new Map(project.tracks.map(item => [item.id, item]));
         const chain = [track.name];
         let cursor = dest;
         while (cursor) {
             if (cursor.id === track.id) {
                 chain.push(track.name);
-                return '会形成循环：' + chain.join(' → ');
+                return t('会形成循环：') + chain.join(' → ');
             }
             chain.push(cursor.name);
             if (!cursor.routeTo || cursor.routeTo === 'master') break;
@@ -16031,7 +16808,7 @@ const Model = (() => {
                     routeEdges.set(track.id, target);
                 } else {
                     direct = null;
-                    errors.push(track.name + '：目标不存在或不是效果轨');
+                    errors.push(track.name + t('：目标不存在或不是效果轨'));
                 }
             }
             routes.set(track.id, {direct, sends: []});
@@ -16057,7 +16834,7 @@ const Model = (() => {
             routeEdges.delete(id);
             const entry = routes.get(id);
             if (entry) entry.direct = null;
-            if (track) errors.push(track.name + '：连接有循环');
+            if (track) errors.push(track.name + t('：连接有循环'));
         });
         const reaches = (fromId, toId, sendMap) => {
             const seen = new Set();
@@ -16078,12 +16855,12 @@ const Model = (() => {
                 if (!send || send.on === false || !send.targetId) return;
                 const target = byId.get(send.targetId);
                 if (!target || trackType(target) !== 'effect' || send.targetId === track.id) {
-                    errors.push(track.name + '：发送目标无效');
+                    errors.push(track.name + t('：发送目标无效'));
                     return;
                 }
                 const existing = sendMap.get(track.id) || [];
                 if (reaches(send.targetId, track.id, sendMap)) {
-                    errors.push(track.name + '：连接有循环');
+                    errors.push(track.name + t('：连接有循环'));
                     return;
                 }
                 existing.push(send);
@@ -16278,10 +17055,10 @@ const Midi = (() => {
 
     const parse = input => {
         const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-        if (bytes.length > 20 * 1024 * 1024) throw new Error('MIDI 文件过大');
-        if (bytes.length < 14) throw new Error('不是 MIDI 文件');
+        if (bytes.length > 20 * 1024 * 1024) throw new Error(t('MIDI 文件过大'));
+        if (bytes.length < 14) throw new Error(t('不是 MIDI 文件'));
         const text = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 4));
-        if (text !== 'MThd') throw new Error('不是 MIDI 文件');
+        if (text !== 'MThd') throw new Error(t('不是 MIDI 文件'));
         const headerLen = (bytes[4] << 24) | (bytes[5] << 16) | (bytes[6] << 8) | bytes[7];
         let pos = 8 + headerLen;
         const format = (bytes[8] << 8) | bytes[9];
@@ -16290,11 +17067,11 @@ const Midi = (() => {
         let bpm = 120;
 
         while (pos + 8 <= bytes.length) {
-            if (parsedTracks.length >= 64) throw new Error('MIDI 轨道过多');
+            if (parsedTracks.length >= 64) throw new Error(t('MIDI 轨道过多'));
             const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
             const len = (bytes[pos + 4] << 24) | (bytes[pos + 5] << 16) | (bytes[pos + 6] << 8) | bytes[pos + 7];
             pos += 8;
-            if (len < 0 || len > bytes.length - pos) throw new Error('MIDI 轨道长度损坏');
+            if (len < 0 || len > bytes.length - pos) throw new Error(t('MIDI 轨道长度损坏'));
             const end = pos + len;
             if (id !== 'MTrk') {
                 pos = end;
@@ -16310,10 +17087,10 @@ const Midi = (() => {
             let drumChannel = false;
             while (p < end) {
                 const delta = readVlq(bytes, p);
-                if (delta.pos <= p || delta.pos > end) throw new Error('MIDI 事件损坏');
+                if (delta.pos <= p || delta.pos > end) throw new Error(t('MIDI 事件损坏'));
                 tick += delta.value;
                 p = delta.pos;
-                if (p >= end) throw new Error('MIDI 事件损坏');
+                if (p >= end) throw new Error(t('MIDI 事件损坏'));
                 let byte = bytes[p];
                 if (byte === 0xff) {
                     p += 1;
@@ -16348,7 +17125,7 @@ const Midi = (() => {
                     if (high === 0x90 && vel > 0) {
                         open[pitch] = {start: tick, vel};
                     } else if (open[pitch]) {
-                        if (notes.length >= 8000) throw new Error('MIDI 音符过多');
+                        if (notes.length >= 8000) throw new Error(t('MIDI 音符过多'));
                         notes.push({pitch, start: open[pitch].start, end: tick, vel: open[pitch].vel});
                         delete open[pitch];
                     }
@@ -16367,8 +17144,8 @@ const Midi = (() => {
             pos = end;
         }
 
-        if (pos !== bytes.length) throw new Error('MIDI 文件末尾有多余数据');
-        if (!parsedTracks.length) throw new Error('MIDI 里没有轨道');
+        if (pos !== bytes.length) throw new Error(t('MIDI 文件末尾有多余数据'));
+        if (!parsedTracks.length) throw new Error(t('MIDI 里没有轨道'));
 
         const project = Model.createProject({bpm, bars: 8});
         project.bpm = Core.clamp(bpm, 20, 300);
@@ -16379,7 +17156,7 @@ const Midi = (() => {
             if (!parsed.notes.length) return;
             const isDrum = parsed.drumChannel;
             const track = Model.addTrack(project, {
-                name: parsed.name || ('导入 ' + (index + 1)),
+                name: parsed.name || (t('导入 ') + (index + 1)),
                 inst: isDrum ? 'kit' : instFromProgram(parsed.program)
             });
             track.notes = parsed.notes.map(note => Model.makeNote(
@@ -16412,7 +17189,7 @@ const Wav = (() => {
         const opts = options || {};
         const bitDepth = opts.bitDepth === 24 ? 24 : 16;
         const list = channels.filter(Boolean);
-        if (!list.length) throw new Error('没有可写入的音频通道');
+        if (!list.length) throw new Error(t('没有可写入的音频通道'));
         const frames = list[0].length;
         const channelCount = list.length;
         const bytesPerSample = bitDepth / 8;
@@ -16620,14 +17397,14 @@ const Zip = (() => {
         for (let i = data.length - 22; i >= Math.max(0, data.length - 65557); i -= 1) {
             if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
         }
-        if (eocd < 0) throw new Error('不是有效的 ZIP 文件');
+        if (eocd < 0) throw new Error(t('不是有效的 ZIP 文件'));
         const count = view.getUint16(eocd + 10, true);
-        if (count > 1000) throw new Error('ZIP 条目过多');
+        if (count > 1000) throw new Error(t('ZIP 条目过多'));
         let at = view.getUint32(eocd + 16, true);
-        if (at < 0 || at + 46 > data.length) throw new Error('ZIP 中央目录损坏');
+        if (at < 0 || at + 46 > data.length) throw new Error(t('ZIP 中央目录损坏'));
         const entries = [];
         for (let index = 0; index < count; index += 1) {
-            if (at + 46 > data.length || view.getUint32(at, true) !== 0x02014b50) throw new Error('ZIP 中央目录损坏');
+            if (at + 46 > data.length || view.getUint32(at, true) !== 0x02014b50) throw new Error(t('ZIP 中央目录损坏'));
             const method = view.getUint16(at + 10, true);
             const size = view.getUint32(at + 24, true);
             const nameLen = view.getUint16(at + 28, true);
@@ -16635,19 +17412,19 @@ const Zip = (() => {
             const commentLen = view.getUint16(at + 32, true);
             const localOffset = view.getUint32(at + 42, true);
             const crc = view.getUint32(at + 16, true);
-            if (at + 46 + nameLen > data.length) throw new Error('ZIP 中央目录损坏');
+            if (at + 46 + nameLen > data.length) throw new Error(t('ZIP 中央目录损坏'));
             const name = decoder().decode(data.subarray(at + 46, at + 46 + nameLen));
-            if (localOffset < 0 || localOffset + 30 > data.length || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('ZIP 文件头损坏');
+            if (localOffset < 0 || localOffset + 30 > data.length || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error(t('ZIP 文件头损坏'));
             const localNameLen = view.getUint16(localOffset + 26, true);
             const localExtraLen = view.getUint16(localOffset + 28, true);
             const start = localOffset + 30 + localNameLen + localExtraLen;
-            if (method !== 0) throw new Error('只支持未压缩的 ZIP 条目：' + name);
-            if (start < 0 || start + size > data.length) throw new Error('ZIP 条目损坏');
+            if (method !== 0) throw new Error(t('只支持未压缩的 ZIP 条目：') + name);
+            if (start < 0 || start + size > data.length) throw new Error(t('ZIP 条目损坏'));
             const payload = data.slice(start, start + size);
-            if (crc32(payload) !== crc) throw new Error('ZIP 校验失败');
+            if (crc32(payload) !== crc) throw new Error(t('ZIP 校验失败'));
             entries.push({name, bytes: payload});
             at += 46 + nameLen + extraLen + commentLen;
-            if (at > data.length) throw new Error('ZIP 中央目录损坏');
+            if (at > data.length) throw new Error(t('ZIP 中央目录损坏'));
         }
         return entries;
     };
@@ -20024,7 +20801,7 @@ const Engine = (() => {
         ensure() {
             if (this.ac) return this.ac;
             const Ctor = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-            if (!Ctor) throw new Error('这个浏览器没有 Web Audio');
+            if (!Ctor) throw new Error(t('这个浏览器没有 Web Audio'));
             this.ac = new Ctor({latencyHint: 'interactive'});
             this.noise = makeNoise(this.ac, 2);
             this.buildMaster(this.ac);
@@ -20079,7 +20856,7 @@ const Engine = (() => {
                 this.buffers.set(id, buffer);
                 return buffer;
             } catch (error) {
-                console.warn('[Gandi3 音乐编辑器 Plus] 采样解码失败', id, error);
+                console.warn(t('[Gandi3 音乐编辑器 Plus] 采样解码失败'), id, error);
                 return null;
             }
         }
@@ -20124,7 +20901,7 @@ const Engine = (() => {
             try {
                 return this.scheduleAudioUnsafe(track, clip, when, graph, maxDuration);
             } catch (error) {
-                if (typeof console !== 'undefined') console.warn('[GMW] 音频片段播放失败', error);
+                if (typeof console !== 'undefined') console.warn(t('[GMW] 音频片段播放失败'), error);
             }
         }
 
@@ -20302,7 +21079,7 @@ const Engine = (() => {
                 try {
                     SourceDSP.voice(ac, dest.sourceInput, track, source, note, when, this.currentBpm || 120, state, note.dur, this);
                 } catch (error) {
-                    if (typeof console !== 'undefined') console.warn('[GMW] 音源发音失败', error);
+                    if (typeof console !== 'undefined') console.warn(t('[GMW] 音源发音失败'), error);
                 }
                 return;
             }
@@ -20342,7 +21119,7 @@ const Engine = (() => {
                     this.activeSources.push(source);
                 }
             } catch (error) {
-                if (typeof console !== 'undefined') console.warn('[GMW] 发音失败', error);
+                if (typeof console !== 'undefined') console.warn(t('[GMW] 发音失败'), error);
             }
         }
 
@@ -20441,7 +21218,7 @@ const Engine = (() => {
             try {
                 this.tickUnsafe();
             } catch (error) {
-                if (typeof console !== 'undefined') console.warn('[GMW] 播放调度失败', error);
+                if (typeof console !== 'undefined') console.warn(t('[GMW] 播放调度失败'), error);
             }
         }
 
@@ -20623,7 +21400,7 @@ const Engine = (() => {
             const tail = opts.tail == null ? 1.6 : opts.tail;
             const seconds = Core.beatToTime(span, bpm) + tail;
             const Ctor = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
-            if (!Ctor) return Promise.reject(new Error('这个浏览器不支持离线渲染'));
+            if (!Ctor) return Promise.reject(new Error(t('这个浏览器不支持离线渲染')));
             const ac = new Ctor(2, Math.ceil(seconds * sampleRate), sampleRate);
             if (typeof EffectDSP !== 'undefined' && EffectDSP.prepare) await EffectDSP.prepare(ac);
             const noise = makeNoise(ac, 2);
@@ -21404,7 +22181,7 @@ const PianoRoll = (() => {
                         ctx.globalAlpha = 0.85;
                         ctx.fillStyle = 'rgba(0,0,0,0.55)';
                         ctx.font = '9px system-ui, sans-serif';
-                        const label = Model.DRUM_NAMES[note.pitch] || Core.midiName(note.pitch);
+                        const label = t(Model.DRUM_NAMES[note.pitch] || Core.midiName(note.pitch));
                         if (state.showNoteNames !== false) ctx.fillText(label, x + 3, y + this.noteH - 4);
                     }
                     ctx.globalAlpha = 1;
@@ -21510,7 +22287,7 @@ const PianoRoll = (() => {
             ctx.fillRect(0, 0, width, height);
             ctx.fillStyle = colors.dim || '#888';
             ctx.font = '10px system-ui, sans-serif';
-            ctx.fillText('力度', 6, 14);
+            ctx.fillText(t('力度'), 6, 14);
 
             const track = this.track;
             if (!track) return;
@@ -22421,7 +23198,7 @@ const Arrange = (() => {
             const shift = resolved - start;
             if (Math.abs(shift) < 1e-6) return 0;
             apply(shift);
-            if (this.onClipShift) this.onClipShift('乐段重叠，已移动到旁边的空位');
+            if (this.onClipShift) this.onClipShift(t('乐段重叠，已移动到旁边的空位'));
             return shift;
         }
 
@@ -22933,7 +23710,7 @@ const Arrange = (() => {
                 if (top > height || top + this.rowH < RULER_H) return;
                 Model.inlineVolumeAutos(track).forEach(auto => {
                     (auto.clips || []).forEach(clip => {
-                        this.drawAutomationClip(track, auto, clip, top, 'volume', (track.name || '') + ' · 音量');
+                        this.drawAutomationClip(track, auto, clip, top, 'volume', (track.name || '') + t(' · 音量'));
                     });
                 });
             });
@@ -22945,7 +23722,7 @@ const Arrange = (() => {
                     const color = track.color || colors.accent;
                     const clips = auto.clips || [];
                     clips.forEach(clip => {
-                        const label = (track.name || '') + ' · ' + (auto.name || auto.target || '自动化');
+                        const label = (track.name || '') + ' · ' + t(auto.name || auto.target || '自动化');
                         this.drawAutomationClip(track, auto, clip, top, 'automation', label);
                     });
                     const points = (auto.points || []).slice().sort((a, b) => a.beat - b.beat);
@@ -23099,7 +23876,7 @@ const Arrange = (() => {
                         ctx.globalAlpha = 0.95;
                         ctx.fillStyle = 'rgba(0,0,0,0.62)';
                         ctx.font = '10px system-ui, sans-serif';
-                        const label = clip.region ? track.name + ' · 空白' : track.name + ' · ' + clip.notes.length;
+                        const label = clip.region ? track.name + t(' · 空白') : track.name + ' · ' + clip.notes.length;
                         ctx.save();
                         ctx.beginPath();
                         ctx.rect(x + 4, y + 1, w - 8, 12);
@@ -23180,7 +23957,7 @@ const Arrange = (() => {
                         ctx.globalAlpha = 0.9;
                         ctx.fillStyle = 'rgba(0,0,0,0.6)';
                         ctx.font = '9px system-ui, sans-serif';
-                        ctx.fillText(clip.name || '音频', x + 4, y + 11);
+                        ctx.fillText(clip.name || t('音频'), x + 4, y + 11);
                     }
                     const ready = selected && this.state.clipReady &&
                         this.state.clipReady.trackId === track.id &&
@@ -23276,7 +24053,7 @@ const Arrange = (() => {
             if (!project.tracks.length) {
                 ctx.fillStyle = colors.dim;
                 ctx.font = '12px system-ui, sans-serif';
-                ctx.fillText('左边点「＋ 轨道」开始，或者用工具里的生成器铺一段伴奏', 16, RULER_H + 32);
+                ctx.fillText(t('左边点「＋ 轨道」开始，或者用工具里的生成器铺一段伴奏'), 16, RULER_H + 32);
             }
         }
 
@@ -23735,7 +24512,7 @@ const Arrange = (() => {
                 }
                 if (drag.mode === 'volume-move') {
                     if (drag.moved) {
-                        if (drag.shifted && this.onClipShift) this.onClipShift((drag.kind === 'automation' ? '自动化' : '音量') + '乐段重叠，已移动到旁边的空位');
+                        if (drag.shifted && this.onClipShift) this.onClipShift(t(drag.kind === 'automation' ? '自动化乐段重叠，已移动到旁边的空位' : '音量乐段重叠，已移动到旁边的空位'));
                         this.onEdit();
                     } else if (this.onVolumeClipMenu) {
                         this.onVolumeClipMenu(drag.track, drag.auto, drag.clip, event.clientX, event.clientY);
@@ -24261,15 +25038,24 @@ const Panels = (() => {
     const el = Widgets.el;
     const option = Widgets.option;
     const flmOn = ui => typeof FlmText !== 'undefined' && !!(ui && ui.flmDescriptions && ui.flmDescriptions());
-    const tui = (ui, text) => flmOn(ui) ? FlmText.ui(text) : text;
-    const tlabel = (ui, text) => flmOn(ui) ? FlmText.label(text) : text;
-    const tmodule = (ui, spec, id) => flmOn(ui) ? (FlmText.moduleName(id) || spec.name) : spec.name;
-    const tpage = (ui, spec, page) => flmOn(ui) ? FlmText.pageLabel(spec.id, page) : page.label;
-    const ttab = (ui, tab) => flmOn(ui) ? FlmText.tabLabel(tab) : tab.label;
-    const toption = (ui, item) => flmOn(ui) ? FlmText.optionLabel(item) : item.label;
-    const tunit = (ui, unit) => flmOn(ui) ? FlmText.unit(unit) : (unit || '');
+    const tui = (ui, text) => flmOn(ui) ? FlmText.ui(text) : t(text);
+    const tlabel = (ui, text) => flmOn(ui) ? FlmText.label(text) : t(text);
+    const tmodule = (ui, spec, id) => flmOn(ui) ? (FlmText.moduleName(id) || spec.name) : t(spec.name);
+    const tpage = (ui, spec, page) => flmOn(ui) ? FlmText.pageLabel(spec.id, page) : t(page.label);
+    const ttab = (ui, tab) => flmOn(ui) ? FlmText.tabLabel(tab) : t(tab.label);
+    const toption = (ui, item) => flmOn(ui) ? FlmText.optionLabel(item) : t(item.label);
+    const tunit = (ui, unit) => flmOn(ui) ? FlmText.unit(unit) : t(unit || '');
 
     const chainMeta = new WeakMap();
+    let fxClipboard = null;
+    const snapshotFx = fx => ({type: fx.type, on: fx.on !== false, params: JSON.parse(JSON.stringify(fx.params || {}))});
+    const fxFromClipboard = () => {
+        if (!fxClipboard) return null;
+        const fx = Model.createFx(fxClipboard.type, fxClipboard.params);
+        if (!fx) return null;
+        fx.on = fxClipboard.on !== false;
+        return fx;
+    };
     const fxCardsIn = chain => chain ? Array.from(chain.querySelectorAll('.gmw-fx')) : [];
     const prefersReducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const captureFxRects = chain => {
@@ -24367,12 +25153,12 @@ const Panels = (() => {
             if (master) ui.masterMeterEl = meter.firstChild;
             const control = (key, label, min) => knob(ui, {
                 label, min, max: 1, step: 0.01, value: bus[key] ?? 0,
-                format: v => key === 'pan' ? (v === 0 ? '中' : (v < 0 ? '左' : '右') + Math.round(Math.abs(v) * 100)) : Math.round(v * 100) + '%',
+                format: v => key === 'pan' ? (v === 0 ? t('中') : (v < 0 ? t('左') : t('右')) + Math.round(Math.abs(v) * 100)) : Math.round(v * 100) + '%',
                 onInput: v => { bus[key] = v; ui.liveMix(); },
                 onCommit: () => { ui.commit(); ui.refreshAll(); }
             });
             node.append(section(master ? 'MASTER' : 'AUX · ' + track.name, el('div', {class: 'gmw-row'}, [
-                control('vol', tui(ui, master ? '主音量' : '音量'), 0), control('pan', tui(ui, '声像'), -1), ...(master ? [meter] : [])
+                control('vol', tui(ui, master ? t('主音量') : t('音量')), 0), control('pan', tui(ui, t('声像')), -1), ...(master ? [meter] : [])
             ]), true));
         }
         if (master) {
@@ -24381,7 +25167,7 @@ const Panels = (() => {
         }
 
         if (!track) {
-            node.append(el('div', {class: 'gmw-hint', text: '先选一条轨道。'}));
+            node.append(el('div', {class: 'gmw-hint', text: t('先选一条轨道。')}));
             return node;
         }
         if (!track.fx) track.fx = Model.defaultFx();
@@ -24392,7 +25178,7 @@ const Panels = (() => {
             el('span', {class: 'gmw-dot', style: 'background:' + track.color}),
             el('b', {text: track.name}),
             el('span', {class: 'gmw-grow'}),
-            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? tui(ui, '效果轨 · AUX') : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : ''})
+            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? tui(ui, t('效果轨 · AUX')) : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : ''})
         ]));
 
         if (Model.trackType(track) !== 'effect') {
@@ -24401,10 +25187,10 @@ const Panels = (() => {
         appendChain(node, ui, track, track);
 
         if (!Array.isArray(track.fx)) track.fx = [];
-        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, '发送')}));
+        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, t('发送'))}));
         if (track.sendOn !== false) node.append(el('div', {class: 'gmw-send-row'}, [
             el('button', {
-                class: 'gmw-switch on', title: tui(ui, '发送开关'),
+                class: 'gmw-switch on', title: tui(ui, t('发送开关')),
                 onclick: event => {
                     track.sendOn = track.sendOn === false;
                     event.currentTarget.classList.toggle('on', track.sendOn);
@@ -24413,10 +25199,10 @@ const Panels = (() => {
                 }
             }),
             el('span', {class: 'gmw-ico chev-r'}),
-            el('span', {class: 'gmw-send-name', text: tui(ui, 'MASTER · 混响')}),
+            el('span', {class: 'gmw-send-name', text: tui(ui, t('MASTER · 混响'))}),
             el('input', {
                 type: 'range', class: 'gmw-mix-pan', min: '0', max: '100', step: '1',
-                value: String(Math.round(track.send * 100)), title: tui(ui, '发送量'),
+                value: String(Math.round(track.send * 100)), title: tui(ui, t('发送量')),
                 style: 'width:78px',
                 oninput: event => {
                     track.send = Number(event.target.value) / 100;
@@ -24426,7 +25212,7 @@ const Panels = (() => {
                 onchange: () => ui.commit()
             }),
             el('button', {
-                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '移除发送'),
+                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, t('移除发送')),
                 onclick: () => {
                     track.send = 0;
                     track.sendOn = false;
@@ -24442,7 +25228,7 @@ const Panels = (() => {
             if (!target) return;
             node.append(el('div', {class: 'gmw-send-row'}, [
                 el('button', {
-                    class: 'gmw-switch' + (send.on === false ? '' : ' on'), title: tui(ui, '效果轨发送开关'),
+                    class: 'gmw-switch' + (send.on === false ? '' : ' on'), title: tui(ui, t('效果轨发送开关')),
                     onclick: event => {
                         send.on = send.on === false;
                         event.currentTarget.classList.toggle('on', send.on !== false);
@@ -24454,7 +25240,7 @@ const Panels = (() => {
                 el('span', {class: 'gmw-send-name', text: target.name}),
                 el('input', {
                     type: 'range', class: 'gmw-mix-pan', min: '0', max: '100', step: '1',
-                    value: String(Math.round((send.amount == null ? 0.2 : send.amount) * 100)), title: tui(ui, '发送量'),
+                    value: String(Math.round((send.amount == null ? 0.2 : send.amount) * 100)), title: tui(ui, t('发送量')),
                     style: 'width:78px',
                     oninput: event => {
                         send.amount = Number(event.target.value) / 100;
@@ -24463,7 +25249,7 @@ const Panels = (() => {
                     onchange: () => ui.commit()
                 }),
                 el('button', {
-                    class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '移除发送'),
+                    class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, t('移除发送')),
                     onclick: () => {
                         track.sends = track.sends.filter(item => item !== send);
                         ui.commit();
@@ -24475,9 +25261,9 @@ const Panels = (() => {
         });
         node.append(el('button', {
             class: 'gmw-add-module small',
-            html: '<span class="gmw-plus-circle"></span>' + tui(ui, '添加发送'),
+            html: '<span class="gmw-plus-circle"></span>' + tui(ui, t('添加发送')),
             onclick: event => {
-                const targets = [{id: '__master__', name: 'MASTER · 混响'}].concat(ui.state.project.tracks.filter(item => Model.trackType(item) === 'effect' && item.id !== track.id));
+                const targets = [{id: '__master__', name: t('MASTER · 混响')}].concat(ui.state.project.tracks.filter(item => Model.trackType(item) === 'effect' && item.id !== track.id));
                 ui.showMenu(event.currentTarget, targets.map(target => ({
                     label: target.name,
                     action: () => {
@@ -24490,7 +25276,7 @@ const Panels = (() => {
                             return;
                         }
                         if (track.sends.some(send => send.targetId === target.id)) {
-                            ui.flash('已经发送到 ' + target.name);
+                            ui.flash(t('已经发送到 ') + target.name);
                             return;
                         }
                         const before = Model.routeErrors(ui.state.project).join('|');
@@ -24507,7 +25293,7 @@ const Panels = (() => {
             }
         }));
 
-        node.append(el('div', {class: 'gmw-hint', text: '旋钮上下拖动改值。新建自动化请用轨道菜单。'}));
+        node.append(el('div', {class: 'gmw-hint', text: t('旋钮上下拖动改值。新建自动化请用轨道菜单。')}));
         return node;
     };
 
@@ -24596,7 +25382,7 @@ const Panels = (() => {
         const button = el('button', {
             class: 'gmw-mini gmw-collapse',
             text: collapsed ? '▸' : '▾',
-            title: tui(ui, collapsed ? '展开模块' : '折叠模块')
+            title: tui(ui, collapsed ? t('展开模块') : t('折叠模块'))
         });
         button.addEventListener('click', event => {
             event.stopPropagation();
@@ -24689,7 +25475,7 @@ const Panels = (() => {
             if (!target || !target.owner || !source || target.owner === source.owner) return false;
             if (!Array.isArray(target.owner.fx)) target.owner.fx = [];
             if (target.owner.fx.length >= 16) {
-                if (target.ui && target.ui.flash) target.ui.flash('最多 16 个效果模块');
+                if (target.ui && target.ui.flash) target.ui.flash(t('最多 16 个效果模块'));
                 return false;
             }
             const copy = Model.createFx(fx.type, fx.params || {});
@@ -24845,10 +25631,10 @@ const Panels = (() => {
         return n.toFixed(decimals) + tunit(ui, control.unit);
     };
     const sourceDisplayName = (source, ui) => {
-        if (!source) return tui(ui, '多采样音源');
-        if (source.kind === 'legacy') return Engine.instOf(source.preset).name || source.preset;
+        if (!source) return tui(ui, t('多采样音源'));
+        if (source.kind === 'legacy') return t(Engine.instOf(source.preset).name || source.preset);
         const spec = Model.SOURCE_TYPES[source.kind];
-        return spec ? tmodule(ui, spec, source.kind) : tui(ui, '多采样音源');
+        return spec ? tmodule(ui, spec, source.kind) : tui(ui, t('多采样音源'));
     };
     const applySourceSwitch = (ui, track, source, label) => {
         track.source = source;
@@ -24856,7 +25642,7 @@ const Panels = (() => {
         ui.commit();
         ui.liveMix();
         ui.renderFx();
-        ui.flash((label || '音源') + '已切换');
+        ui.flash((label || t('音源')) + t('已切换'));
     };
     const defaultParamsFor = spec => Model.normalizeParams(spec, {});
     const resetParams = (ui, target, spec, label) => {
@@ -24866,7 +25652,7 @@ const Panels = (() => {
         ui.commit();
         ui.liveMix();
         ui.renderFx();
-        ui.flash((label || '模块') + '已重置为默认值');
+        ui.flash((label || t('模块')) + t('已重置为默认值'));
     };
     const openSourceTypeMenu = (ui, anchor, track) => {
         const entries = [];
@@ -24875,39 +25661,39 @@ const Panels = (() => {
         categories.forEach(category => {
             const ids = Object.keys(Model.SOURCE_TYPES).filter(id => (Model.SOURCE_TYPES[id].category || 'other') === category.id);
             if (!ids.length) return;
-            entries.push({heading: flmOn(ui) ? category.en : category.label});
+            entries.push({heading: flmOn(ui) ? category.en : t(category.label)});
             ids.forEach(id => {
                 seen.add(id);
                 entries.push({
                     label: tmodule(ui, Model.SOURCE_TYPES[id], id),
-                    action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
+                    action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), t(Model.SOURCE_TYPES[id].name))
                 });
             });
         });
         Object.keys(Model.SOURCE_TYPES).filter(id => !seen.has(id)).forEach(id => {
             entries.push({
                 label: tmodule(ui, Model.SOURCE_TYPES[id], id),
-                action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
+                action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), t(Model.SOURCE_TYPES[id].name))
             });
         });
         ui.showMenu(anchor, entries);
     };
     const openPresetMenu = (ui, anchor, spec, owner, target, isSource, track) => {
         const items = [
-            {label: 'My Files', action: () => ui.flash('My Files 导入暂未提供')}
+            {label: 'My Files', action: () => ui.flash(t('My Files 导入暂未提供'))}
         ];
         if (!spec.hideDefaultPreset) {
             items.push({label: 'Default', action: () => {
                 if (isSource) {
-                    if (target.kind === 'legacy' || target.kind === 'dw') applySourceSwitch(ui, track, Model.createSource('dw', 'default'), '多采样音源');
-                    else resetParams(ui, target, spec, spec.name);
-                } else resetParams(ui, target, spec, spec.name);
+                    if (target.kind === 'legacy' || target.kind === 'dw') applySourceSwitch(ui, track, Model.createSource('dw', 'default'), t('多采样音源'));
+                    else resetParams(ui, target, spec, t(spec.name));
+                } else resetParams(ui, target, spec, t(spec.name));
             }});
         }
         if ((spec.presets || []).length) items.push({sep: true});
         (spec.presets || []).forEach(preset => {
             if (!preset || !preset.name) return;
-            items.push({label: preset.name, action: () => {
+            items.push({label: t(preset.name), action: () => {
                 const defaults = defaultParamsFor(spec);
                 Object.assign(defaults, preset.params || {});
                 target.params = defaults;
@@ -24924,8 +25710,8 @@ const Panels = (() => {
             items.push({sep: true});
             Object.keys(Engine.INSTRUMENTS).forEach(id => {
                 const inst = Engine.instOf(id);
-                items.push({label: tui(ui, 'MEP 内置 · ') + inst.name, action: () => {
-                    applySourceSwitch(ui, track, {kind: 'legacy', preset: id, on: true, params: {}}, inst.name);
+                items.push({label: tui(ui, t('MEP 内置 · ')) + t(inst.name), action: () => {
+                    applySourceSwitch(ui, track, {kind: 'legacy', preset: id, on: true, params: {}}, t(inst.name));
                 }});
             });
         }
@@ -24967,7 +25753,7 @@ const Panels = (() => {
         if (control.mode === 'tremolo') {
             wrap.append(el('span', {class: 'gmw-wavemax', text: 'Max'}), el('span', {class: 'gmw-wavemin', text: 'Min'}));
         } else {
-            wrap.append(el('span', {class: 'gmw-wavelabel', text: tlabel(ui, control.label || '抖动曲线')}));
+            wrap.append(el('span', {class: 'gmw-wavelabel', text: tlabel(ui, control.label || t('抖动曲线'))}));
         }
         try {
             const ctx = canvas.getContext('2d');
@@ -25034,7 +25820,7 @@ const Panels = (() => {
             el('span', {class: 'gmw-tuner-hz', text: '-- Hz'}),
             el('span', {class: 'gmw-tuner-cent', text: '-- cent'})
         ]));
-        wrap.append(el('div', {class: 'gmw-tuner-wait', text: tui(ui, '等待输入')}));
+        wrap.append(el('div', {class: 'gmw-tuner-wait', text: tui(ui, t('等待输入'))}));
         wrap.append(el('div', {class: 'gmw-tuner-meter'}, [el('i', {class: 'gmw-tuner-pointer'})]));
         if (visual === 'strobe') {
             const dots = el('div', {class: 'gmw-tuner-dots'});
@@ -25071,7 +25857,7 @@ const Panels = (() => {
             const on = params[key] === true;
             row.append(el('button', {
                 class: 'gmw-note-bypass' + (on ? ' on' : ''),
-                text: note + ' BYP ' + tui(ui, on ? '是' : '否'),
+                text: note + ' BYP ' + tui(ui, on ? t('是') : t('否')),
                 onclick: () => { params[key] = !on; ui.liveMix(); ui.commit(); ui.renderFx(); }
             }));
         });
@@ -25143,17 +25929,17 @@ const Panels = (() => {
     const renderNoteScale = (ui, control) => {
         const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
         return el('div', {class: 'gmw-pdisplay gmw-notescale'}, [
-            el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || '音名')}),
+            el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || t('音名'))}),
             el('div', {class: 'gmw-noterow'}, notes.map(note => el('span', {class: 'gmw-note' + (note === 'C' ? ' on' : ''), text: note})))
         ]);
     };
     const renderMeter = (control, ui) => el('div', {class: 'gmw-pdisplay gmw-pmeter'}, [
-        el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || '电平')}),
+        el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || t('电平'))}),
         el('span', {class: 'gmw-pmeter-bar'}, [el('i')])
     ]);
     const renderGraph = (control, spec, ui) => {
         const canvas = el('canvas', {class: 'gmw-pgraph'});
-        const wrap = el('div', {class: 'gmw-pdisplay'}, [el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || '曲线')}), canvas]);
+        const wrap = el('div', {class: 'gmw-pdisplay'}, [el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || t('曲线'))}), canvas]);
         try { drawCurve(canvas, spec && (spec.id === 'waveshaper' || spec.id === 'distortion') ? {type: 'transfer', drive: 2} : {}); } catch (error) { }
         return wrap;
     };
@@ -25195,7 +25981,7 @@ const Panels = (() => {
             }
             if (control.type === 'button') {
                 const button = el('button', {
-                    class: 'gmw-pchoice', text: control.label,
+                    class: 'gmw-pchoice', text: tlabel(ui, control.label),
                     onclick: () => {
                         if (control.action === 'snapComb') snapCombParams(params);
                         ui.liveMix();
@@ -25243,7 +26029,7 @@ const Panels = (() => {
             }
             if (control.type === 'bool') {
                 const button = el('button', {
-                    class: 'gmw-pbool' + (value ? ' on' : ''), text: value ? tui(ui, '是') : tui(ui, '否'),
+                    class: 'gmw-pbool' + (value ? ' on' : ''), text: value ? tui(ui, t('是')) : tui(ui, t('否')),
                     onclick: () => {
                         params[control.key] = !params[control.key];
                         ui.liveMix();
@@ -25333,9 +26119,9 @@ const Panels = (() => {
         const key = isLegacy ? 'src:' + track.id + ':legacy' : 'src:' + track.id + ':' + source.kind;
         const state = moduleUi(ui);
         const collapsed = !!state[key + ':collapsed'];
-        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, '预设'), title: tui(ui, '预设与内置乐器')});
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, t('预设')), title: tui(ui, t('预设与内置乐器'))});
         presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, track, source, true, track));
-        const typeBtn = el('button', {class: 'gmw-source-type', text: sourceDisplayName(source, ui), title: tui(ui, '更换音源模块')});
+        const typeBtn = el('button', {class: 'gmw-source-type', text: sourceDisplayName(source, ui), title: tui(ui, t('更换音源模块'))});
         typeBtn.addEventListener('click', () => openSourceTypeMenu(ui, typeBtn, track));
         const head = el('div', {class: 'gmw-fx-head gmw-source-head'}, [
             collapseButton(ui, key),
@@ -25348,12 +26134,48 @@ const Panels = (() => {
         if (collapsed) return card;
         if (isLegacy) {
             card.append(el('div', {class: 'gmw-fx-body'}, [
-                el('div', {class: 'gmw-hint', text: tui(ui, '当前使用 MEP 内置乐器 · ') + (Engine.instOf(source.preset).name || source.preset)})
+                el('div', {class: 'gmw-hint', text: tui(ui, t('当前使用 MEP 内置乐器 · ')) + t(Engine.instOf(source.preset).name || source.preset)})
             ]));
         } else {
             card.append(renderModuleBody(ui, spec, source.params, source, true, track, key));
         }
         return card;
+    };
+    const fxPickerEntries = ui => {
+        const entries = [{id: '__paste__', label: tui(ui, '粘贴')}, {sep: true}];
+        const seen = new Set();
+        const categories = typeof ModuleCategories !== 'undefined' ? ModuleCategories.FX : [];
+        categories.forEach(category => {
+            const ids = Object.keys(Model.FX_TYPES).filter(id => (Model.FX_TYPES[id].category || 'other') === category.id);
+            if (!ids.length) return;
+            entries.push({heading: flmOn(ui) ? category.en : t(category.label)});
+            ids.forEach(id => {
+                seen.add(id);
+                entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
+            });
+        });
+        Object.keys(Model.FX_TYPES).filter(id => !seen.has(id)).forEach(id => {
+            entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
+        });
+        return entries;
+    };
+    const openFxReplacePicker = (ui, fxArray, fx) => {
+        ui.openPickList(tui(ui, '更换模块'), fxPickerEntries(ui), id => {
+            const index = fxArray.indexOf(fx);
+            if (index < 0) return;
+            let replacement = null;
+            if (id === '__paste__') {
+                replacement = fxFromClipboard();
+                if (!replacement) { ui.flash(t('剪贴板为空')); return; }
+            } else {
+                if (!Model.acceptsFx(id)) return;
+                replacement = Model.createFx(id);
+            }
+            if (!replacement) return;
+            fxArray[index] = replacement;
+            ui.commit(); ui.liveMix(); ui.renderFx();
+            ui.flash(t('已更换效果模块'));
+        });
     };
     const buildFxModule = (ui, fxArray, fx, track, chain) => {
         const spec = Model.FX_TYPES[fx.type];
@@ -25362,13 +26184,13 @@ const Panels = (() => {
         const key = 'fx:' + fx.id;
         const state = moduleUi(ui);
         const collapsed = !!state[key + ':collapsed'];
-        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, '预设'), title: tui(ui, '预设')});
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, t('预设')), title: tui(ui, t('预设'))});
         presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, null, fx, false, track));
         const head = el('div', {class: 'gmw-fx-head'}, [
             collapseButton(ui, key),
             el('button', {
                 class: 'gmw-mini gmw-fx-power' + (fx.on === false ? '' : ' on'),
-                html: '<span class="gmw-ico power"></span>', title: tui(ui, '旁通'),
+                html: '<span class="gmw-ico power"></span>', title: tui(ui, t('旁通')),
                 onclick: event => {
                     fx.on = fx.on === false;
                     event.currentTarget.classList.toggle('on', fx.on !== false);
@@ -25379,7 +26201,26 @@ const Panels = (() => {
             el('span', {class: 'gmw-grow'}),
             presetBtn,
             el('button', {
-                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '删除'),
+                class: 'gmw-mini gmw-fx-menu', html: '<span class="gmw-ico menu"></span>', title: tui(ui, t('菜单')),
+                onclick: event => {
+                    ui.showMenu(event.currentTarget, [
+                        {label: tui(ui, t('剪切')), action: () => {
+                            fxClipboard = snapshotFx(fx);
+                            const index = fxArray.indexOf(fx);
+                            if (index >= 0) fxArray.splice(index, 1);
+                            ui.commit(); ui.liveMix(); ui.renderFx();
+                            ui.flash(t('已剪切效果模块'));
+                        }},
+                        {label: tui(ui, t('复制')), action: () => {
+                            fxClipboard = snapshotFx(fx);
+                            ui.flash(t('已复制效果模块'));
+                        }},
+                        {label: tui(ui, t('更换')), action: () => openFxReplacePicker(ui, fxArray, fx)}
+                    ]);
+                }
+            }),
+            el('button', {
+                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, t('删除')),
                 onclick: () => {
                     const index = fxArray.indexOf(fx);
                     if (index >= 0) fxArray.splice(index, 1);
@@ -25401,32 +26242,26 @@ const Panels = (() => {
             const card = buildFxModule(ui, owner.fx, fx, track, chain);
             if (card) chain.append(card);
         }
-        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, '效果链')}), chain, modulePicker(ui, owner, track));
+        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, t('效果链'))}), chain, modulePicker(ui, owner, track));
     };
     const modulePicker = (ui, owner, track) => el('button', {
         class: 'gmw-add-module',
         html: '<span class="gmw-plus-circle"></span>' + tui(ui, '添加模块'),
         onclick: () => {
-            const entries = [];
-            const seen = new Set();
-            const categories = typeof ModuleCategories !== 'undefined' ? ModuleCategories.FX : [];
-            categories.forEach(category => {
-                const ids = Object.keys(Model.FX_TYPES).filter(id => (Model.FX_TYPES[id].category || 'other') === category.id);
-                if (!ids.length) return;
-                entries.push({heading: flmOn(ui) ? category.en : category.label});
-                ids.forEach(id => {
-                    seen.add(id);
-                    entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
-                });
-            });
-            Object.keys(Model.FX_TYPES).filter(id => !seen.has(id)).forEach(id => {
-                entries.push({id, label: tmodule(ui, Model.FX_TYPES[id], id)});
-            });
-            ui.openPickList(tui(ui, '添加模块'), entries, id => {
+            ui.openPickList(tui(ui, '添加模块'), fxPickerEntries(ui), id => {
                 const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
-                if (current !== owner || !Model.acceptsFx(id)) { ui.flash('当前轨道不适用此效果'); return; }
+                if (current !== owner) { ui.flash(t('当前轨道不适用此效果')); return; }
                 if (!Array.isArray(owner.fx)) owner.fx = [];
-                if (owner.fx.length >= 16) { ui.flash('最多 16 个效果模块'); return; }
+                if (owner.fx.length >= 16) { ui.flash(t('最多 16 个效果模块')); return; }
+                if (id === '__paste__') {
+                    const pasted = fxFromClipboard();
+                    if (!pasted) { ui.flash(t('剪贴板为空')); return; }
+                    owner.fx.push(pasted);
+                    ui.commit(); ui.liveMix(); ui.renderFx();
+                    ui.flash(t('已粘贴效果模块'));
+                    return;
+                }
+                if (!Model.acceptsFx(id)) { ui.flash(t('当前轨道不适用此效果')); return; }
                 owner.fx.push(Model.createFx(id));
                 ui.commit(); ui.liveMix(); ui.renderFx();
             });
@@ -25437,7 +26272,7 @@ const Panels = (() => {
         const project = ui.state.project;
         const node = el('div', {class: 'gmw-drawer-body'});
         const tabs = el('div', {class: 'gmw-project-tabs'}, [
-            ['songs', '歌曲'], ['project', '工程'], ['shop', '商店'], ['about', '关于']
+            ['songs', t('歌曲')], ['project', t('工程')], ['shop', t('商店')], ['about', t('关于')]
         ].map(pair => el('button', {
             class: tab === pair[0] ? 'on' : '',
             text: pair[1],
@@ -25447,28 +26282,28 @@ const Panels = (() => {
 
         if (tab === 'songs') {
             const list = el('div', {class: 'gmw-song-list'});
-            node.append(list, el('div', {class: 'gmw-hint', text: '作品里保存过的工程文件（「保存」写进去的那些）。'}));
+            node.append(list, el('div', {class: 'gmw-hint', text: t('作品里保存过的工程文件（「保存」写进去的那些）。')}));
             const load = ui.callbacks.listProjects;
             if (typeof load !== 'function') {
-                list.append(el('div', {class: 'gmw-hint', text: '当前宿主不支持列出作品里的文件。'}));
+                list.append(el('div', {class: 'gmw-hint', text: t('当前宿主不支持列出作品里的文件。')}));
                 return node;
             }
-            list.append(el('div', {class: 'gmw-hint', text: '读取中…'}));
+            list.append(el('div', {class: 'gmw-hint', text: t('读取中…')}));
             Promise.resolve(load()).then(items => {
                 list.replaceChildren();
                 if (!items || !items.length) {
-                    list.append(el('div', {class: 'gmw-hint', text: '还没保存过。去「工程」页点「保存」就会出现在这里。'}));
+                    list.append(el('div', {class: 'gmw-hint', text: t('还没保存过。去「工程」页点「保存」就会出现在这里。')}));
                     return;
                 }
                 items.forEach(item => {
                     list.append(el('div', {class: 'gmw-song'}, [
                         el('span', {class: 'gmw-grow', text: item.name}),
                         el('span', {class: 'gmw-dim', text: item.size ? Math.max(1, Math.round(item.size / 1024)) + ' KB' : ''}),
-                        el('button', {text: '打开', onclick: () => ui.callProject(item.id)})
+                        el('button', {text: t('打开'), onclick: () => ui.callProject(item.id)})
                     ]));
                 });
             }).catch(error => {
-                list.replaceChildren(el('div', {class: 'gmw-hint', text: '读取失败：' + ((error && error.message) || error)}));
+                list.replaceChildren(el('div', {class: 'gmw-hint', text: t('读取失败：') + ((error && error.message) || error)}));
             });
             return node;
         }
@@ -25489,29 +26324,29 @@ const Panels = (() => {
                 class: 'gmw-about-link',
                 text: label,
                 onclick: () => {
-                    if (!url) { ui.flash('还没放链接'); return; }
+                    if (!url) { ui.flash(t('还没放链接')); return; }
                     if (typeof window.open === 'function') window.open(url, '_blank', 'noopener');
                 }
             });
             node.append(
                 el('div', {class: 'gmw-about-title', text: 'Gandi3 mEP'}),
                 el('div', {class: 'gmw-row', style: 'flex-wrap:wrap'}, [
-                    el('button', {text: '重新打开教程', onclick: () => {
-                        if (!ui.callbacks.openTutorial) return ui.flash('请在 Gandi3 音乐编辑器Plus 中打开教程');
+                    el('button', {text: t('重新打开教程'), onclick: () => {
+                        if (!ui.callbacks.openTutorial) return ui.flash(t('请在 Gandi3 音乐编辑器Plus 中打开教程'));
                         ui.closeDrawers();
                         ui.callbacks.openTutorial();
                     }}),
-                    el('button', {text: '阿鱼阿音教编曲 高级课程', onclick: () => ui.flash('高级课程还没做完')})
+                    el('button', {text: t('阿鱼阿音教编曲 高级课程'), onclick: () => ui.flash(t('高级课程还没做完'))})
                 ]),
-                el('div', {text: '用多条轨道叠出一首歌：在钢琴卷帘写旋律，给鼓组排节奏，也可以导入音频，用 FX 和自动化调整音色。'}),
-                el('div', {text: '选中钢琴轨，点编曲区空白处的 +Clip。点乐段选「编辑」，在网格上点按写音符。按播放试听，在「工程」里保存，或用「另存」导出。'}),
-                el('div', {class: 'gmw-hint', text: 'Alpha 测试版 · 功能仍在调整。重要作品请另存 ZIP 备份，套用模板前先保存当前工程。'}),
-                el('div', {class: 'gmw-hint', text: '更好的 Gandi3 音乐编辑器'}),
+                el('div', {text: t('用多条轨道叠出一首歌：在钢琴卷帘写旋律，给鼓组排节奏，也可以导入音频，用 FX 和自动化调整音色。')}),
+                el('div', {text: t('选中钢琴轨，点编曲区空白处的 +Clip。点乐段选「编辑」，在网格上点按写音符。按播放试听，在「工程」里保存，或用「另存」导出。')}),
+                el('div', {class: 'gmw-hint', text: t('Alpha 测试版 · 功能仍在调整。重要作品请另存 ZIP 备份，套用模板前先保存当前工程。')}),
+                el('div', {class: 'gmw-hint', text: t('更好的 Gandi3 音乐编辑器')}),
                 el('div', {class: 'gmw-info', style: 'margin-top:8px'}, [
-                    info('名字', APP.name),
-                    info('作者', APP.author),
-                    info('内核版本', APP.kernel),
-                    info('版本', APP.version)
+                    info(t('名字'), APP.name),
+                    info(t('作者'), APP.author),
+                    info(t('内核版本'), APP.kernel),
+                    info(t('版本'), APP.version)
                 ]),
                 el('div', {class: 'gmw-about-links'}, [
                     linkBtn('GitHub ↗', 'https://github.com/Yushifishish/GANDI3-music-Editor-PLUS'),
@@ -25522,19 +26357,19 @@ const Panels = (() => {
             return node;
         }
 
-        const saveAsButton = el('button', {text: '另存', onclick: () => ui.showMenu(saveAsButton, [
-            {label: '导出 ZIP', action: () => ui.exportZip()},
-            {label: '导出 WAV', action: () => ui.call('exportWav')},
-            {label: '导出 MIDI', action: () => ui.call('exportMidi')},
-            {label: '导出分轨（WAV）', action: () => ui.call('exportStems')}
+        const saveAsButton = el('button', {text: t('另存'), onclick: () => ui.showMenu(saveAsButton, [
+            {label: t('导出 ZIP'), action: () => ui.exportZip()},
+            {label: t('导出 WAV'), action: () => ui.call('exportWav')},
+            {label: t('导出 MIDI'), action: () => ui.call('exportMidi')},
+            {label: t('导出分轨（WAV）'), action: () => ui.call('exportStems')}
         ])});
-        const importButton = el('button', {text: '导入', onclick: () => ui.showMenu(importButton, [
-            {label: '导入 ZIP', action: () => ui.openZipPicker()},
-            {label: '导入 MIDI', action: () => ui.call('importMidi')},
-            {label: '导入工程 JSON', action: () => ui.call('openProject')}
+        const importButton = el('button', {text: t('导入'), onclick: () => ui.showMenu(importButton, [
+            {label: t('导入 ZIP'), action: () => ui.openZipPicker()},
+            {label: t('导入 MIDI'), action: () => ui.call('importMidi')},
+            {label: t('导入工程 JSON'), action: () => ui.call('openProject')}
         ])});
         node.append(el('div', {class: 'gmw-grid3'}, [
-            el('button', {class: 'primary', text: '保存', onclick: () => ui.call('saveProject')}),
+            el('button', {class: 'primary', text: t('保存'), onclick: () => ui.call('saveProject')}),
             saveAsButton,
             importButton
         ]));
@@ -25543,31 +26378,31 @@ const Panels = (() => {
         const lastSavedEl = el('b', {class: 'gmw-last-saved', text: fmtDate(project.lastSavedAt)});
         ui.lastSavedEl = lastSavedEl;
         const info = el('div', {class: 'gmw-info'}, [
-            ['时长', Core.formatDuration(seconds) + ' · ' + project.bars + ' 小节'],
-            ['创建', fmtDate(project.createdAt)],
-            ['上次保存', lastSavedEl],
-            ['本次编辑', Math.max(1, Math.round((Date.now() - ui.startedAt) / 60000)) + ' 分钟'],
-            ['音符', String(project.tracks.reduce((sum, track) => sum + track.notes.length, 0))],
-            ['轨道', String(project.tracks.length)]
+            [t('时长'), Core.formatDuration(seconds) + ' · ' + project.bars + t(' 小节')],
+            [t('创建'), fmtDate(project.createdAt)],
+            [t('上次保存'), lastSavedEl],
+            [t('本次编辑'), Math.max(1, Math.round((Date.now() - ui.startedAt) / 60000)) + t(' 分钟')],
+            [t('音符'), String(project.tracks.reduce((sum, track) => sum + track.notes.length, 0))],
+            [t('轨道'), String(project.tracks.length)]
         ].map(row => el('div', {class: 'gmw-info-row'}, [
             el('span', {text: row[0]}),
             typeof row[1] === 'string' ? el('b', {text: row[1]}) : row[1]
         ])));
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '工程信息'}), info);
+        node.append(el('div', {class: 'gmw-drawer-sub', text: t('工程信息')}), info);
 
         const meterSelect = el('select', {onchange: event => ui.setBeatsPerBar(Number(event.target.value))});
         [2, 3, 4, 5, 6, 7, 12].forEach(beats => {
-            meterSelect.append(option(beats, beats + ' 拍 / 小节', beats === project.beatsPerBar));
+            meterSelect.append(option(beats, beats + t(' 拍 / 小节'), beats === project.beatsPerBar));
         });
-        node.append(el('div', {class: 'gmw-row'}, [el('label', {text: '拍号'}), meterSelect]));
+        node.append(el('div', {class: 'gmw-row'}, [el('label', {text: t('拍号')}), meterSelect]));
 
         const templateRow = el('div', {class: 'gmw-grid2'}, Object.keys(Model.TEMPLATES).map(key =>
-            el('button', {text: Model.TEMPLATES[key].name, onclick: () => ui.applyTemplate(key)})
+            el('button', {text: t(Model.TEMPLATES[key].name), onclick: () => ui.applyTemplate(key)})
         ));
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '模板'}), templateRow);
+        node.append(el('div', {class: 'gmw-drawer-sub', text: t('模板')}), templateRow);
 
         const titleInput = el('input', {class: 'gmw-text', value: project.title, maxlength: '60', onchange: event => {
-            project.title = event.target.value.slice(0, 60) || '未命名工程';
+            project.title = event.target.value.slice(0, 60) || t('未命名工程');
             ui.commit();
             ui.refreshTop();
         }});
@@ -25575,55 +26410,55 @@ const Panels = (() => {
             project.author = event.target.value.slice(0, 40);
             ui.commit();
         }});
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '元数据'}), el('div', {class: 'gmw-field'}, [
-            el('label', {text: '标题'}), titleInput
+        node.append(el('div', {class: 'gmw-drawer-sub', text: t('元数据')}), el('div', {class: 'gmw-field'}, [
+            el('label', {text: t('标题')}), titleInput
         ]), el('div', {class: 'gmw-field'}, [
-            el('label', {text: '作者'}), authorInput
+            el('label', {text: t('作者')}), authorInput
         ]));
 
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '另存 / 导入'}));
-        const bottomSaveAs = el('button', {text: '另存 ▾', onclick: () => ui.showMenu(bottomSaveAs, [
-            {label: '导出 ZIP', action: () => ui.exportZip()},
-            {label: '导出 WAV', action: () => ui.call('exportWav')},
-            {label: '导出 MIDI', action: () => ui.call('exportMidi')},
-            {label: '导出分轨（WAV）', action: () => ui.call('exportStems')}
+        node.append(el('div', {class: 'gmw-drawer-sub', text: t('另存 / 导入')}));
+        const bottomSaveAs = el('button', {text: t('另存 ▾'), onclick: () => ui.showMenu(bottomSaveAs, [
+            {label: t('导出 ZIP'), action: () => ui.exportZip()},
+            {label: t('导出 WAV'), action: () => ui.call('exportWav')},
+            {label: t('导出 MIDI'), action: () => ui.call('exportMidi')},
+            {label: t('导出分轨（WAV）'), action: () => ui.call('exportStems')}
         ])});
-        const bottomImport = el('button', {text: '导入 ▾', onclick: () => ui.showMenu(bottomImport, [
-            {label: '导入 ZIP', action: () => ui.openZipPicker()},
-            {label: '导入 MIDI', action: () => ui.call('importMidi')},
-            {label: '导入工程 JSON', action: () => ui.call('openProject')}
+        const bottomImport = el('button', {text: t('导入 ▾'), onclick: () => ui.showMenu(bottomImport, [
+            {label: t('导入 ZIP'), action: () => ui.openZipPicker()},
+            {label: t('导入 MIDI'), action: () => ui.call('importMidi')},
+            {label: t('导入工程 JSON'), action: () => ui.call('openProject')}
         ])});
         node.append(el('div', {class: 'gmw-grid2'}, [
             bottomSaveAs,
             bottomImport,
-            el('button', {text: '保存到作品', onclick: () => ui.call('saveProject')})
+            el('button', {text: t('保存到作品'), onclick: () => ui.call('saveProject')})
         ]));
         node.append(el('div', {class: 'gmw-grid2'}, [
-            el('button', {text: '清空音符', onclick: () => {
+            el('button', {text: t('清空音符'), onclick: () => {
                 project.tracks.forEach(track => { track.notes = []; });
                 ui.commit();
                 ui.refreshAll();
-                ui.flash('音符已清空，轨道还在');
+                ui.flash(t('音符已清空，轨道还在'));
             }}),
-            el('button', {text: '新建工程', onclick: () => {
-                if (!window.confirm('新建会丢掉当前工程，继续？')) return;
+            el('button', {text: t('新建工程'), onclick: () => {
+                if (!window.confirm(t('新建会丢掉当前工程，继续？'))) return;
                 ui.setProject(Model.createProject({bars: 8}));
-                ui.flash('新工程已建好');
+                ui.flash(t('新工程已建好'));
             }})
         ]));
         const rangeBox = el('input', {type: 'checkbox'});
         rangeBox.checked = !!ui.state.exportRange;
         rangeBox.addEventListener('change', () => {
             ui.state.exportRange = rangeBox.checked;
-            ui.flash(rangeBox.checked ? '导出范围：只导循环区' : '导出范围：整首');
+            ui.flash(rangeBox.checked ? t('导出范围：只导循环区') : t('导出范围：整首'));
         });
         node.append(el('div', {class: 'gmw-row'}, [
-            el('span', {class: 'gmw-grow', text: '只导出循环区'}), rangeBox
+            el('span', {class: 'gmw-grow', text: t('只导出循环区')}), rangeBox
         ]));
         node.append(el('div', {class: 'gmw-grid2'}, [
-            el('button', {text: '导入音频到当前轨', onclick: () => ui.importAudio()})
+            el('button', {text: t('导入音频到当前轨'), onclick: () => ui.importAudio()})
         ]));
-        node.append(el('div', {class: 'gmw-hint', text: '导出的 WAV 会作为声音素材加进当前角色；MIDI 可以用 Gandi 的「导入 MIDI」继续编曲。'}));
+        node.append(el('div', {class: 'gmw-hint', text: t('导出的 WAV 会作为声音素材加进当前角色；MIDI 可以用 Gandi 的「导入 MIDI」继续编曲。')}));
         return node;
     };
 
@@ -25633,22 +26468,22 @@ const Panels = (() => {
         const node = el('div', {class: 'gmw-drawer-body'});
 
         const progSelect = el('select');
-        Theory.PROGRESSIONS.forEach(prog => progSelect.append(option(prog.id, prog.name, prog.id === (ui.state.progId || 'pop'))));
+        Theory.PROGRESSIONS.forEach(prog => progSelect.append(option(prog.id, t(prog.name), prog.id === (ui.state.progId || 'pop'))));
         ui.progSelect = progSelect;
 
         const rootSelect = el('select');
         Core.NOTE_NAMES.forEach((name, index) => rootSelect.append(option(index, name, index === project.key.root)));
         const modeSelect = el('select');
-        Object.keys(Theory.SCALES).forEach(id => modeSelect.append(option(id, Theory.SCALES[id].name, id === project.key.mode)));
+        Object.keys(Theory.SCALES).forEach(id => modeSelect.append(option(id, t(Theory.SCALES[id].name), id === project.key.mode)));
 
         const rhythmSelect = el('select');
-        [['sustain', '柱式长音'], ['half', '二分'], ['quarter', '四分'], ['arp', '琶音']].forEach(pair => {
+        [['sustain', t('柱式长音')], ['half', t('二分')], ['quarter', t('四分')], ['arp', t('琶音')]].forEach(pair => {
             rhythmSelect.append(option(pair[0], pair[1], pair[0] === 'sustain'));
         });
         const arpSelect = el('select');
-        [['up', '上行'], ['down', '下行']].forEach(pair => arpSelect.append(option(pair[0], pair[1], pair[0] === 'up')));
+        [['up', t('上行')], ['down', t('下行')]].forEach(pair => arpSelect.append(option(pair[0], pair[1], pair[0] === 'up')));
         const drumSelect = el('select');
-        Object.keys(Model.DRUM_STYLES).forEach(id => drumSelect.append(option(id, Model.DRUM_STYLES[id].name, id === 'pop')));
+        Object.keys(Model.DRUM_STYLES).forEach(id => drumSelect.append(option(id, t(Model.DRUM_STYLES[id].name), id === 'pop')));
         const bassSelect = el('select');
         Object.keys(Model.BASS_STYLES).forEach(id => bassSelect.append(option(id, id, id === 'eighths')));
         const fillBox = el('input', {type: 'checkbox'});
@@ -25669,23 +26504,23 @@ const Panels = (() => {
             let inst = 'piano';
             if (kind === 'chords') {
                 notes = Model.genChords(project, {progId: progSelect.value, rhythm: rhythmSelect.value, arp: arpSelect.value, octave: 4});
-                name = '和弦'; inst = 'pad';
+                name = t('和弦'); inst = 'pad';
             } else if (kind === 'drums') {
                 notes = Model.genDrums(project, {style: drumSelect.value, fill: fillBox.checked});
-                name = '鼓组'; inst = 'kit';
+                name = t('鼓组'); inst = 'kit';
             } else if (kind === 'bass') {
                 notes = Model.genBass(project, {progId: progSelect.value, style: bassSelect.value});
-                name = '贝斯'; inst = 'bass';
+                name = t('贝斯'); inst = 'bass';
             } else if (kind === 'melody') {
                 notes = Model.genMelody(project, {});
-                name = '旋律'; inst = 'lead';
+                name = t('旋律'); inst = 'lead';
             }
             if (!notes) return;
             const track = Model.writeGenerated(project, name, inst, notes, {color: Model.COLORS[project.tracks.length % Model.COLORS.length]});
             ui.state.activeTrackId = track.id;
             ui.commit();
             ui.refreshAll();
-            ui.flash('已生成「' + name + '」，' + notes.length + ' 个音');
+            ui.flash(t('已生成「{name}」，{count} 个音', {name, count: notes.length}));
         };
 
         const ghostBox = el('input', {type: 'checkbox'});
@@ -25703,24 +26538,24 @@ const Panels = (() => {
         });
 
         const genBody = el('div', {class: 'gmw-sec-body'}, [
-            el('div', {class: 'gmw-row'}, [el('label', {text: '调'}), rootSelect, modeSelect]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '进行'}), progSelect]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '和弦'}), rhythmSelect, arpSelect]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '鼓组'}), drumSelect, fillBox, el('span', {class: 'gmw-dim', text: '加花'})]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '贝斯'}), bassSelect]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('调')}), rootSelect, modeSelect]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('进行')}), progSelect]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('和弦')}), rhythmSelect, arpSelect]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('鼓组')}), drumSelect, fillBox, el('span', {class: 'gmw-dim', text: t('加花')})]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('贝斯')}), bassSelect]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '生成和弦', onclick: () => gen('chords')}),
-                el('button', {text: '生成鼓组', onclick: () => gen('drums')}),
-                el('button', {text: '生成贝斯', onclick: () => gen('bass')}),
-                el('button', {text: '生成旋律', onclick: () => gen('melody')})
+                el('button', {text: t('生成和弦'), onclick: () => gen('chords')}),
+                el('button', {text: t('生成鼓组'), onclick: () => gen('drums')}),
+                el('button', {text: t('生成贝斯'), onclick: () => gen('bass')}),
+                el('button', {text: t('生成旋律'), onclick: () => gen('melody')})
             ]),
-            el('button', {class: 'primary', text: '一键生成伴奏', onclick: () => {
+            el('button', {class: 'primary', text: t('一键生成伴奏'), onclick: () => {
                 gen('chords'); gen('drums'); gen('bass');
                 ui.commit();
                 ui.refreshAll();
             }})
         ]);
-        node.append(section('生成器', genBody, true));
+        node.append(section(t('生成器'), genBody, true));
 
         const strength = el('input', {type: 'range', min: '0', max: '100', step: '5', value: '100'});
         const strengthLabel = el('span', {class: 'gmw-val', text: '100%'});
@@ -25732,7 +26567,7 @@ const Panels = (() => {
         const runOnSelection = fn => {
             const list = ui.roll.selectedNotes().map(item => item.note);
             if (!list.length) {
-                ui.flash('先在卷帘里选中音符（框选或 Ctrl+A）');
+                ui.flash(t('先在卷帘里选中音符（框选或 Ctrl+A）'));
                 return;
             }
             fn(list);
@@ -25741,46 +26576,46 @@ const Panels = (() => {
             ui.roll.renderVelocity();
         };
 
-        node.append(section('采样与输入', el('div', {class: 'gmw-sec-body'}, [
-            el('button', {text: '导入音频到当前轨道', onclick: () => ui.importAudio()}),
-            el('div', {class: 'gmw-hint', text: 'wav / mp3 / ogg：解码成音频片段，放在播放头，拖右边缘改长度'}),
-            el('button', {text: '连接 MIDI 键盘', onclick: () => ui.connectMidi()}),
-            el('div', {class: 'gmw-hint', text: ui.state.midiStatus ? '已连接：' + ui.state.midiStatus : '需要浏览器支持 Web MIDI'})
+        node.append(section(t('采样与输入'), el('div', {class: 'gmw-sec-body'}, [
+            el('button', {text: t('导入音频到当前轨道'), onclick: () => ui.importAudio()}),
+            el('div', {class: 'gmw-hint', text: t('wav / mp3 / ogg：解码成音频片段，放在播放头，拖右边缘改长度')}),
+            el('button', {text: t('连接 MIDI 键盘'), onclick: () => ui.connectMidi()}),
+            el('div', {class: 'gmw-hint', text: ui.state.midiStatus ? t('已连接：') + ui.state.midiStatus : t('需要浏览器支持 Web MIDI')})
         ]), false));
 
-        node.append(section('卷帘', el('div', {class: 'gmw-sec-body'}, [
-            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-grow', text: '显示其它轨道的幽灵音符'}), ghostBox])
+        node.append(section(t('卷帘'), el('div', {class: 'gmw-sec-body'}, [
+            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-grow', text: t('显示其它轨道的幽灵音符')}), ghostBox])
         ]), false));
 
-        node.append(section('走带', el('div', {class: 'gmw-sec-body'}, [
-            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-grow', text: '节拍器'}), metroBox]),
-            el('div', {class: 'gmw-hint', text: '录音：点走带栏的 REC，播着的时候按底部钢琴，音会录进当前轨道。'})
+        node.append(section(t('走带'), el('div', {class: 'gmw-sec-body'}, [
+            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-grow', text: t('节拍器')}), metroBox]),
+            el('div', {class: 'gmw-hint', text: t('录音：点走带栏的 REC，播着的时候按底部钢琴，音会录进当前轨道。')})
         ]), false));
 
-        node.append(section('编辑', el('div', {class: 'gmw-sec-body'}, [
+        node.append(section(t('编辑'), el('div', {class: 'gmw-sec-body'}, [
             el('div', {class: 'gmw-grid2'}, [ui.undoBtn, ui.redoBtn]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '量化'}), strength, strengthLabel]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('量化')}), strength, strengthLabel]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '量化选中', onclick: () => runOnSelection(list => Model.quantizeNotes(list, ui.state.snap || 0.25, Number(strength.value) / 100))}),
-                el('button', {text: '量化整轨', onclick: () => {
+                el('button', {text: t('量化选中'), onclick: () => runOnSelection(list => Model.quantizeNotes(list, ui.state.snap || 0.25, Number(strength.value) / 100))}),
+                el('button', {text: t('量化整轨'), onclick: () => {
                     const track = ui.activeTrack();
                     if (!track) return;
                     Model.quantizeNotes(track.notes, ui.state.snap || 0.25, Number(strength.value) / 100);
                     ui.commit(); ui.refreshAll();
                 }})
             ]),
-            el('div', {class: 'gmw-row'}, [el('label', {text: '摇摆'}), swing, swingLabel]),
+            el('div', {class: 'gmw-row'}, [el('label', {text: t('摇摆')}), swing, swingLabel]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '应用摇摆', onclick: () => runOnSelection(list => Model.swingNotes(list, 1, Number(swing.value) / 100))}),
-                el('button', {text: '连奏', onclick: () => runOnSelection(list => Model.legatoNotes(list, 0.95))})
+                el('button', {text: t('应用摇摆'), onclick: () => runOnSelection(list => Model.swingNotes(list, 1, Number(swing.value) / 100))}),
+                el('button', {text: t('连奏'), onclick: () => runOnSelection(list => Model.legatoNotes(list, 0.95))})
             ]),
             el('div', {class: 'gmw-grid3'}, [
-                el('button', {text: '移调 +1', onclick: () => runOnSelection(list => Model.transposeNotes(list, 1))}),
-                el('button', {text: '移调 -1', onclick: () => runOnSelection(list => Model.transposeNotes(list, -1))}),
-                el('button', {text: '八度 +', onclick: () => runOnSelection(list => Model.transposeNotes(list, 12))}),
-                el('button', {text: '八度 -', onclick: () => runOnSelection(list => Model.transposeNotes(list, -12))}),
-                el('button', {text: '人性化', onclick: () => runOnSelection(list => Model.humanizeNotes(list, 0.025, 0.1, Core.mulberry32(7)))}),
-                el('button', {text: '去重音', onclick: () => {
+                el('button', {text: t('移调 +1'), onclick: () => runOnSelection(list => Model.transposeNotes(list, 1))}),
+                el('button', {text: t('移调 -1'), onclick: () => runOnSelection(list => Model.transposeNotes(list, -1))}),
+                el('button', {text: t('八度 +'), onclick: () => runOnSelection(list => Model.transposeNotes(list, 12))}),
+                el('button', {text: t('八度 -'), onclick: () => runOnSelection(list => Model.transposeNotes(list, -12))}),
+                el('button', {text: t('人性化'), onclick: () => runOnSelection(list => Model.humanizeNotes(list, 0.025, 0.1, Core.mulberry32(7)))}),
+                el('button', {text: t('去重音'), onclick: () => {
                     const track = ui.activeTrack();
                     if (!track) return;
                     track.notes = Model.removeDuplicates(track.notes);
@@ -25788,17 +26623,17 @@ const Panels = (() => {
                 }})
             ]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '吸附到音阶', onclick: () => runOnSelection(list => Model.snapNotesToScale(list, project.key.root, project.key.mode))}),
-                el('button', {text: '复制到下一小节', onclick: () => ui.copyToNextBar()})
+                el('button', {text: t('吸附到音阶'), onclick: () => runOnSelection(list => Model.snapNotesToScale(list, project.key.root, project.key.mode))}),
+                el('button', {text: t('复制到下一小节'), onclick: () => ui.copyToNextBar()})
             ]),
             el('div', {class: 'gmw-grid3'}, [
-                el('button', {text: '插入 1 小节', onclick: () => ui.insertBars(1)}),
-                el('button', {text: '删除 1 小节', onclick: () => ui.deleteBars(1)}),
-                el('button', {text: '在播放头拆分', onclick: () => ui.splitAtPlayhead()})
+                el('button', {text: t('插入 1 小节'), onclick: () => ui.insertBars(1)}),
+                el('button', {text: t('删除 1 小节'), onclick: () => ui.deleteBars(1)}),
+                el('button', {text: t('在播放头拆分'), onclick: () => ui.splitAtPlayhead()})
             ]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '删除选中的音频片段', onclick: () => ui.deleteSelectedAudio()}),
-                el('button', {text: '清空自动化', onclick: () => ui.clearAllAutomation()})
+                el('button', {text: t('删除选中的音频片段'), onclick: () => ui.deleteSelectedAudio()}),
+                el('button', {text: t('清空自动化'), onclick: () => ui.clearAllAutomation()})
             ])
         ]), false));
 
@@ -25818,17 +26653,17 @@ const Panels = (() => {
             });
             const prog = Theory.buildProgression(current.key.root, current.key.mode, [0, 4, 5, 3], {});
             chordHint.textContent = Core.NOTE_NAMES[current.key.root] + ' ' +
-                Theory.SCALES[current.key.mode].name + '：' + prog.map(c => c.name).join(' / ');
+                t(Theory.SCALES[current.key.mode].name) + ': ' + prog.map(c => c.name).join(' / ');
         };
         ui.chordRender = renderChords;
         renderChords();
 
-        node.append(section('和弦助手', el('div', {class: 'gmw-sec-body'}, [
+        node.append(section(t('和弦助手'), el('div', {class: 'gmw-sec-body'}, [
             chordGrid, chordHint,
-            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-dim', text: '七和弦'}), sevenths]),
+            el('div', {class: 'gmw-row'}, [el('span', {class: 'gmw-dim', text: t('七和弦')}), sevenths]),
             el('div', {class: 'gmw-grid2'}, [
-                el('button', {text: '插入 4 小节进行', onclick: () => ui.insertProgression()}),
-                el('button', {text: '整段吸到调内', onclick: () => ui.snapToKey()})
+                el('button', {text: t('插入 4 小节进行'), onclick: () => ui.insertProgression()}),
+                el('button', {text: t('整段吸到调内'), onclick: () => ui.snapToKey()})
             ])
         ]), false));
 
@@ -26447,18 +27282,18 @@ const UI = (() => {
             this.root = el('div', {class: 'gmw', tabindex: '0'});
             this.applyThemeVars();
 
-            this.projectBtn = el('button', {class: 'gmw-project-btn', title: '项目菜单', onclick: () => this.toggleDrawer('project')}, [
+            this.projectBtn = el('button', {class: 'gmw-project-btn', title: t('项目菜单'), onclick: () => this.toggleDrawer('project')}, [
                 el('span', {class: 'gmw-ico menu'})
             ]);
             this.titleEl = el('div', {class: 'gmw-title'});
             this.titleEl.addEventListener('click', () => { if (this.playing) this.togglePlay(); });
             this.counterEl = el('span', {class: 'gmw-counter'});
             this.segMix = el('button', {
-                class: 'gmw-round', html: '<span class="gmw-ico faders"></span>', title: '推子 / 乐曲栏',
+                class: 'gmw-round', html: '<span class="gmw-ico faders"></span>', title: t('推子 / 乐曲栏'),
                 onclick: () => this.setView(this.state.view === 'mix' ? 'arrange' : 'mix')
             });
             this.fullBtn = el('button', {
-                class: 'gmw-mini', html: '<span class="gmw-ico full"></span>', title: '全屏',
+                class: 'gmw-mini', html: '<span class="gmw-ico full"></span>', title: t('全屏'),
                 onclick: () => this.toggleFullscreen()
             });
 
@@ -26478,7 +27313,7 @@ const UI = (() => {
             this.rollCanvasWrap = el('div', {class: 'gmw-rollcanvas'}, [this.rollCanvas]);
             this.velCanvas = el('canvas');
             this.rollCloseBtn = el('button', {
-                class: 'gmw-roll-close', html: '<span class="gmw-ico close"></span>', title: '退出乐段编辑',
+                class: 'gmw-roll-close', html: '<span class="gmw-ico close"></span>', title: t('退出乐段编辑'),
                 onclick: () => {
                     this.state.clipEdit = null;
                     this.setView('arrange');
@@ -26495,18 +27330,18 @@ const UI = (() => {
             this.audioMenuEl = el('div', {class: 'gmw-audio-menu'});
             this.audioEditView = el('div', {class: 'gmw-view gmw-audio-edit', hidden: 'hidden'}, [this.audioEditCanvas, this.audioMenuEl]);
             this.volumeEditCanvas = el('canvas', {class: 'gmw-audio-edit-canvas'});
-            this.volumeCloseBtn = el('button', {class: 'gmw-mini gmw-volume-close', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => this.closeVolumeEditor()});
+            this.volumeCloseBtn = el('button', {class: 'gmw-mini gmw-volume-close', html: '<span class="gmw-ico close"></span>', title: t('返回编曲'), onclick: () => this.closeVolumeEditor()});
             this.volumeEditView = el('div', {class: 'gmw-view gmw-volume-edit', hidden: 'hidden'}, [this.volumeEditCanvas, this.volumeCloseBtn]);
             this.rollBox.append(this.rollCloseBtn);
             this.surface = el('div', {class: 'gmw-surface'}, [this.arrangeView, this.rollBox, this.mixerEl, this.audioEditView, this.volumeEditView]);
 
-            this.playBtn = el('button', {class: 'gmw-play', html: '<span class="gmw-ico play"></span>', title: '播放 / 暂停（空格）', onclick: () => this.togglePlay()});
-            this.recBtn = el('button', {class: 'gmw-tbtn gmw-rec', title: '录音：边放边把弹的音录进当前轨道', onclick: () => this.toggleRecord()}, [
+            this.playBtn = el('button', {class: 'gmw-play', html: '<span class="gmw-ico play"></span>', title: t('播放 / 暂停（空格）'), onclick: () => this.togglePlay()});
+            this.recBtn = el('button', {class: 'gmw-tbtn gmw-rec', title: t('录音：边放边把弹的音录进当前轨道'), onclick: () => this.toggleRecord()}, [
                 el('span', {class: 'gmw-ico rec'}), el('span', {class: 'gmw-transport-label', text: 'REC'})
             ]);
-            this.rewindBtn = el('button', {class: 'gmw-tbtn', title: '回到开头', html: '<span class="gmw-ico rewind"></span>', onclick: () => this.rewind()});
+            this.rewindBtn = el('button', {class: 'gmw-tbtn', title: t('回到开头'), html: '<span class="gmw-ico rewind"></span>', onclick: () => this.rewind()});
             this.bpmValue = el('b', {class: 'gmw-bpm-value', text: String(this.state.project.bpm)});
-            this.bpmControl = el('div', {class: 'gmw-bpm', title: '拖动改 BPM；点按打开速度面板'}, [
+            this.bpmControl = el('div', {class: 'gmw-bpm', title: t('拖动改 BPM；点按打开速度面板')}, [
                 this.bpmValue,
                 el('span', {class: 'gmw-bpm-label', text: 'BPM'})
             ]);
@@ -26517,37 +27352,37 @@ const UI = (() => {
             }});
             GRID_OPTIONS.forEach(item => this.snapSelect.append(Widgets.option(item.value, item.label, Math.abs(item.value - this.state.snap) < 1e-6)));
 
-            this.toolsBtn = el('button', {class: 'gmw-tbtn', title: 'CTRL 菜单', html: '<span class="gmw-ico dots"></span>', onclick: () => this.openCtrlMenu()});
-            this.keysBtn = el('button', {class: 'gmw-tbtn', title: '显示 / 隐藏底部钢琴', onclick: () => this.toggleKeyboard()}, [
-                el('span', {text: '⌨'}), el('span', {class: 'gmw-transport-label', text: '键盘'})
+            this.toolsBtn = el('button', {class: 'gmw-tbtn', title: t('CTRL 菜单'), html: '<span class="gmw-ico dots"></span>', onclick: () => this.openCtrlMenu()});
+            this.keysBtn = el('button', {class: 'gmw-tbtn', title: t('显示 / 隐藏底部钢琴'), onclick: () => this.toggleKeyboard()}, [
+                el('span', {text: '⌨'}), el('span', {class: 'gmw-transport-label', text: t('键盘')})
             ]);
-            this.undoBtn = el('button', {class: 'gmw-tbtn gmw-undo', title: '撤销（Ctrl+Z）', onclick: () => this.undo()}, [
-                el('span', {text: '↶'}), el('span', {class: 'gmw-transport-label', text: '撤销'})
+            this.undoBtn = el('button', {class: 'gmw-tbtn gmw-undo', title: t('撤销（Ctrl+Z）'), onclick: () => this.undo()}, [
+                el('span', {text: '↶'}), el('span', {class: 'gmw-transport-label', text: t('撤销')})
             ]);
-            this.redoBtn = el('button', {class: 'gmw-tbtn gmw-undo', title: '重做（Ctrl+Shift+Z）', onclick: () => this.redo()}, [
-                el('span', {text: '↷'}), el('span', {class: 'gmw-transport-label', text: '重做'})
+            this.redoBtn = el('button', {class: 'gmw-tbtn gmw-undo', title: t('重做（Ctrl+Shift+Z）'), onclick: () => this.redo()}, [
+                el('span', {text: '↷'}), el('span', {class: 'gmw-transport-label', text: t('重做')})
             ]);
-            this.trackSelect = el('select', {class: 'gmw-roll-only', title: '正在编辑的轨道', onchange: event => {
+            this.trackSelect = el('select', {class: 'gmw-roll-only', title: t('正在编辑的轨道'), onchange: event => {
                 this.selectTrack(event.target.value, null);
             }});
 
             this.cpuBar = el('i');
             this.vizBtn = el('button', {
-                class: 'gmw-tbtn gmw-viz-btn', title: '可视化',
-                text: '可视化',
+                class: 'gmw-tbtn gmw-viz-btn', title: t('可视化'),
+                text: t('可视化'),
                 onclick: () => this.toggleViz()
             });
             this.closeKeysBtn = el('button', {
-                class: 'gmw-round gmw-close', html: '<span class="gmw-ico close"></span>', title: '关闭底部面板',
+                class: 'gmw-round gmw-close', html: '<span class="gmw-ico close"></span>', title: t('关闭底部面板'),
                 onclick: () => this.setDockOpen(false)
             });
             this.edgeFxBtn = el('button', {
-                class: 'gmw-edge-fx', title: 'FX / 乐器',
+                class: 'gmw-edge-fx', title: t('FX / 乐器'),
                 html: '<span class="gmw-ico chev-l"></span>',
                 onclick: () => this.toggleDrawer('fx')
             });
             this.dockOpenBtn = el('button', {
-                class: 'gmw-dock-open', title: '打开底部面板',
+                class: 'gmw-dock-open', title: t('打开底部面板'),
                 onclick: () => this.setDockOpen(true)
             });
 
@@ -26577,7 +27412,7 @@ const UI = (() => {
             this.dockEl = el('div', {class: 'gmw-dock'}, [this.transport, this.keysBox, this.padsBox]);
 
             this.fxDrawer = el('div', {class: 'gmw-drawer'});
-            this.fxResize = el('div', {class: 'gmw-fx-resize', title: '拖动调整宽度'});
+            this.fxResize = el('div', {class: 'gmw-fx-resize', title: t('拖动调整宽度')});
             this.projectDrawer = el('div', {class: 'gmw-drawer gmw-project-drawer'});
             this.toolsDrawer = el('div', {class: 'gmw-drawer'});
             this.toast = el('div', {class: 'gmw-toast', hidden: 'hidden'});
@@ -26794,19 +27629,19 @@ const UI = (() => {
             this.root.append(anchor);
             const single = selected.length === 1;
             this.showMenu(anchor, [
-                {label: single ? (selected[0].curve ? '转成直线点' : '转成曲线点') : '全部转成曲线点', action: () => {
+                {label: single ? (selected[0].curve ? t('转成直线点') : t('转成曲线点')) : t('全部转成曲线点'), action: () => {
                     selected.forEach(point => { point.curve = single ? !point.curve : true; });
                     this.state.volumePoints = selected;
                     this.commit();
                     this.renderVolumeEditor();
                 }},
-                ...(!single ? [{label: '全部转成直线点', action: () => {
+                ...(!single ? [{label: t('全部转成直线点'), action: () => {
                     selected.forEach(point => { point.curve = false; });
                     this.state.volumePoints = selected;
                     this.commit();
                     this.renderVolumeEditor();
                 }}] : []),
-                {label: single ? '删除点' : '删除 ' + selected.length + ' 个点', action: () => {
+                {label: single ? t('删除点') : t('删除 ') + selected.length + t(' 个点'), action: () => {
                     auto.points = (auto.points || []).filter(point => !selected.includes(point));
                     this.state.volumePoints = [];
                     this.commit();
@@ -26844,7 +27679,7 @@ const UI = (() => {
         splitVolumeClip(auto, clip, beat) {
             const at = Core.clamp(Number(beat) || 0, clip.start, clip.end);
             if (at <= clip.start + 0.25 || at >= clip.end - 0.25) {
-                this.flash('把播放头放到音量乐段中间再分割');
+                this.flash(t('把播放头放到音量乐段中间再分割'));
                 return;
             }
             auto.clips = auto.clips || [];
@@ -26853,7 +27688,7 @@ const UI = (() => {
             this.commit();
             this.buildStrips();
             this.arrange.render();
-            this.flash('已分割音量乐段');
+            this.flash(t('已分割音量乐段'));
         }
 
         openVolumeEditor(track, auto, clip) {
@@ -27399,20 +28234,20 @@ const UI = (() => {
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('class', 'gmw-viz-curves');
             const types = [
-                {id: 'system', label: '系统监控（CPU / RAM）'},
-                {id: 'wave', label: '霓虹波形'},
-                {id: 'spectrum', label: '辉光频谱'},
-                {id: 'snow', label: '雪花扩散'},
-                {id: 'particles', label: '粒子电平'},
-                {id: 'level', label: '脉冲电平'}
+                {id: 'system', label: t('系统监控（CPU / RAM）')},
+                {id: 'wave', label: t('霓虹波形')},
+                {id: 'spectrum', label: t('辉光频谱')},
+                {id: 'snow', label: t('雪花扩散')},
+                {id: 'particles', label: t('粒子电平')},
+                {id: 'level', label: t('脉冲电平')}
             ];
             palette.append(
                 el('div', {class: 'gmw-viz-head'}, [
-                    el('b', {text: '可视化'}),
+                    el('b', {text: t('可视化')}),
                     el('span', {class: 'gmw-grow'}),
-                    el('button', {class: 'gmw-mini', text: '收起', onclick: event => {
+                    el('button', {class: 'gmw-mini', text: t('收起'), onclick: event => {
                         palette.classList.toggle('collapsed');
-                        event.currentTarget.textContent = palette.classList.contains('collapsed') ? '展开' : '收起';
+                        event.currentTarget.textContent = palette.classList.contains('collapsed') ? t('展开') : t('收起');
                     }})
                 ])
             );
@@ -27442,7 +28277,7 @@ const UI = (() => {
                 palette.append(item);
             });
             layer.append(palette, svg, area, el('button', {
-                class: 'gmw-viz-exit', text: '退出可视化',
+                class: 'gmw-viz-exit', text: t('退出可视化'),
                 onclick: () => this.closeViz()
             }));
             this.root.append(layer);
@@ -27485,7 +28320,7 @@ const UI = (() => {
 
         addVizWidget(type, x, y) {
             const el = Widgets.el;
-            const names = {system: '系统监控', wave: '霓虹波形', spectrum: '辉光频谱', snow: '雪花扩散', particles: '粒子电平', level: '脉冲电平'};
+            const names = {system: t('系统监控'), wave: t('霓虹波形'), spectrum: t('辉光频谱'), snow: t('雪花扩散'), particles: t('粒子电平'), level: t('脉冲电平')};
             const widget = {
                 id: Core.uid('viz'), type, x: Math.max(160, x), y: Math.max(40, y),
                 targetId: 'master'
@@ -27504,11 +28339,11 @@ const UI = (() => {
             const head = el('div', {class: 'gmw-viz-widget-head'}, [
                 el('span', {class: 'gmw-viz-name', text: names[type]}),
                 el('span', {class: 'gmw-grow'}),
-                el('button', {class: 'gmw-mini', text: '−', title: '折叠', onclick: () => {
+                el('button', {class: 'gmw-mini', text: '−', title: t('折叠'), onclick: () => {
                     widget.collapsed = !widget.collapsed;
                     body.style.display = widget.collapsed ? 'none' : '';
                 }}),
-                el('button', {class: 'gmw-mini', text: '×', title: '关闭', onclick: () => this.removeVizWidget(widget)})
+                el('button', {class: 'gmw-mini', text: '×', title: t('关闭'), onclick: () => this.removeVizWidget(widget)})
             ]);
             const node = el('div', {class: 'gmw-viz-widget'}, [
                 head, body,
@@ -27599,7 +28434,7 @@ const UI = (() => {
                     widget.value.textContent = 'CPU ' + frame + '% · RAM ' + mem + ' MB';
                 } else if (widget.type === 'wave') {
                     const analyser = analyserFor(widget.targetId);
-                    if (!analyser) { widget.value.textContent = '未连接'; return; }
+                    if (!analyser) { widget.value.textContent = t('未连接'); return; }
                     analyser.getByteTimeDomainData(buffer);
                     let gradient = null;
                     if (typeof ctx.createLinearGradient === 'function') {
@@ -27626,7 +28461,7 @@ const UI = (() => {
                     widget.value.textContent = '';
                 } else if (widget.type === 'spectrum') {
                     const analyser = analyserFor(widget.targetId);
-                    if (!analyser) { widget.value.textContent = '未连接'; return; }
+                    if (!analyser) { widget.value.textContent = t('未连接'); return; }
                     analyser.getByteFrequencyData(buffer);
                     const bins = 48;
                     const bw = w / bins;
@@ -27648,7 +28483,7 @@ const UI = (() => {
                     widget.value.textContent = '';
                 } else if (widget.type === 'snow') {
                     const analyser = analyserFor(widget.targetId);
-                    if (!analyser) { widget.value.textContent = '未连接'; return; }
+                    if (!analyser) { widget.value.textContent = t('未连接'); return; }
                     analyser.getByteFrequencyData(buffer);
                     let energy = 0;
                     for (let i = 0; i < buffer.length; i += 8) energy += buffer[i] / 255;
@@ -27701,7 +28536,7 @@ const UI = (() => {
                     widget.value.textContent = '';
                 } else if (widget.type === 'particles' || widget.type === 'level') {
                     const analyser = analyserFor(widget.targetId);
-                    if (!analyser) { widget.value.textContent = '未连接'; return; }
+                    if (!analyser) { widget.value.textContent = t('未连接'); return; }
                     analyser.getByteTimeDomainData(buffer);
                     let peak = 0;
                     for (let i = 0; i < buffer.length; i += 1) peak = Math.max(peak, Math.abs(buffer[i] - 128) / 128);
@@ -27777,7 +28612,7 @@ const UI = (() => {
             const title = el('div', {class: 'gmw-player-title'});
             title.addEventListener('click', () => { if (this.playing) this.togglePlay(); });
             const artist = el('div', {class: 'gmw-player-artist'});
-            const lyrics = el('div', {class: 'gmw-player-lyrics', text: '歌词暂未提供'});
+            const lyrics = el('div', {class: 'gmw-player-lyrics', text: t('歌词暂未提供')});
             const preview = el('canvas', {class: 'gmw-player-preview'});
             const fade = el('div', {class: 'gmw-player-fade'});
             const left = el('div', {class: 'gmw-player-left'}, [
@@ -27796,8 +28631,8 @@ const UI = (() => {
             const player = this.player;
             if (!player) return;
             const project = this.state.project;
-            player.title.textContent = project.title || '未命名工程';
-            player.artist.textContent = project.author || '未知作者';
+            player.title.textContent = project.title || t('未命名工程');
+            player.artist.textContent = project.author || t('未知作者');
             this.renderPlayerPreview();
         }
 
@@ -27954,7 +28789,7 @@ const UI = (() => {
                 return el('div', {class: 'gmw-audio-control'}, [el('label', {}, [el('span', {text: label}), shown]), input]);
             };
             const reverse = el('button', {
-                class: 'gmw-switch' + (clip.reverse ? ' on' : ''), title: '反转',
+                class: 'gmw-switch' + (clip.reverse ? ' on' : ''), title: t('反转'),
                 onclick: event => {
                     clip.reverse = !clip.reverse;
                     event.currentTarget.classList.toggle('on', clip.reverse);
@@ -27963,17 +28798,17 @@ const UI = (() => {
                     this.renderAudioClipEditor();
                 }
             });
-            const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '返回编曲', onclick: () => {
+            const close = el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: t('返回编曲'), onclick: () => {
                 this.state.audioEdit = null;
                 this.state.audioZoom = 1;
                 this.setView('arrange');
             }});
             this.audioMenuEl.replaceChildren(
                 el('div', {class: 'gmw-audio-menu-head'}, [el('b', {text: clip.name || 'Audio Clip'}), close]),
-                row('音量', 0, 2, 0.01, clip.gain == null ? 1 : clip.gain, value => value.toFixed(2), value => { clip.gain = Core.clamp(value, 0, 2); }),
-                row('音调', -24, 24, 1, clip.pitch || 0, value => (value > 0 ? '+' : '') + value + ' 半音', value => { clip.pitch = Math.round(value); }),
-                row('速度', 0.25, 4, 0.01, clip.speed || 1, value => value.toFixed(2) + '×', value => { clip.speed = Core.clamp(value, 0.25, 4); }),
-                el('div', {class: 'gmw-audio-control gmw-audio-toggle'}, [el('label', {text: '反转'}), reverse])
+                row(t('音量'), 0, 2, 0.01, clip.gain == null ? 1 : clip.gain, value => value.toFixed(2), value => { clip.gain = Core.clamp(value, 0, 2); }),
+                row(t('音调'), -24, 24, 1, clip.pitch || 0, value => (value > 0 ? '+' : '') + value + t(' 半音'), value => { clip.pitch = Math.round(value); }),
+                row(t('速度'), 0.25, 4, 0.01, clip.speed || 1, value => value.toFixed(2) + '×', value => { clip.speed = Core.clamp(value, 0.25, 4); }),
+                el('div', {class: 'gmw-audio-control gmw-audio-toggle'}, [el('label', {text: t('反转')}), reverse])
             );
         }
 
@@ -28060,8 +28895,8 @@ const UI = (() => {
             ctx.beginPath(); ctx.moveTo(10, mid); ctx.lineTo(width - 10, mid); ctx.stroke();
             ctx.fillStyle = 'rgba(255,255,255,.8)';
             ctx.font = '11px system-ui, sans-serif';
-            ctx.fillText((track.name || '') + ' · ' + (clip.name || '音频'), 12, 34);
-            ctx.fillText('音调 ' + (clip.pitch || 0) + ' 半音 · 速度 ' + (clip.speed || 1).toFixed(2) + '× · ' + (clip.reverse ? '反转' : '正常'), 12, 52);
+            ctx.fillText((track.name || '') + ' · ' + (clip.name || t('音频')), 12, 34);
+            ctx.fillText(t('音调 ') + (clip.pitch || 0) + t(' 半音 · 速度 ') + (clip.speed || 1).toFixed(2) + '× · ' + (clip.reverse ? t('反转') : t('正常')), 12, 52);
             const px = xOf(this.state.playhead || 0);
             if (px >= 10 && px <= width - 10) {
                 ctx.strokeStyle = '#ff6b6b';
@@ -28162,7 +28997,7 @@ const UI = (() => {
             this.meters = new Map();
 
             const head = el('div', {class: 'gmw-strips-head', style: 'height:' + Arrange.RULER_H + 'px'}, [
-                expanded ? el('span', {class: 'gmw-strips-title', text: '轨道'}) : null
+                expanded ? el('span', {class: 'gmw-strips-title', text: t('轨道')}) : null
             ]);
 
             this.stripList = el('div', {class: 'gmw-strip-list'});
@@ -28179,7 +29014,7 @@ const UI = (() => {
             });
             const masterPan = el('input', {
                 type: 'range', class: 'gmw-mix-pan', min: '-100', max: '100', step: '1',
-                value: String(Math.round((project.master.pan || 0) * 100)), title: '主输出声像',
+                value: String(Math.round((project.master.pan || 0) * 100)), title: t('主输出声像'),
                 oninput: event => {
                     project.master.pan = Number(event.target.value) / 100;
                     if (this.engine.masterPanner && this.engine.masterPanner.pan) {
@@ -28190,7 +29025,7 @@ const UI = (() => {
             });
             const masterIcon = el('span', {
                 class: 'gmw-strip-icon', style: 'color:' + (this.state.colors.accent || '#4ea1ff'), html: FX_ICON,
-                title: '显示 / 收起通道条'
+                title: t('显示 / 收起通道条')
             });
             masterIcon.addEventListener('click', event => {
                 event.stopPropagation();
@@ -28217,7 +29052,7 @@ const UI = (() => {
             project.tracks.forEach(track => {
                 const isAlias = track.channelId && track.channelId !== track.id;
                 if (isAlias) {
-                    const aliasMarker = el('span', {class: 'gmw-track-marker', title: '显示 / 收起乐器栏'});
+                    const aliasMarker = el('span', {class: 'gmw-track-marker', title: t('显示 / 收起乐器栏')});
                     aliasMarker.addEventListener('click', event => {
                         event.stopPropagation();
                         this.toggleStripsByIcon();
@@ -28240,7 +29075,7 @@ const UI = (() => {
                 }
                 const trackIcon = el('span', {
                     class: 'gmw-strip-icon', style: 'color:' + track.color, html: iconFor(track.inst, Model.trackType(track)),
-                    title: '显示 / 收起通道条'
+                    title: t('显示 / 收起通道条')
                 });
                 trackIcon.addEventListener('click', event => {
                     event.stopPropagation();
@@ -28253,11 +29088,11 @@ const UI = (() => {
                 const disconnectedTracks = Model.disconnectedTrackIds(project);
                 const isDisconnected = disconnectedTracks.has(track.id);
                 const failedSolo = Model.soloFailureIds(project).has(track.id) && !isDisconnected;
-                const routeMessages = Model.routeErrors(project).filter(message => message.indexOf(track.name + '：') === 0);
+                const routeMessages = Model.routeErrors(project).filter(message => message.indexOf(track.name + '：') === 0 || message.indexOf(track.name + ':') === 0);
                 const name = el('input', {
                     class: 'name', value: track.name, maxlength: '24',
                     onchange: event => {
-                        track.name = event.target.value.slice(0, 24) || '轨道';
+                        track.name = event.target.value.slice(0, 24) || t('轨道');
                         this.commit();
                         this.arrange.render();
                         this.syncTrackSelect();
@@ -28265,7 +29100,7 @@ const UI = (() => {
                 });
 
                 const solo = el('button', {
-                    class: 'gmw-solo' + (track.solo ? ' on' : ''), text: 'Solo', title: '独奏',
+                    class: 'gmw-solo' + (track.solo ? ' on' : ''), text: 'Solo', title: t('独奏'),
                     onclick: event => {
                         track.solo = !track.solo;
                         event.currentTarget.classList.toggle('on', track.solo);
@@ -28278,7 +29113,7 @@ const UI = (() => {
                 });
 
                 const power = el('button', {
-                    class: 'gmw-switch' + (track.mute ? '' : ' on'), title: '开关',
+                    class: 'gmw-switch' + (track.mute ? '' : ' on'), title: t('开关'),
                     onclick: event => {
                         track.mute = !track.mute;
                         event.currentTarget.classList.toggle('on', !track.mute);
@@ -28290,7 +29125,7 @@ const UI = (() => {
 
                 const pan = el('input', {
                     type: 'range', class: 'gmw-mix-pan', min: '-100', max: '100', step: '1',
-                    value: String(Math.round(track.pan * 100)), title: '声像',
+                    value: String(Math.round(track.pan * 100)), title: t('声像'),
                     oninput: event => {
                         track.pan = Number(event.target.value) / 100;
                         this.touchParam('pan');
@@ -28324,7 +29159,7 @@ const UI = (() => {
                         el('div', {class: 'gmw-strip-top'}, [
                             name,
                             isDisconnected ? el('button', {
-                                class: 'gmw-strip-error', text: 'disconnected', title: '查看连接错误',
+                                class: 'gmw-strip-error', text: 'disconnected', title: t('查看连接错误'),
                                 onclick: event => {
                                     event.stopPropagation();
                                     this.notifyError(routeMessages.join('\n'));
@@ -28348,7 +29183,7 @@ const UI = (() => {
                         el('span', {class: 'gmw-track-marker'}),
                         el('div', {class: 'gmw-strip-detail'}, [
                             el('div', {class: 'gmw-strip-top'}, [
-                                el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: '[自动化:' + (auto.name || auto.target) + ']'})
+                                el('span', {style: 'font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;flex:1', text: t('[自动化:') + t(auto.name || auto.target) + ']'})
                             ])
                         ])
                     ]);
@@ -28356,21 +29191,21 @@ const UI = (() => {
                     this.bindRowMenu(subRow, () => {
                         subLong = true;
                             this.showMenu(subRow, [
-                                {label: '编辑自动化', action: () => this.openAutomation(track.id, auto.id)},
-                                {label: '删除自动化', action: () => {
+                                {label: t('编辑自动化'), action: () => this.openAutomation(track.id, auto.id)},
+                                {label: t('删除自动化'), action: () => {
                                     track.automation = track.automation.filter(item => item.id !== auto.id);
                                     this.commit();
                                     this.refreshAll();
-                                    this.flash('已删除自动化');
+                                    this.flash(t('已删除自动化'));
                                 }},
                                 {sep: true},
-                                {label: '通道设置', disabled: true},
-                                {label: '插入通道（换乐器）', disabled: true},
-                                {label: '克隆通道', disabled: true},
-                                {label: '添加轨道（同通道）', disabled: true},
-                                {label: '另存为 MIDI', disabled: true},
-                                {label: '导入 MIDI 轨道', disabled: true},
-                                {label: '删除通道', disabled: true}
+                                {label: t('通道设置'), disabled: true},
+                                {label: t('插入通道（换乐器）'), disabled: true},
+                                {label: t('克隆通道'), disabled: true},
+                                {label: t('添加轨道（同通道）'), disabled: true},
+                                {label: t('另存为 MIDI'), disabled: true},
+                                {label: t('导入 MIDI 轨道'), disabled: true},
+                                {label: t('删除通道'), disabled: true}
                             ]);
                     }, () => { subLong = false; });
                     subRow.addEventListener('click', event => {
@@ -28383,7 +29218,7 @@ const UI = (() => {
             });
 
             this.stripList.append(el('button', {
-                class: 'gmw-add-track', title: '新乐器', html: '<span class="gmw-ico plus"></span>',
+                class: 'gmw-add-track', title: t('新乐器'), html: '<span class="gmw-ico plus"></span>',
                 onclick: () => this.openInstrumentPicker({type: 'add'})
             }));
             this.strips.append(head, this.stripList);
@@ -28419,7 +29254,7 @@ const UI = (() => {
                 if (!active) {
                     const request = target.requestFullscreen || target.webkitRequestFullscreen || target.mozRequestFullScreen;
                     if (!request) {
-                        this.flash('这个浏览器或宿主不支持全屏（可能被 iframe 限制）');
+                        this.flash(t('这个浏览器或宿主不支持全屏（可能被 iframe 限制）'));
                         return;
                     }
                     await request.call(target);
@@ -28428,7 +29263,7 @@ const UI = (() => {
                     if (exit) await exit.call(doc);
                 }
             } catch (error) {
-                this.flash('全屏被拒绝：' + ((error && error.message) || '宿主不允许'));
+                this.flash(t('全屏被拒绝：') + ((error && error.message) || t('宿主不允许')));
             }
             this.syncFullscreenButton();
         }
@@ -28444,7 +29279,7 @@ const UI = (() => {
             if (!this.fullBtn) return;
             const active = !!this.fullscreenElement();
             this.fullBtn.classList.toggle('on', active);
-            this.fullBtn.title = active ? '退出全屏' : '全屏';
+            this.fullBtn.title = active ? t('退出全屏') : t('全屏');
         }
 
         setStripsExpanded(value, user) {
@@ -28572,7 +29407,7 @@ const UI = (() => {
                     this.engine.ensure();
                     this.engine.resume();
                 } catch (error) {
-                    this.flash('这个浏览器不能播放音频：' + error.message);
+                    this.flash(t('这个浏览器不能播放音频：') + error.message);
                     return;
                 }
                 const ac = this.engine.ac;
@@ -28597,7 +29432,7 @@ const UI = (() => {
             try {
                 this.engine.ensure();
             } catch (error) {
-                this.flash('这个浏览器不能播放音频：' + error.message);
+                this.flash(t('这个浏览器不能播放音频：') + error.message);
                 return;
             }
             this.engine.metronome = this.metronomeOn;
@@ -28720,7 +29555,7 @@ const UI = (() => {
             loop.on = true;
             this.arrange.render();
             this.roll.render();
-            this.flash('循环：' + Core.formatBeat(loop.start, this.state.project.beatsPerBar) +
+            this.flash(t('循环：') + Core.formatBeat(loop.start, this.state.project.beatsPerBar) +
                 ' → ' + Core.formatBeat(loop.end, this.state.project.beatsPerBar));
         }
 
@@ -28794,7 +29629,7 @@ const UI = (() => {
                     class: 'gmw-pad',
                     title: Core.midiName(pitch),
                     'data-pitch': String(pitch)
-                }, [el('span', {class: 'gmw-pad-name', text: Model.DRUM_NAMES[pitch] || Core.midiName(pitch)})]);
+                }, [el('span', {class: 'gmw-pad-name', text: t(Model.DRUM_NAMES[pitch] || Core.midiName(pitch))})]);
                 this.padEls.set(pitch, pad);
 
                 let timer = null;
@@ -28877,12 +29712,12 @@ const UI = (() => {
                 }
             }));
             const hasSample = !!(track.drumSamples && track.drumSamples[pitch]);
-            add('指定采样…', () => this.pickPadSample(track, pitch));
-            add('恢复合成音色', () => {
+            add(t('指定采样…'), () => this.pickPadSample(track, pitch));
+            add(t('恢复合成音色'), () => {
                 if (track.drumSamples) delete track.drumSamples[pitch];
                 this.commit();
                 this.refreshAll();
-                this.flash('已恢复合成鼓音');
+                this.flash(t('已恢复合成鼓音'));
             }, !hasSample);
             this.root.append(menu);
             this.armMenu(menu);
@@ -28917,9 +29752,9 @@ const UI = (() => {
                     track.drumSamples[pitch] = id;
                     this.commit();
                     this.refreshAll();
-                    this.flash('已给 ' + pitch + ' 号鼓垫指定采样');
+                    this.flash(t('已给 {pad} 号鼓垫指定采样', {pad: pitch}));
                 } catch (error) {
-                    this.flash('采样导入失败');
+                    this.flash(t('采样导入失败'));
                 }
             });
             document.body.append(input);
@@ -28937,7 +29772,7 @@ const UI = (() => {
             track.drumPads = order;
             this.commit();
             this.buildPads();
-            this.flash('交换了鼓垫位置');
+            this.flash(t('交换了鼓垫位置'));
         }
 
         setKeyboardHeight(height) {
@@ -29131,7 +29966,7 @@ const UI = (() => {
                 }
                 const flm = typeof FlmText !== 'undefined' && this.flmDescriptions && this.flmDescriptions();
                 this.fxDrawer.replaceChildren(
-                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: flm ? FlmText.ui('FX · 混音') : 'FX · 混音'})]),
+                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: flm ? FlmText.ui(t('FX · 混音')) : t('FX · 混音')})]),
                     Panels.buildFx(this),
                     this.fxResize
                 );
@@ -29143,14 +29978,14 @@ const UI = (() => {
                     return;
                 }
                 this.projectDrawer.replaceChildren(
-                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: '项目'})]),
+                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: t('项目')})]),
                     Panels.buildProject(this, this.projectTab)
                 );
                 this.projectDrawer.classList.add('open');
                 this.projectBtn.classList.add('on');
             } else {
                 this.toolsDrawer.replaceChildren(
-                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: '工具'})]),
+                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: t('工具')})]),
                     Panels.buildTools(this)
                 );
                 this.toolsDrawer.classList.add('open');
@@ -29194,7 +30029,7 @@ const UI = (() => {
             const def = fx.params && fx.params[key] != null ? fx.params[key] : spec.default;
             this.lastFxParam = {
                 trackId: track.id, fxId: fx.id, target: 'fx:' + fx.id + ':' + key,
-                name: type.name + ' · ' + (spec.label || key),
+                name: t(type.name) + ' · ' + t(spec.label || key),
                 min: spec.type === 'number' ? spec.min : 0,
                 max: spec.type === 'number' ? spec.max : 1,
                 def
@@ -29234,7 +30069,7 @@ const UI = (() => {
 
         updateTitle() {
             const project = this.state.project;
-            this.titleEl.textContent = (project.author ? project.author + ' · ' : '') + (project.title || '未命名工程');
+            this.titleEl.textContent = (project.author ? project.author + ' · ' : '') + (project.title || t('未命名工程'));
             this.titleEl.title = this.titleEl.textContent;
             this.callbacks.titleChanged?.(project.title);
         }
@@ -29249,7 +30084,7 @@ const UI = (() => {
             const measure = Core.formatBeat(this.state.playhead || 0, project.beatsPerBar);
             const track = this.activeTrack();
             const target = this.state.masterSelected ? 'MASTER' : (track ? track.name : '');
-            this.counterEl.textContent = measure + ' · 音符 ' + notes + ' · 轨 ' + project.tracks.length +
+            this.counterEl.textContent = measure + t(' · 音符 ') + notes + t(' · 轨 ') + project.tracks.length +
                 (target ? ' · ' + target : '');
         }
 
@@ -29297,7 +30132,7 @@ const UI = (() => {
             this.state.activeTrackId = track.id;
             this.commit();
             this.refreshAll();
-            this.flash('加了「' + track.name + '」，点 FX 选音色');
+            this.flash(t('加了「{name}」，点 FX 选音色', {name: track.name}));
         }
 
         syncChannels() {
@@ -29395,12 +30230,12 @@ const UI = (() => {
                 this.state.recordNotes = {};
                 this.state.recordedCount = 0;
                 if (!this.playing) this.togglePlay();
-                this.flash('录音中：按底部钢琴就会录进当前轨道，再点 REC 结束');
+                this.flash(t('录音中：按底部钢琴就会录进当前轨道，再点 REC 结束'));
             } else {
                 const count = this.state.recordedCount || 0;
                 if (count) {
                     this.commit();
-                    this.flash('录了 ' + count + ' 个音，可以按 Q 量化或撤销重来');
+                    this.flash(t('录了 {count} 个音，可以按 Q 量化或撤销重来', {count}));
                 }
                 this.state.recordNotes = {};
                 this.state.recordedCount = 0;
@@ -29482,17 +30317,17 @@ const UI = (() => {
                 return button;
             };
             const menu = el('div', {class: 'gmw-menu'}, [
-                item('链接到 MIDI CC', () => this.startMidiLearn(), !param),
-                item('链接到调制轮（CC1）', () => this.bindMidi(param, 1), !param),
-                item(link ? '解除链接（CC' + link.cc + '）' : '解除 MIDI 链接', () => this.unlinkMidi(), !link),
-                item(fxReady ? '新建自动化轨：' + this.lastFxParam.name : '新建自动化轨', () => this.addAutomationForParam(), !(param || fxReady)),
-                item('效果轨音量乐段', () => this.addVolumeAutomation(), !track || Model.trackType(track) !== 'effect'),
-                item(this.lastCc ? '链接最近参数（CC' + this.lastCc + '）' : '链接最近参数', () => this.bindMidi(param, this.lastCc || 1), !(param && this.lastCc)),
+                item(t('链接到 MIDI CC'), () => this.startMidiLearn(), !param),
+                item(t('链接到调制轮（CC1）'), () => this.bindMidi(param, 1), !param),
+                item(link ? t('解除链接（CC') + link.cc + t('）') : t('解除 MIDI 链接'), () => this.unlinkMidi(), !link),
+                item(fxReady ? t('新建自动化轨：{name}', {name: t(this.lastFxParam.name)}) : t('新建自动化轨'), () => this.addAutomationForParam(), !(param || fxReady)),
+                item(t('效果轨音量乐段'), () => this.addVolumeAutomation(), !track || Model.trackType(track) !== 'effect'),
+                item(this.lastCc ? t('链接最近参数（CC') + this.lastCc + t('）') : t('链接最近参数'), () => this.bindMidi(param, this.lastCc || 1), !(param && this.lastCc)),
                 el('div', {class: 'gmw-menu-sep'}),
-                item('生成器 / 编辑 / 和弦', () => this.openDrawer('tools'))
+                item(t('生成器 / 编辑 / 和弦'), () => this.openDrawer('tools'))
             ]);
             if (this.callbacks.openPart && !this.pianoRoot) {
-                menu.prepend(item('钢琴与播放控制独立窗口', () => this.callbacks.openPart('piano', null)));
+                menu.prepend(item(t('钢琴与播放控制独立窗口'), () => this.callbacks.openPart('piano', null)));
             }
             (this.pianoRoot || this.root).append(menu);
             this.ctrlMenu = menu;
@@ -29602,6 +30437,10 @@ const UI = (() => {
                     menu.append(el('div', {class: 'gmw-menu-heading', text: entry.heading}));
                     return;
                 }
+                if (entry.sep) {
+                    menu.append(el('div', {class: 'gmw-menu-sep'}));
+                    return;
+                }
                 menu.append(el('button', {
                     class: 'gmw-menu-item', text: entry.label,
                     onclick: () => {
@@ -29633,11 +30472,11 @@ const UI = (() => {
         startMidiLearn() {
             const param = this.currentParam();
             if (!param) {
-                this.flash('先选一条轨道');
+                this.flash(t('先选一条轨道'));
                 return;
             }
             this.midiLearn = param;
-            this.flash('等待 MIDI CC：转一下控制器');
+            this.flash(t('等待 MIDI CC：转一下控制器'));
         }
 
         bindMidi(param, cc) {
@@ -29648,7 +30487,7 @@ const UI = (() => {
             track.ccLinks.push({param: param.kind, cc});
             this.lastCc = cc;
             this.commit();
-            this.flash('已把「' + param.kind + '」链到 CC' + cc);
+            this.flash(t('已把「{name}」链到 CC{cc}', {name: param.kind, cc}));
         }
 
         unlinkMidi() {
@@ -29658,7 +30497,7 @@ const UI = (() => {
             if (!track) return;
             track.ccLinks = (track.ccLinks || []).filter(item => item.param !== param.kind);
             this.commit();
-            this.flash('已解除 MIDI 链接');
+            this.flash(t('已解除 MIDI 链接'));
         }
 
         addAutomationForParam() {
@@ -29667,7 +30506,7 @@ const UI = (() => {
                 const fxTrack = this.state.project.tracks.filter(item => item.id === fx.trackId)[0];
                 if (fxTrack) {
                     if (fxTrack.automation.length >= 8) {
-                        this.flash('一条轨最多 8 条自动化');
+                        this.flash(t('一条轨最多 8 条自动化'));
                         return;
                     }
                     const auto = Model.createAutomation(fx.target, {
@@ -29694,11 +30533,11 @@ const UI = (() => {
             const track = this.activeTrack();
             if (!track || Model.trackType(track) !== 'effect') return;
             if (track.automation.length >= 8) {
-                this.flash('一条轨最多 8 条自动化');
+                this.flash(t('一条轨最多 8 条自动化'));
                 return;
             }
             const auto = Model.createAutomation('volume', {
-                target: 'volume', name: '音量', min: 0, max: 1.2, def: track.vol
+                target: 'volume', name: t('音量'), min: 0, max: 1.2, def: track.vol
             });
             track.automation.push(auto);
             this.commit();
@@ -29737,18 +30576,18 @@ const UI = (() => {
                 });
                 this.metroPanelBtn = el('button', {
                     class: 'gmw-bpm-round s-metro', html: '<span class="gmw-ico metronome"></span>',
-                    title: '节拍器', onclick: () => this.toggleMetronome()
+                    title: t('节拍器'), onclick: () => this.toggleMetronome()
                 });
                 this.bpmTapBtn = el('button', {
-                    class: 'gmw-bpm-round s-tap', text: 'TAP', title: '点按测速', onclick: () => this.tapTempo()
+                    class: 'gmw-bpm-round s-tap', text: 'TAP', title: t('点按测速'), onclick: () => this.tapTempo()
                 });
                 const bpmRow = el('div', {class: 'gmw-tempo'}, [
-                    el('button', {html: '<span class="gmw-ico minus"></span>', title: '减 1 BPM', onclick: () => this.nudgeBpm(-1)}),
+                    el('button', {html: '<span class="gmw-ico minus"></span>', title: t('减 1 BPM'), onclick: () => this.nudgeBpm(-1)}),
                     el('div', {class: 'gmw-bpm-center gmw-tempo-val'}, [
                         this.bpmBig,
                         el('span', {class: 'gmw-bpm-unit', text: 'BPM'})
                     ]),
-                    el('button', {html: '<span class="gmw-ico plus"></span>', title: '加 1 BPM', onclick: () => this.nudgeBpm(1)})
+                    el('button', {html: '<span class="gmw-ico plus"></span>', title: t('加 1 BPM'), onclick: () => this.nudgeBpm(1)})
                 ]);
                 const panel = el('div', {class: 'gmw-bpm-editor'}, [
                     this.metroPanelBtn,
@@ -29759,7 +30598,7 @@ const UI = (() => {
                     panel,
                     el('button', {
                         class: 'gmw-mini gmw-bpm-close', html: '<span class="gmw-ico close"></span>',
-                        title: '关闭', onclick: () => this.closeBpmPanel()
+                        title: t('关闭'), onclick: () => this.closeBpmPanel()
                     })
                 );
                 this.root.append(overlay);
@@ -29794,10 +30633,10 @@ const UI = (() => {
                     this.setBpm(60000 / average, false);
                     if (this.bpmTapHint) this.bpmTapHint.textContent = 'TAP';
                 } else if (this.bpmTapHint) {
-                    this.bpmTapHint.textContent = '再点';
+                    this.bpmTapHint.textContent = t('再点');
                 }
             } else if (this.bpmTapHint) {
-                this.bpmTapHint.textContent = '继续点';
+                this.bpmTapHint.textContent = t('继续点');
             }
         }
 
@@ -29844,7 +30683,7 @@ const UI = (() => {
             pitches.forEach(pitch => Model.addNote(track, pitch, start, dur * 0.98, 0.62));
             this.commit();
             this.refreshAll();
-            this.flash('插入 ' + Theory.chordName(chord.rootPc, chord.type));
+            this.flash(t('插入 ') + Theory.chordName(chord.rootPc, chord.type));
         }
 
         insertProgression() {
@@ -29865,7 +30704,7 @@ const UI = (() => {
             });
             this.commit();
             this.refreshAll();
-            this.flash('插入 ' + chords.length + ' 个和弦');
+            this.flash(t('插入 ') + chords.length + t(' 个和弦'));
         }
 
         snapToKey() {
@@ -29882,53 +30721,53 @@ const UI = (() => {
             });
             this.commit();
             this.refreshAll();
-            this.flash('把 ' + changed + ' 个音吸到调内');
+            this.flash(t('把 {count} 个音吸到调内', {count: changed}));
         }
 
         async addAudioClipFromBuffer(name, buffer, bytes, sampleId) {
             const project = this.state.project;
             const track = this.activeTrack();
             if (!track) {
-                this.flash('先选一条轨道');
+                this.flash(t('先选一条轨道'));
                 return null;
             }
             if (Model.trackType(track) !== 'audio') {
-                this.flash('音频片段只能放在 Audio Clip Track 上');
+                this.flash(t('音频片段只能放在 Audio Clip Track 上'));
                 return null;
             }
             this.engine.ensure();
             const id = sampleId || ('smp_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
             if (bytes) await Samples.put(id, bytes, name);
             this.engine.buffers.set(id, buffer);
-            Model.rememberAudio(project, id, name || '音频');
+            Model.rememberAudio(project, id, name || t('音频'));
             const beats = Math.max(0.25, Core.timeToBeat(buffer.duration || 1, project.bpm));
             const grid = this.state.snapOn ? (this.state.snap || 0.25) : 0.25;
             const start = Math.max(0, Math.round((this.state.playhead || 0) / grid) * grid);
             const clip = Model.addAudioClip(track, {
-                sampleId: id, name: name || '音频', start, dur: beats, offset: 0,
+                sampleId: id, name: name || t('音频'), start, dur: beats, offset: 0,
                 tempo: project.bpm, peaks: Samples.peaksOf(buffer)
             });
             this.commit();
             this.refreshAll();
             this.arrange.render();
-            this.flash('加了一段音频：' + clip.name);
+            this.flash(t('加了一段音频：') + clip.name);
             return clip;
         }
 
         async importAudioFile(file, startBeat) {
             if (!file) return;
             if (!isAudioExtension(file.name)) {
-                this.flash('这是错误的音频文件');
+                this.flash(t('这是错误的音频文件'));
                 return;
             }
             if (file.size > 80 * 1024 * 1024) {
-                this.flash('音频文件过大');
+                this.flash(t('音频文件过大'));
                 return;
             }
             try {
                 const bytes = await file.arrayBuffer();
                 if (!bytes || bytes.byteLength === 0) {
-                    this.flash('这是错误的音频文件');
+                    this.flash(t('这是错误的音频文件'));
                     return;
                 }
                 const ac = this.engine.ensure();
@@ -29937,13 +30776,13 @@ const UI = (() => {
                     new Promise((resolve, reject) => setTimeout(() => reject(new Error('decode-timeout')), 20000))
                 ]);
                 if (!buffer || !buffer.length || !buffer.numberOfChannels || (buffer.duration != null && !(buffer.duration > 0))) {
-                    this.flash('这是错误的音频文件');
+                    this.flash(t('这是错误的音频文件'));
                     return;
                 }
                 if (startBeat != null) this.seek(startBeat);
                 await this.addAudioClipFromBuffer(file.name, buffer, bytes);
             } catch (error) {
-                this.flash('这是错误的音频文件');
+                this.flash(t('这是错误的音频文件'));
             }
         }
 
@@ -29967,7 +30806,7 @@ const UI = (() => {
             this.state.loop = {on: true, start: from, end: to};
             this.arrange.render();
             const bpb = this.state.project.beatsPerBar;
-            this.flash('选了 ' + ((to - from) / bpb).toFixed((to - from) % bpb === 0 ? 0 : 2) + ' 小节');
+            this.flash(t('选了 {count} 小节', {count: ((to - from) / bpb).toFixed((to - from) % bpb === 0 ? 0 : 2)}));
         }
 
         clearTimeSelection() {
@@ -30122,19 +30961,19 @@ const UI = (() => {
                 }
             });
             const menu = el('div', {class: 'gmw-clip-menu'}, [
-                item('插入空白', () => {
+                item(t('插入空白'), () => {
                     this.shiftContent(from, len);
                     this.state.project.bars = Core.clamp(this.state.project.bars + Math.ceil(len / this.state.project.beatsPerBar), 1, 512);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('删除空白', () => {
+                item(t('删除空白'), () => {
                     this.deleteContent(from, to);
                     this.shiftContent(to, -len);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('裁切到选区', () => {
+                item(t('裁切到选区'), () => {
                     this.deleteContent(0, from);
                     this.shiftContent(from, -from);
                     this.deleteContent(len, Infinity);
@@ -30142,27 +30981,27 @@ const UI = (() => {
                     this.commit();
                     this.refreshAll();
                 }),
-                item('复制', () => {
+                item(t('复制'), () => {
                     this.state.clipboardTime = {start: from, end: to};
-                    this.flash('已复制时间条，右键或长按时间条可粘贴');
+                    this.flash(t('已复制时间条，右键或长按时间条可粘贴'));
                 }),
-                item('移到播放线', () => {
+                item(t('移到播放线'), () => {
                     this.copyContent(from, to, this.state.playhead || 0);
                     this.deleteContent(from, to);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('复制到播放线', () => {
+                item(t('复制到播放线'), () => {
                     this.copyContent(from, to, this.state.playhead || 0);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('删除', () => {
+                item(t('删除'), () => {
                     this.deleteContent(from, to);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('取消选择', () => this.clearTimeSelection())
+                item(t('取消选择'), () => this.clearTimeSelection())
             ]);
             this.root.append(menu);
             this.closeTimeMenu = () => {
@@ -30208,12 +31047,12 @@ const UI = (() => {
                 const target = data.target || 'vol';
                 const trackType = Model.trackType(track);
                 if (target === 'volume' && trackType !== 'effect') {
-                    this.flash('效果轨音量乐段只能粘贴到效果轨');
+                    this.flash(t('效果轨音量乐段只能粘贴到效果轨'));
                     return false;
                 }
                 const fxMatch = /^fx:([^:]+):/.exec(target);
                 if (fxMatch && !(track.fx || []).some(fx => fx.id === fxMatch[1])) {
-                    this.flash('目标轨没有对应的效果模块');
+                    this.flash(t('目标轨没有对应的效果模块'));
                     return false;
                 }
                 let auto = (track.automation || []).filter(item => item.target === target)[0];
@@ -30241,7 +31080,7 @@ const UI = (() => {
                 this.state.clipSel = {trackId: track.id, start: targetStart, end: targetStart + length, kind: target === 'volume' ? 'volume' : 'automation', clipId: id, autoId: auto.id};
                 this.commit();
                 this.refreshAll();
-                this.flash('粘贴好了');
+                this.flash(t('粘贴好了'));
                 return true;
             }
             const target = this.arrange.freeStart(track, Math.max(0, beat), length, null);
@@ -30271,7 +31110,7 @@ const UI = (() => {
             this.state.clipSel = {trackId: track.id, start: Math.max(0, data.start + shift), end: Math.max(0, data.end + shift), kind: 'notes'};
             this.commit();
             this.refreshAll();
-            this.flash('粘贴好了');
+            this.flash(t('粘贴好了'));
             return true;
         }
 
@@ -30297,16 +31136,16 @@ const UI = (() => {
                     handler();
                 }
             }));
-            add('粘贴时间条', () => {
+            add(t('粘贴时间条'), () => {
                 this.copyContent(this.state.clipboardTime.start, this.state.clipboardTime.end, barStart);
                 this.commit();
                 this.refreshAll();
-                this.flash('粘贴了时间条');
+                this.flash(t('粘贴了时间条'));
             }, !this.state.clipboardTime);
-            add('取消选择', () => {
+            add(t('取消选择'), () => {
                 this.clearTimeSelection();
             }, !this.state.timeSel && !had);
-            add('选择当前小节', () => {
+            add(t('选择当前小节'), () => {
                 this.selectTimeRange(barStart, barStart + bpb);
             });
             this.root.append(menu);
@@ -30331,11 +31170,11 @@ const UI = (() => {
             this.closePickList();
             const items = [];
             if (audio) items.push(el('button', {
-                class: 'gmw-clip-item', text: '导入音频片段…',
+                class: 'gmw-clip-item', text: t('导入音频片段…'),
                 onclick: () => { menu.remove(); this.importAudio(beat); }
             }));
             if (this.state.clipboardClip) items.push(el('button', {
-                class: 'gmw-clip-item', text: '粘贴',
+                class: 'gmw-clip-item', text: t('粘贴'),
                 onclick: () => { menu.remove(); this.pasteClipAt(trackId, beat); }
             }));
             const menu = el('div', {class: 'gmw-clip-menu'}, items);
@@ -30363,21 +31202,21 @@ const UI = (() => {
                 this.refreshAll();
             };
             menu.append(
-                el('button', {class: 'gmw-clip-item', text: '复制', onclick: () => {
+                el('button', {class: 'gmw-clip-item', text: t('复制'), onclick: () => {
                     menu.remove();
                     if (entries[0]) this.state.clipboardClip = this.snapshotClip(entries[0].track, entries[0].clip, entries[0].kind);
-                    this.flash('已复制，右键或长按空白处可粘贴');
+                    this.flash(t('已复制，右键或长按空白处可粘贴'));
                 }}),
-                el('button', {class: 'gmw-clip-item', text: '吸附', onclick: () => apply((track, clip, kind) => this.snapClip(track, clip, kind))}),
-                el('button', {class: 'gmw-clip-item', text: '删除', onclick: () => apply((track, clip, kind) => this.deleteClip(track, clip, kind))}),
-                el('button', {class: 'gmw-clip-item disabled', text: '编辑'}),
-                el('button', {class: 'gmw-clip-item', text: '更多…', onclick: () => {
+                el('button', {class: 'gmw-clip-item', text: t('吸附'), onclick: () => apply((track, clip, kind) => this.snapClip(track, clip, kind))}),
+                el('button', {class: 'gmw-clip-item', text: t('删除'), onclick: () => apply((track, clip, kind) => this.deleteClip(track, clip, kind))}),
+                el('button', {class: 'gmw-clip-item disabled', text: t('编辑')}),
+                el('button', {class: 'gmw-clip-item', text: t('更多…'), onclick: () => {
                     menu.replaceChildren(
-                        el('button', {class: 'gmw-clip-item disabled', text: '切片'}),
-                        el('button', {class: 'gmw-clip-item disabled', text: '取消循环'}),
-                        el('button', {class: 'gmw-clip-item disabled', text: '合并'}),
-                        el('button', {class: 'gmw-clip-item', text: '静音', onclick: () => apply(track => { track.mute = true; })}),
-                        el('button', {class: 'gmw-clip-item', text: '取消静音', onclick: () => apply(track => { track.mute = false; })})
+                        el('button', {class: 'gmw-clip-item disabled', text: t('切片')}),
+                        el('button', {class: 'gmw-clip-item disabled', text: t('取消循环')}),
+                        el('button', {class: 'gmw-clip-item disabled', text: t('合并')}),
+                        el('button', {class: 'gmw-clip-item', text: t('静音'), onclick: () => apply(track => { track.mute = true; })}),
+                        el('button', {class: 'gmw-clip-item', text: t('取消静音'), onclick: () => apply(track => { track.mute = false; })})
                     );
                 }})
             );
@@ -30400,14 +31239,14 @@ const UI = (() => {
             const el = Widgets.el;
             const menu = el('div', {class: 'gmw-clip-menu'}, [
                 el('button', {
-                    class: 'gmw-clip-item', text: '粘贴时间条',
+                    class: 'gmw-clip-item', text: t('粘贴时间条'),
                     onclick: () => {
                         menu.remove();
                         const target = this.freeTimeSlot(Math.max(0, beat), data.end - data.start);
                         this.copyContent(data.start, data.end, target);
                         this.commit();
                         this.refreshAll();
-                        this.flash('粘贴了时间条');
+                        this.flash(t('粘贴了时间条'));
                     }
                 })
             ]);
@@ -30488,7 +31327,7 @@ const UI = (() => {
                     this.state.keysOn = true;
                     this.updateDockContent();
                 }
-                this.flash('新建' + (type === 'audio' ? '音频片段轨' : '效果轨'));
+                this.flash(t(type === 'audio' ? '新建音频片段轨' : '新建效果轨'));
             };
 
             const fill = type => {
@@ -30496,37 +31335,37 @@ const UI = (() => {
                 if (type === 'audio' || type === 'aux') {
                     list.append(el('button', {
                         class: 'gmw-instrument-item',
-                        text: type === 'audio' ? '＋ 新建 Audio Clip Track' : '＋ 新建 Effect Track（AUX）',
+                        text: type === 'audio' ? t('＋ 新建 Audio Clip Track') : t('＋ 新建 Effect Track（AUX）'),
                         onclick: () => special(type)
                     }));
                     return;
                 }
                 if (type === 'drums') {
                     ['808kit', '909kit', 'studio', 'live'].forEach(id => {
-                        list.append(el('button', {class: 'gmw-instrument-item', text: Engine.instOf(id).name, onclick: () => choose(id)}));
+                        list.append(el('button', {class: 'gmw-instrument-item', text: t(Engine.instOf(id).name), onclick: () => choose(id)}));
                     });
                 } else {
                     Object.keys(Engine.INSTRUMENTS).filter(id => Engine.INSTRUMENTS[id].kind !== 'kit').forEach(id => {
                         const inst = Engine.instOf(id);
-                        list.append(el('button', {class: 'gmw-instrument-item', text: inst.name + ' · ' + inst.group, onclick: () => choose(id)}));
+                        list.append(el('button', {class: 'gmw-instrument-item', text: t(inst.name) + ' · ' + t(inst.group), onclick: () => choose(id)}));
                     });
                 }
             };
 
             const categories = [
-                {id: 'synth', label: '乐器'},
-                {id: 'drums', label: '鼓组'},
-                {id: 'audio', label: '音频片段'},
-                {id: 'aux', label: '效果轨道（AUX）'},
-                {id: 'record', label: '音频录制', disabled: true},
-                {id: 'rack', label: '机架', disabled: true}
+                {id: 'synth', label: t('乐器')},
+                {id: 'drums', label: t('鼓组')},
+                {id: 'audio', label: t('音频片段')},
+                {id: 'aux', label: t('效果轨道（AUX）')},
+                {id: 'record', label: t('音频录制'), disabled: true},
+                {id: 'rack', label: t('机架'), disabled: true}
             ];
             categories.forEach(category => {
                 cats.append(el('button', {
                     class: 'gmw-instrument-cat' + (category.id === 'drums' ? ' on' : '') + (category.disabled ? ' disabled' : ''),
                     text: category.label,
                     onclick: event => {
-                        if (category.disabled) { this.flash('暂不支持这个通道类型'); return; }
+                        if (category.disabled) { this.flash(t('暂不支持这个通道类型')); return; }
                         Array.from(cats.children).forEach(item => item.classList.remove('on'));
                         event.currentTarget.classList.add('on');
                         fill(category.id);
@@ -30536,9 +31375,9 @@ const UI = (() => {
 
             panel.append(
                 el('div', {class: 'gmw-instrument-head'}, [
-                    el('b', {text: '通道'}),
+                    el('b', {text: t('通道')}),
                     el('span', {class: 'gmw-grow'}),
-                    el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '关闭', onclick: () => panel.remove()})
+                    el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: t('关闭'), onclick: () => panel.remove()})
                 ]),
                 el('div', {class: 'gmw-instrument-body'}, [cats, list])
             );
@@ -30555,7 +31394,7 @@ const UI = (() => {
             this.commit();
             this.refreshAll();
             this.audition(track, 60);
-            this.flash('乐器换成了「' + Engine.instOf(instId).name + '」');
+            this.flash(t('乐器换成了「{name}」', {name: t(Engine.instOf(instId).name)}));
         }
 
         deleteChannel(track) {
@@ -30569,12 +31408,12 @@ const UI = (() => {
         createChannel(instId) {
             this.closePickList();
             const inst = Engine.instOf(instId);
-            const track = Model.addTrack(this.state.project, {inst: instId, name: inst.name, color: this.similarChannelColor()});
+            const track = Model.addTrack(this.state.project, {inst: instId, name: t(inst.name), color: this.similarChannelColor()});
             this.state.activeTrackId = track.id;
             this.state.masterSelected = false;
             this.commit();
             this.refreshAll();
-            this.flash('新建通道：' + inst.name);
+            this.flash(t('新建通道：') + t(inst.name));
         }
 
         openChannelMenu(track, clientX, clientY) {
@@ -30591,13 +31430,13 @@ const UI = (() => {
             const channel = this.primaryChannel(track);
             const noInstrument = Model.trackType(channel) === 'effect' || Model.trackType(channel) === 'audio';
             const audioChannel = Model.trackType(channel) === 'audio';
-            add('通道设置', () => this.openChannelSettings(channel));
-            add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument);
-            add('克隆通道', () => this.cloneChannel(channel));
-            add('添加轨道（同通道）', () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
-            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id), audioChannel);
-            add('导入 MIDI 轨道', () => this.call('importMidiTracks'), audioChannel);
-            add('删除通道', () => this.deleteChannel(channel));
+            add(t('通道设置'), () => this.openChannelSettings(channel));
+            add(t('插入通道（换乐器）'), () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument);
+            add(t('克隆通道'), () => this.cloneChannel(channel));
+            add(t('添加轨道（同通道）'), () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
+            add(t('另存为 MIDI'), () => this.call('exportMidiTrack', channel.id), audioChannel);
+            add(t('导入 MIDI 轨道'), () => this.call('importMidiTracks'), audioChannel);
+            add(t('删除通道'), () => this.deleteChannel(channel));
             this.root.append(menu);
             this.armMenu(menu);
             const rect = this.root.getBoundingClientRect();
@@ -30627,16 +31466,16 @@ const UI = (() => {
             const channel = this.primaryChannel(track);
             const noInstrument2 = Model.trackType(channel) === 'effect' || Model.trackType(channel) === 'audio';
             const audioChannel2 = Model.trackType(channel) === 'audio';
-            add('通道设置', () => this.openChannelSettings(channel));
-            add('导入音频片段…', () => this.importAudio(this.state.playhead || 0), !audioChannel2);
-            add('插入通道（换乐器）', () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument2);
-            add('克隆通道', () => this.cloneChannel(channel));
-            add('添加轨道', () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
-            add('删除轨道', () => this.deleteTrack(track));
-            add('隐藏轨道', () => {}, true);
-            add('另存为 MIDI', () => this.call('exportMidiTrack', channel.id), audioChannel2);
-            add('导入 MIDI 轨道', () => this.call('importMidiTracks'), audioChannel2);
-            add('删除通道', () => this.deleteChannel(channel));
+            add(t('通道设置'), () => this.openChannelSettings(channel));
+            add(t('导入音频片段…'), () => this.importAudio(this.state.playhead || 0), !audioChannel2);
+            add(t('插入通道（换乐器）'), () => this.openInstrumentPicker({type: 'insert', trackId: channel.id}), noInstrument2);
+            add(t('克隆通道'), () => this.cloneChannel(channel));
+            add(t('添加轨道'), () => this.addTrackToChannel(channel), Model.trackType(channel) === 'effect');
+            add(t('删除轨道'), () => this.deleteTrack(track));
+            add(t('隐藏轨道'), () => {}, true);
+            add(t('另存为 MIDI'), () => this.call('exportMidiTrack', channel.id), audioChannel2);
+            add(t('导入 MIDI 轨道'), () => this.call('importMidiTracks'), audioChannel2);
+            add(t('删除通道'), () => this.deleteChannel(channel));
             this.root.append(menu);
             this.armMenu(menu);
             const rect = this.root.getBoundingClientRect();
@@ -30659,7 +31498,7 @@ const UI = (() => {
             }
             this.commit();
             this.refreshAll();
-            this.flash('删除了轨道');
+            this.flash(t('删除了轨道'));
         }
 
         primaryChannel(track) {
@@ -30679,21 +31518,21 @@ const UI = (() => {
             this.state.activeTrackId = sibling.id;
             this.commit();
             this.refreshAll();
-            this.flash('为这个通道添加了一条轨道');
+            this.flash(t('为这个通道添加了一条轨道'));
         }
 
         cloneChannel(track) {
             const clone = JSON.parse(JSON.stringify(track));
             clone.id = Core.uid('trk');
             clone.channelId = clone.id;
-            clone.name = track.name + ' 副本';
+            clone.name = track.name + t(' 副本');
             clone.notes.forEach(note => { note.id = Core.uid('n'); });
             const index = this.state.project.tracks.indexOf(track);
             this.state.project.tracks.splice(index + 1, 0, clone);
             this.state.activeTrackId = clone.id;
             this.commit();
             this.refreshAll();
-            this.flash('克隆了通道');
+            this.flash(t('克隆了通道'));
         }
 
         openChannelSettings(track) {
@@ -30716,12 +31555,12 @@ const UI = (() => {
             const custom = el('input', {type: 'color', class: 'gmw-color-input', value: /^#[0-9a-f]{6}$/i.test(picked) ? picked : '#4ea1ff'});
             custom.addEventListener('input', () => selectColor(custom.value, null));
             panel.append(
-                el('div', {class: 'gmw-drawer-sub', text: '通道设置'}),
-                el('div', {class: 'gmw-field'}, [el('label', {text: '名字'}), input]),
-                el('div', {class: 'gmw-field'}, [el('label', {text: '调色板'}), colors, custom]),
+                el('div', {class: 'gmw-drawer-sub', text: t('通道设置')}),
+                el('div', {class: 'gmw-field'}, [el('label', {text: t('名字')}), input]),
+                el('div', {class: 'gmw-field'}, [el('label', {text: t('调色板')}), colors, custom]),
                 el('div', {class: 'gmw-grid2'}, [
                     el('button', {
-                        class: 'primary', text: '保存',
+                        class: 'primary', text: t('保存'),
                         onclick: () => {
                             track.name = input.value.trim().slice(0, 24) || track.name;
                             track.color = picked;
@@ -30730,7 +31569,7 @@ const UI = (() => {
                             this.refreshAll();
                         }
                     }),
-                    el('button', {text: '取消', onclick: () => panel.remove()})
+                    el('button', {text: t('取消'), onclick: () => panel.remove()})
                 ])
             );
             this.root.append(panel);
@@ -30790,14 +31629,14 @@ const UI = (() => {
             const start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
             const length = this.availableClipLength(auto, start, bpb);
             if (length < 0.25) {
-                this.flash('当前位置没有足够空间添加自动化 clip');
+                this.flash(t('当前位置没有足够空间添加自动化 clip'));
                 return;
             }
             auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
             this.commit();
             this.buildStrips();
             this.arrange.render();
-            this.flash('已添加自动化 clip');
+            this.flash(t('已添加自动化 clip'));
         }
 
         showAddAutomationClip(track, auto, beat, clientX, clientY) {
@@ -30845,11 +31684,11 @@ const UI = (() => {
                 }
             });
             const menu = el('div', {class: 'gmw-clip-menu'}, [
-                item('编辑', () => this.openVolumeEditor(track, auto, clip)),
-                item('复制', () => this.copyVolumeClip(track, auto, clip)),
-                item('吸附', () => this.snapVolumeClip(auto, clip)),
-                item('删除', () => this.deleteVolumeClip(track, auto, clip)),
-                item('更多…', () => this.openVolumeMoreMenu(track, auto, clip, clientX, clientY))
+                item(t('编辑'), () => this.openVolumeEditor(track, auto, clip)),
+                item(t('复制'), () => this.copyVolumeClip(track, auto, clip)),
+                item(t('吸附'), () => this.snapVolumeClip(auto, clip)),
+                item(t('删除'), () => this.deleteVolumeClip(track, auto, clip)),
+                item(t('更多…'), () => this.openVolumeMoreMenu(track, auto, clip, clientX, clientY))
             ]);
             this.root.append(menu);
             this.placeMenu(menu, clientX, clientY, 150, 190);
@@ -30868,7 +31707,7 @@ const UI = (() => {
         combineVolumeClip(auto, clip) {
             const next = this.nextVolumeClip(auto, clip);
             if (!next) {
-                this.flash('后面没有可以合并的音量乐段');
+                this.flash(t('后面没有可以合并的音量乐段'));
                 return;
             }
             const duration = next.end - next.start;
@@ -30877,7 +31716,7 @@ const UI = (() => {
             this.commit();
             this.buildStrips();
             this.arrange.render();
-            this.flash('和下一段音量乐段合并');
+            this.flash(t('和下一段音量乐段合并'));
         }
 
         openVolumeMoreMenu(track, auto, clip, clientX, clientY) {
@@ -30895,22 +31734,22 @@ const UI = (() => {
             const playhead = this.state.playhead || 0;
             const inside = playhead > clip.start - 1e-6 && playhead < clip.end - 1e-6;
             menu.append(
-                item('切片', () => this.splitVolumeClip(auto, clip, playhead), !inside),
-                item('合并', () => this.combineVolumeClip(auto, clip), !this.nextVolumeClip(auto, clip)),
-                item('静音', () => {
+                item(t('切片'), () => this.splitVolumeClip(auto, clip, playhead), !inside),
+                item(t('合并'), () => this.combineVolumeClip(auto, clip), !this.nextVolumeClip(auto, clip)),
+                item(t('静音'), () => {
                     track.mute = true;
                     this.engine.sync(this.state.project);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('取消静音', () => {
+                item(t('取消静音'), () => {
                     track.mute = false;
                     this.engine.sync(this.state.project);
                     this.commit();
                     this.refreshAll();
                 }),
-                item('取消循环', () => {}, true),
-                item('返回', () => this.openVolumeClipMenu(track, auto, clip, clientX, clientY))
+                item(t('取消循环'), () => {}, true),
+                item(t('返回'), () => this.openVolumeClipMenu(track, auto, clip, clientX, clientY))
             );
             this.root.append(menu);
             this.placeMenu(menu, clientX, clientY, 150, 190);
@@ -30944,27 +31783,27 @@ const UI = (() => {
                 start: clip.start,
                 end: clip.end,
                 target: auto.target || 'vol',
-                autoName: auto.name || spec.name,
+                autoName: t(auto.name || spec.name),
                 autoMin: spec.min,
                 autoMax: spec.max,
                 autoDef: spec.def,
                 points
             };
-            this.flash('已复制，右键或长按空白处可粘贴');
+            this.flash(t('已复制，右键或长按空白处可粘贴'));
         }
 
         snapVolumeClip(auto, clip) {
             const bpb = this.state.project.beatsPerBar || 4;
             const target = Math.round(clip.start / bpb) * bpb;
             if (Math.abs(target - clip.start) < 1e-6) {
-                this.flash('已经在小节线上');
+                this.flash(t('已经在小节线上'));
                 return;
             }
             const duration = clip.end - clip.start;
             const next = (auto.clips || []).filter(item => item !== clip && item.start > target + 1e-6).sort((a, b) => a.start - b.start)[0];
             const length = Math.min(duration, next ? next.start - target : duration);
             if (length < 0.25) {
-                this.flash('吸附后没有足够空间');
+                this.flash(t('吸附后没有足够空间'));
                 return;
             }
             clip.start = target;
@@ -30987,7 +31826,7 @@ const UI = (() => {
             this.commit();
             this.buildStrips();
             this.arrange.render();
-            this.flash('已删除音量片段');
+            this.flash(t('已删除音量片段'));
         }
 
         openAutomationPointMenu(track, auto, point, clientX, clientY) {
@@ -30998,12 +31837,12 @@ const UI = (() => {
             anchor.style.top = (clientY - rootRect.top) + 'px';
             this.root.append(anchor);
             this.showMenu(anchor, [
-                {label: point.curve ? '转成直线点' : '转成曲线点', action: () => {
+                {label: point.curve ? t('转成直线点') : t('转成曲线点'), action: () => {
                     point.curve = !point.curve;
                     this.commit();
                     this.arrange.render();
                 }},
-                {label: '删除点', action: () => {
+                {label: t('删除点'), action: () => {
                     auto.points = auto.points.filter(item => item !== point);
                     this.commit();
                     this.arrange.render();
@@ -31034,34 +31873,34 @@ const UI = (() => {
                 panel.remove();
                 try {
                     const record = await this.engine.sampleRecord(source.id);
-                    if (!record || !record.bytes) { this.flash('找不到这个音频素材'); return; }
+                    if (!record || !record.bytes) { this.flash(t('找不到这个音频素材')); return; }
                     const buffer = await this.engine.ensureSample(source.id);
-                    if (!buffer) { this.flash('音频素材解码失败'); return; }
+                    if (!buffer) { this.flash(t('音频素材解码失败')); return; }
                     this.seek(beat);
-                    await this.addAudioClipFromBuffer(source.name || '音频', buffer, null, source.id);
+                    await this.addAudioClipFromBuffer(source.name || t('音频'), buffer, null, source.id);
                 } catch (error) {
-                    this.flash('添加音频失败：' + ((error && error.message) || error));
+                    this.flash(t('添加音频失败：') + ((error && error.message) || error));
                 }
             };
             const fill = type => {
                 list.replaceChildren();
                 if (type === 'library') {
-                    if (!sources.length) list.append(el('div', {class: 'gmw-hint', text: '还没有上传过的音频。切换到「上传音频」添加文件。'}));
+                    if (!sources.length) list.append(el('div', {class: 'gmw-hint', text: t('还没有上传过的音频。切换到「上传音频」添加文件。')}));
                     sources.forEach(source => list.append(el('button', {
                         class: 'gmw-instrument-item', text: source.name,
                         onclick: () => choose(source)
                     })));
                 } else {
                     list.append(el('button', {
-                        class: 'gmw-instrument-item', text: '上传音频文件…',
+                        class: 'gmw-instrument-item', text: t('上传音频文件…'),
                         onclick: async () => { panel.remove(); await this.importAudio(beat); }
                     }));
-                    list.append(el('div', {class: 'gmw-hint', text: '支持 WAV、MP3、OGG、FLAC 等音频文件。上传后即使删除乐段，文件仍会留在这里。'}));
+                    list.append(el('div', {class: 'gmw-hint', text: t('支持 WAV、MP3、OGG、FLAC 等音频文件。上传后即使删除乐段，文件仍会留在这里。')}));
                 }
             };
             const categories = [
-                {id: 'library', label: '我的音频'},
-                {id: 'upload', label: '上传音频'}
+                {id: 'library', label: t('我的音频')},
+                {id: 'upload', label: t('上传音频')}
             ];
             categories.forEach((category, index) => cats.append(el('button', {
                 class: 'gmw-instrument-cat' + (index === 0 ? ' on' : ''), text: category.label,
@@ -31073,8 +31912,8 @@ const UI = (() => {
             })));
             panel.append(
                 el('div', {class: 'gmw-instrument-head'}, [
-                    el('b', {text: '音频片段'}), el('span', {class: 'gmw-grow'}),
-                    el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '关闭', onclick: close})
+                    el('b', {text: t('音频片段')}), el('span', {class: 'gmw-grow'}),
+                    el('button', {class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: t('关闭'), onclick: close})
                 ]),
                 el('div', {class: 'gmw-instrument-body'}, [cats, list])
             );
@@ -31086,7 +31925,7 @@ const UI = (() => {
             let auto = (track.automation || []).filter(item => item.target === 'volume')[0];
             if (!auto) {
                 if (!Array.isArray(track.automation)) track.automation = [];
-                auto = Model.createAutomation('volume', {target: 'volume', name: '音量', min: 0, max: 1.2, def: track.vol});
+                auto = Model.createAutomation('volume', {target: 'volume', name: t('音量'), min: 0, max: 1.2, def: track.vol});
                 track.automation.push(auto);
             }
             if (!Array.isArray(auto.clips)) auto.clips = [];
@@ -31094,14 +31933,14 @@ const UI = (() => {
             const start = Math.max(0, Math.round((Number(beat) || 0) * 4) / 4);
             const length = this.availableClipLength(auto, start, bpb);
             if (length < 0.25) {
-                this.flash('当前位置没有足够空间添加音量乐段');
+                this.flash(t('当前位置没有足够空间添加音量乐段'));
                 return;
             }
             auto.clips.push({id: Core.uid('aclip'), start, end: start + length});
             this.commit();
             this.buildStrips();
             this.arrange.render();
-            this.flash('已添加音量自动化片段');
+            this.flash(t('已添加音量自动化片段'));
         }
 
         createClip(trackId, beat) {
@@ -31112,20 +31951,20 @@ const UI = (() => {
                 return;
             }
             if (Model.trackType(track) === 'audio') {
-                this.flash('音频轨请选择音频片段');
+                this.flash(t('音频轨请选择音频片段'));
                 return;
             }
             const bpb = this.state.project.beatsPerBar;
             const start = Math.max(0, Math.round(Math.max(0, beat) * 4) / 4);
             const clips = Arrange.groupClips(track);
             if (clips.some(clip => start >= clip.start - 1e-6 && start < clip.end - 1e-6)) {
-                this.flash('当前位置已被乐段占用');
+                this.flash(t('当前位置已被乐段占用'));
                 return;
             }
             const next = clips.filter(clip => clip.start > start + 1e-6).sort((a, b) => a.start - b.start)[0];
             const length = Math.min(bpb, next ? next.start - start : bpb);
             if (length < 0.25) {
-                this.flash('当前位置没有足够空间添加乐段');
+                this.flash(t('当前位置没有足够空间添加乐段'));
                 return;
             }
             const end = start + length;
@@ -31138,7 +31977,7 @@ const UI = (() => {
             this.state.audioSel = null;
             this.commit();
             this.refreshAll();
-            this.flash('加了 1 小节空白乐段');
+            this.flash(t('加了 1 小节空白乐段'));
         }
 
         openNoteMenu(notes, clientX, clientY) {
@@ -31161,7 +32000,7 @@ const UI = (() => {
                 this.roll.render();
                 this.arrange.render();
             };
-            add('复制', () => {
+            add(t('复制'), () => {
                 const start = Math.min.apply(null, notes.map(note => note.start));
                 const end = Math.max.apply(null, notes.map(note => note.start + note.dur));
                 const span = Math.max(0.0625, end - start);
@@ -31171,17 +32010,17 @@ const UI = (() => {
                 Model.sortNotes(track);
                 done();
             });
-            add('删除', () => {
+            add(t('删除'), () => {
                 const ids = new Set(notes.map(note => note.id));
                 track.notes = track.notes.filter(note => !ids.has(note.id));
                 this.state.selection = [];
                 done();
             });
-            add('吸附', () => {
+            add(t('吸附'), () => {
                 Model.quantizeNotes(notes, this.state.snap || 0.25, 1);
                 done();
             });
-            add('更多…', () => this.buildMoreNoteMenu(track, notes, clientX, clientY));
+            add(t('更多…'), () => this.buildMoreNoteMenu(track, notes, clientX, clientY));
             this.root.append(menu);
             this.placeMenu(menu, clientX + 24, clientY + 24, 150, 190);
             this.noteMenu = menu;
@@ -31202,33 +32041,34 @@ const UI = (() => {
         buildMoreNoteMenu(track, notes, clientX, clientY) {
             const el = Widgets.el;
             const menu = el('div', {class: 'gmw-clip-menu'});
-            const add = label => el('button', {
-                class: 'gmw-clip-item', text: label,
-                onclick: () => { menu.remove(); handler(label); }
-            });
             const done = () => {
                 this.commit();
                 this.roll.render();
                 this.arrange.render();
             };
-            const handler = label => {
-                if (label === '连奏') Model.legatoNotes(notes, 0.95);
-                else if (label === '吸附到音阶') Model.snapNotesToScale(notes, this.state.project.key.root, this.state.project.key.mode, 1);
-                else if (label === '人性化') Model.humanizeNotes(notes, 0.02, 0.12);
-                else if (label === '时值 ×2') notes.forEach(note => { note.dur = Math.max(0.0625, note.dur * 2); });
-                else if (label === '时值 ÷2') notes.forEach(note => { note.dur = Math.max(0.0625, note.dur / 2); });
-                else if (label === '上移 1 半音') notes.forEach(note => { note.pitch = Core.clamp(note.pitch + 1, 0, 127); });
-                else if (label === '下移 1 半音') notes.forEach(note => { note.pitch = Core.clamp(note.pitch - 1, 0, 127); });
-                else if (label === '升八度') notes.forEach(note => { note.pitch = Core.clamp(note.pitch + 12, 0, 127); });
-                else if (label === '降八度') notes.forEach(note => { note.pitch = Core.clamp(note.pitch - 12, 0, 127); });
-                else if (label === '全选') {
+            const actions = [
+                [t('连奏'), () => Model.legatoNotes(notes, 0.95)],
+                [t('吸附到音阶'), () => Model.snapNotesToScale(notes, this.state.project.key.root, this.state.project.key.mode, 1)],
+                [t('人性化'), () => Model.humanizeNotes(notes, 0.02, 0.12)],
+                [t('时值 ×2'), () => notes.forEach(note => { note.dur = Math.max(0.0625, note.dur * 2); })],
+                [t('时值 ÷2'), () => notes.forEach(note => { note.dur = Math.max(0.0625, note.dur / 2); })],
+                [t('上移 1 半音'), () => notes.forEach(note => { note.pitch = Core.clamp(note.pitch + 1, 0, 127); })],
+                [t('下移 1 半音'), () => notes.forEach(note => { note.pitch = Core.clamp(note.pitch - 1, 0, 127); })],
+                [t('升八度'), () => notes.forEach(note => { note.pitch = Core.clamp(note.pitch + 12, 0, 127); })],
+                [t('降八度'), () => notes.forEach(note => { note.pitch = Core.clamp(note.pitch - 12, 0, 127); })],
+                [t('全选'), () => {
                     this.state.selection = track.notes.map(note => ({trackId: track.id, noteId: note.id}));
                     this.roll.render();
-                    return;
+                    return false;
+                }]
+            ];
+            actions.forEach(([label, run]) => menu.append(el('button', {
+                class: 'gmw-clip-item', text: t(label),
+                onclick: () => {
+                    menu.remove();
+                    if (run() !== false) done();
                 }
-                done();
-            };
-            ['连奏', '吸附到音阶', '人性化', '时值 ×2', '时值 ÷2', '上移 1 半音', '下移 1 半音', '升八度', '降八度', '全选'].forEach(label => menu.append(add(label)));
+            })));
             this.root.append(menu);
             this.armMenu(menu);
             this.placeMenu(menu, clientX, clientY, 170, 360);
@@ -31266,20 +32106,20 @@ const UI = (() => {
             const menu = el('div', {class: 'gmw-clip-menu'});
             if (!more) {
                 menu.append(
-                    item('编辑', () => this.openClip(track.id, clip, kind)),
-                    item('复制', () => this.copyClip(track, clip, kind)),
-                    item('吸附', () => this.snapClip(track, clip, kind)),
-                    item('删除', () => this.deleteClip(track, clip, kind)),
-                    item('更多…', () => this.buildClipMenu(track, clip, kind, clientX, clientY, true))
+                    item(t('编辑'), () => this.openClip(track.id, clip, kind)),
+                    item(t('复制'), () => this.copyClip(track, clip, kind)),
+                    item(t('吸附'), () => this.snapClip(track, clip, kind)),
+                    item(t('删除'), () => this.deleteClip(track, clip, kind)),
+                    item(t('更多…'), () => this.buildClipMenu(track, clip, kind, clientX, clientY, true))
                 );
             } else {
                 menu.append(
-                    item('切片', () => this.sliceClip(track, clip, kind), !inside),
-                    item('合并', () => this.combineClip(track, clip, kind), !this.nextClip(track, clip, kind)),
-                    item('静音', () => { track.mute = true; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
-                    item('取消静音', () => { track.mute = false; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
-                    item('取消循环', () => {}, true),
-                    item('返回', () => this.buildClipMenu(track, clip, kind, clientX, clientY, false))
+                    item(t('切片'), () => this.sliceClip(track, clip, kind), !inside),
+                    item(t('合并'), () => this.combineClip(track, clip, kind), !this.nextClip(track, clip, kind)),
+                    item(t('静音'), () => { track.mute = true; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
+                    item(t('取消静音'), () => { track.mute = false; this.engine.sync(this.state.project); this.commit(); this.refreshAll(); }),
+                    item(t('取消循环'), () => {}, true),
+                    item(t('返回'), () => this.buildClipMenu(track, clip, kind, clientX, clientY, false))
                 );
             }
 
@@ -31333,7 +32173,7 @@ const UI = (() => {
         copyClip(track, clip, kind) {
             const bounds = this.clipBounds(kind, clip);
             this.state.clipboardClip = this.snapshotClip(track, clip, kind);
-            this.flash('已复制，右键或长按空白处可粘贴');
+            this.flash(t('已复制，右键或长按空白处可粘贴'));
         }
 
         deleteClip(track, clip, kind) {
@@ -31349,7 +32189,7 @@ const UI = (() => {
             this.state.audioSel = null;
             this.commit();
             this.refreshAll();
-            this.flash('删掉了一段');
+            this.flash(t('删掉了一段'));
         }
 
         snapClip(track, clip, kind) {
@@ -31357,7 +32197,7 @@ const UI = (() => {
             const target = Math.round(clip.start / bpb) * bpb;
             const delta = target - clip.start;
             if (Math.abs(delta) < 1e-6) {
-                this.flash('已经在小节线上');
+                this.flash(t('已经在小节线上'));
                 return;
             }
             if (kind === 'audio') {
@@ -31374,7 +32214,7 @@ const UI = (() => {
             }
             this.commit();
             this.refreshAll();
-            this.flash('吸附到第 ' + (target / bpb + 1) + ' 小节');
+            this.flash(t('吸附到第 {bar} 小节', {bar: target / bpb + 1}));
         }
 
         nextClip(track, clip, kind) {
@@ -31390,7 +32230,7 @@ const UI = (() => {
             const bounds = this.clipBounds(kind, clip);
             const at = this.state.playhead || 0;
             if (at <= bounds.start + 1e-6 || at >= bounds.end - 1e-6) {
-                this.flash('播放线不在这一段里');
+                this.flash(t('播放线不在这一段里'));
                 return;
             }
             if (kind === 'notes' && clip.region) {
@@ -31401,7 +32241,7 @@ const UI = (() => {
                 }
                 this.commit();
                 this.refreshAll();
-                this.flash('在播放线切开了空白乐段');
+                this.flash(t('在播放线切开了空白乐段'));
                 return;
             }
             if (kind === 'audio') {
@@ -31433,7 +32273,7 @@ const UI = (() => {
                     }
                 });
                 if (!extra.length) {
-                    this.flash('播放线那里没有跨越的音符');
+                    this.flash(t('播放线那里没有跨越的音符'));
                     return;
                 }
                 track.notes = track.notes.concat(extra);
@@ -31443,13 +32283,13 @@ const UI = (() => {
             if (!track.clipCuts.some(cut => Math.abs(cut - at) < 1e-6)) track.clipCuts.push(at);
             this.commit();
             this.refreshAll();
-            this.flash('在播放线切开了片段');
+            this.flash(t('在播放线切开了片段'));
         }
 
         combineClip(track, clip, kind) {
             const next = this.nextClip(track, clip, kind);
             if (!next) {
-                this.flash('后面没有可以合并的片段');
+                this.flash(t('后面没有可以合并的片段'));
                 return;
             }
             const target = this.clipBounds(kind, clip).end;
@@ -31463,13 +32303,13 @@ const UI = (() => {
             }
             this.commit();
             this.refreshAll();
-            this.flash('和下一段合并');
+            this.flash(t('和下一段合并'));
         }
 
         deleteSelectedAudio() {
             const sel = this.state.audioSel;
             if (!sel) {
-                this.flash('先在编曲视图点选一个音频片段');
+                this.flash(t('先在编曲视图点选一个音频片段'));
                 return;
             }
             const track = this.state.project.tracks.filter(t => t.id === sel.trackId)[0];
@@ -31480,57 +32320,57 @@ const UI = (() => {
             this.state.audioSel = null;
             this.commit();
             this.refreshAll();
-            this.flash('已删除音频片段');
+            this.flash(t('已删除音频片段'));
         }
 
         clearAllAutomation() {
             const project = this.state.project;
             const total = project.tracks.reduce((sum, track) => sum + ((track.automation || []).length), 0);
             if (!total) {
-                this.flash('还没有自动化');
+                this.flash(t('还没有自动化'));
                 return;
             }
-            if (!window.confirm('清空全部 ' + total + ' 条自动化的点？')) return;
+            if (!window.confirm(t('清空全部 {count} 条自动化的点？', {count: total}))) return;
             project.tracks.forEach(track => {
                 (track.automation || []).forEach(auto => { auto.points = []; });
             });
             this.commit();
             this.refreshAll();
-            this.flash('已清空自动化点');
+            this.flash(t('已清空自动化点'));
         }
 
         splitAtPlayhead() {
             const count = Model.splitAtBeat(this.state.project, this.state.playhead || 0);
             if (!count) {
-                this.flash('播放头附近没有跨过去的音符或音频');
+                this.flash(t('播放头附近没有跨过去的音符或音频'));
                 return;
             }
             this.commit();
             this.refreshAll();
-            this.flash('在播放头拆开了 ' + count + ' 处');
+            this.flash(t('在播放头拆开了 {count} 处', {count}));
         }
 
         async connectMidi() {
             const nav = typeof navigator !== 'undefined' ? navigator : null;
             if (!nav || !nav.requestMIDIAccess) {
-                this.flash('这个浏览器不支持 Web MIDI');
+                this.flash(t('这个浏览器不支持 Web MIDI'));
                 return;
             }
             try {
                 const access = await nav.requestMIDIAccess({sysex: false});
                 const inputs = Array.from(access.inputs.values());
                 if (!inputs.length) {
-                    this.flash('没发现 MIDI 输入设备');
+                    this.flash(t('没发现 MIDI 输入设备'));
                     return;
                 }
                 inputs.forEach(input => {
                     input.onmidimessage = event => this.onMidiMessage(event.data);
                 });
                 this.midiAccess = access;
-                this.state.midiStatus = inputs.length + ' 个输入';
-                this.flash('已连接 ' + inputs.length + ' 个 MIDI 输入：' + inputs.map(i => i.name).join('、'));
+                this.state.midiStatus = inputs.length + t(' 个输入');
+                this.flash(t('已连接 {count} 个 MIDI 输入：{names}', {count: inputs.length, names: inputs.map(i => i.name).join(t('、'))}));
             } catch (error) {
-                this.flash('MIDI 连接失败：' + ((error && error.message) || error));
+                this.flash(t('MIDI 连接失败：') + ((error && error.message) || error));
             }
         }
 
@@ -31562,7 +32402,7 @@ const UI = (() => {
             Model.insertSpace(project, at, bars * bpb);
             this.commit();
             this.refreshAll();
-            this.flash('在第 ' + (at / bpb + 1) + ' 小节插入 ' + bars + ' 小节');
+            this.flash(t('在第 {bar} 小节插入 {count} 小节', {bar: at / bpb + 1, count: bars}));
         }
 
         deleteBars(bars) {
@@ -31572,7 +32412,7 @@ const UI = (() => {
             Model.deleteSpace(project, at, bars * bpb);
             this.commit();
             this.refreshAll();
-            this.flash('删掉了第 ' + (at / bpb + 1) + ' 小节起的 ' + bars + ' 小节');
+            this.flash(t('删掉了第 {bar} 小节起的 {count} 小节', {bar: at / bpb + 1, count: bars}));
         }
 
         setBeatsPerBar(beats) {
@@ -31581,24 +32421,24 @@ const UI = (() => {
             this.state.loop.end = Model.totalBeats(project);
             this.commit();
             this.refreshAll();
-            this.flash('拍号改成每小节 ' + project.beatsPerBar + ' 拍');
+            this.flash(t('拍号改成每小节 ') + project.beatsPerBar + t(' 拍'));
         }
 
         applyTemplate(key) {
             const template = Model.TEMPLATES[key];
             if (!template) return;
             if (this.state.project.tracks.some(track => track.notes.length) &&
-                !window.confirm('套用「' + template.name + '」会替换现在的工程，继续？')) {
+                !window.confirm(t('套用「{name}」会替换现在的工程，继续？', {name: t(template.name)}))) {
                 return;
             }
             this.setProject(Model.applyTemplate(key));
-            this.flash('已套用模板：' + template.name);
+            this.flash(t('已套用模板：{name}', {name: t(template.name)}));
         }
 
         copyToNextBar() {
             const track = this.activeTrack();
             if (!track || !track.notes.length) {
-                this.flash('这条轨还没有音符');
+                this.flash(t('这条轨还没有音符'));
                 return;
             }
             const bpb = this.state.project.beatsPerBar;
@@ -31611,7 +32451,7 @@ const UI = (() => {
                 copy.push(Model.addNote(track, note.pitch, next, note.dur, note.vel));
             });
             if (!copy.length) {
-                this.flash('已经到工程结尾了，先把小节数改大');
+                this.flash(t('已经到工程结尾了，先把小节数改大'));
                 return;
             }
             this.state.selection = copy.map(note => ({trackId: track.id, noteId: note.id}));
@@ -31622,7 +32462,7 @@ const UI = (() => {
         call(name, ...args) {
             const fn = this.callbacks[name];
             if (typeof fn !== 'function') {
-                this.flash('这个动作在当前宿主里不可用');
+                this.flash(t('这个动作在当前宿主里不可用'));
                 return;
             }
             try {
@@ -31638,17 +32478,17 @@ const UI = (() => {
         callProject(id) {
             const fn = this.callbacks.openProjectById;
             if (typeof fn !== 'function') {
-                this.flash('当前宿主不能打开作品里的文件');
+                this.flash(t('当前宿主不能打开作品里的文件'));
                 return;
             }
             Promise.resolve(fn(id, this)).then(() => {
                 this.closeDrawers();
-                this.flash('工程已打开');
-            }).catch(error => this.flash('打开失败：' + ((error && error.message) || error)));
+                this.flash(t('工程已打开'));
+            }).catch(error => this.flash(t('打开失败：') + ((error && error.message) || error)));
         }
 
         notifyError(text) {
-            const message = String(text || '错误');
+            const message = String(text || t('错误'));
             const notify = typeof window !== 'undefined' ? window.__GMW_NOTIFY__ : null;
             if (notify) {
                 try {
@@ -31753,9 +32593,9 @@ const UI = (() => {
                 a.click();
                 a.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
-                this.flash('已导出 ZIP');
+                this.flash(t('已导出 ZIP'));
             } catch (error) {
-                this.flash('ZIP 导出失败');
+                this.flash(t('ZIP 导出失败'));
             }
         }
 
@@ -31777,7 +32617,7 @@ const UI = (() => {
             try {
                 if (!file) return;
                 if (file.size > 300 * 1024 * 1024) {
-                    this.flash('ZIP 文件过大');
+                    this.flash(t('ZIP 文件过大'));
                     return;
                 }
                 const bytes = new Uint8Array(await file.arrayBuffer());
@@ -31785,22 +32625,22 @@ const UI = (() => {
                 try {
                     entries = Zip.parse(bytes);
                 } catch (error) {
-                    this.flash('这是错误的 ZIP 文件');
+                    this.flash(t('这是错误的 ZIP 文件'));
                     return;
                 }
                 if (!Array.isArray(entries) || entries.length > 1000) {
-                    this.flash('这是错误的 ZIP 文件');
+                    this.flash(t('这是错误的 ZIP 文件'));
                     return;
                 }
                 let total = 0;
                 entries.forEach(entry => { total += entry.bytes.length; });
                 if (total > 300 * 1024 * 1024) {
-                    this.flash('ZIP 文件过大');
+                    this.flash(t('ZIP 文件过大'));
                     return;
                 }
                 const projectEntry = entries.filter(entry => entry.name === 'project.json')[0];
                 if (!projectEntry) {
-                    this.flash('ZIP 中缺少 project.json');
+                    this.flash(t('ZIP 中缺少 project.json'));
                     return;
                 }
                 const text = new TextDecoder().decode(projectEntry.bytes);
@@ -31808,14 +32648,14 @@ const UI = (() => {
                 try {
                     doc = JSON.parse(text);
                 } catch (error) {
-                    this.flash('这是错误的工程文件');
+                    this.flash(t('这是错误的工程文件'));
                     return;
                 }
                 let project;
                 try {
                     project = Model.deserialize(text);
                 } catch (error) {
-                    this.flash('这是错误的工程文件');
+                    this.flash(t('这是错误的工程文件'));
                     return;
                 }
                 const audioFiles = (doc && doc.audioFiles) || {};
@@ -31833,16 +32673,16 @@ const UI = (() => {
                         ]);
                         if (!buffer || !buffer.length || !buffer.numberOfChannels || (buffer.duration != null && !(buffer.duration > 0))) throw new Error('bad-audio');
                     } catch (error) {
-                        this.flash('这是错误的音频文件');
+                        this.flash(t('这是错误的音频文件'));
                         return;
                     }
                     map.set(id, {bytes, name: path.split('/').pop()});
                 }
                 for (const [id, record] of map) await Samples.put(id, record.bytes, record.name);
                 this.setProject(project, map);
-                this.flash('已导入 ZIP：' + (file.name || ''));
+                this.flash(t('已导入 ZIP：') + (file.name || ''));
             } catch (error) {
-                this.flash('ZIP 导入失败');
+                this.flash(t('ZIP 导入失败'));
             }
         }
 
@@ -31905,7 +32745,7 @@ const UI = (() => {
     const readFile = file => new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error || new Error('读取文件失败'));
+        reader.onerror = () => reject(reader.error || new Error(t('读取文件失败')));
         if (file.name && /\.(mid|midi)$/i.test(file.name)) reader.readAsArrayBuffer(file);
         else reader.readAsText(file);
     });
@@ -31933,14 +32773,14 @@ const UI = (() => {
 
     window.GandiMusicWorkshop = {
         id: PLUGIN_ID,
-        name: 'Gandi3 音乐编辑器 Plus',
-        description: '在 Gandi 里编曲：多轨钢琴卷帘、合成器、鼓机、生成器，导出 WAV / MIDI',
-        credits: ['基于 Gandi 3 编辑器插件 SDK'],
+        name: t('Gandi3 音乐编辑器 Plus'),
+        description: t('在 Gandi 里编曲：多轨钢琴卷帘、合成器、鼓机、生成器，导出 WAV / MIDI'),
+        credits: [t('基于 Gandi 3 编辑器插件 SDK')],
 
         setup(ctx) {
             const api = ctx.editor;
             if (!api || String(api.apiVersion || '').split('.')[0] !== '1') {
-                throw new Error('Gandi3 音乐编辑器 Plus 需要 Editor SDK 1.x');
+                throw new Error(t('Gandi3 音乐编辑器 Plus 需要 Editor SDK 1.x'));
             }
             if (typeof window !== 'undefined' && api.notifications) window.__GMW_NOTIFY__ = api.notifications;
 
@@ -31956,7 +32796,7 @@ const UI = (() => {
                 try {
                     return Model.deserialize(raw);
                 } catch (error) {
-                    console.warn('[Gandi3 音乐编辑器 Plus] 上次工程读取失败', error);
+                    console.warn(t('[Gandi3 音乐编辑器 Plus] 上次工程读取失败'), error);
                     return null;
                 }
             };
@@ -31967,7 +32807,7 @@ const UI = (() => {
                     ui.state.project.lastSavedAt = Date.now();
                     settings.set(SETTINGS_PROJECT, ui.exportProject());
                 } catch (error) {
-                    console.warn('[Gandi3 音乐编辑器 Plus] 自动保存失败', error);
+                    console.warn(t('[Gandi3 音乐编辑器 Plus] 自动保存失败'), error);
                 }
             };
 
@@ -31995,16 +32835,16 @@ const UI = (() => {
                         let entry = null;
                         if (existingId) entry = files.list().filter(f => f.id === existingId)[0] || null;
                         if (!entry) {
-                            entry = files.create('GME+ 工程', 'Json', text, {owner: '', folder: ''});
+                            entry = files.create(t('GME+ 工程'), 'Json', text, {owner: '', folder: ''});
                             settings.set(SETTINGS_FILE_ID, entry.id);
                         } else {
                             files.writeText(entry.id, text);
                         }
                         ui.state.project.lastSavedAt = Date.now();
                         if (ui.drawers.project) ui.openProjectTab('project');
-                        api.notifications.success('工程已保存到作品里的「GME+ 工程」');
+                        api.notifications.success(t('工程已保存到作品里的「GME+ 工程」'));
                     } catch (error) {
-                        api.notifications.error('保存失败：' + (error && error.message || error));
+                        api.notifications.error(t('保存失败：') + (error && error.message || error));
                     }
                 },
 
@@ -32015,7 +32855,7 @@ const UI = (() => {
                         return file.kind === 'Json' || /\.json$/i.test(name);
                     }).map(file => ({
                         id: file.id,
-                        name: file.name || file.fileName || '未命名工程',
+                        name: file.name || file.fileName || t('未命名工程'),
                         size: file.size || 0
                     }));
                 },
@@ -32027,7 +32867,7 @@ const UI = (() => {
                         const next = Model.deserialize(text);
                         ui.setProject(next);
                     } catch (error) {
-                        api.notifications.error('这是错误的工程文件');
+                        api.notifications.error(t('这是错误的工程文件'));
                     }
                 },
 
@@ -32036,16 +32876,16 @@ const UI = (() => {
                     const file = await pickFile('.json,application/json');
                     if (!file) return;
                     if (file.size > 50 * 1024 * 1024) {
-                        api.notifications.error('工程文件过大');
+                        api.notifications.error(t('工程文件过大'));
                         return;
                     }
                     try {
                         const text = await readFile(file);
                         const next = Model.deserialize(text);
                         ui.setProject(next);
-                        api.notifications.success('已打开工程：' + file.name);
+                        api.notifications.success(t('已打开工程：') + file.name);
                     } catch (error) {
-                        api.notifications.error('这是错误的工程文件');
+                        api.notifications.error(t('这是错误的工程文件'));
                     }
                 },
 
@@ -32055,7 +32895,7 @@ const UI = (() => {
                     const file = await pickFile('.mid,.midi,audio/midi');
                     if (!file) return;
                     if (file.size > 20 * 1024 * 1024) {
-                        api.notifications.error('MIDI 文件过大');
+                        api.notifications.error(t('MIDI 文件过大'));
                         return;
                     }
                     try {
@@ -32068,9 +32908,9 @@ const UI = (() => {
                         });
                         ui.commit();
                         ui.refreshAll();
-                        api.notifications.success('已新建 ' + parsed.tracks.length + ' 条轨道（原有轨道保留）');
+                        api.notifications.success(t('已新建 {count} 条轨道（原有轨道保留）', {count: parsed.tracks.length}));
                     } catch (error) {
-                        api.notifications.error('MIDI 导入失败：' + (error && error.message || error));
+                        api.notifications.error(t('MIDI 导入失败：') + (error && error.message || error));
                     }
                 },
 
@@ -32084,10 +32924,10 @@ const UI = (() => {
                         const entry = api.files.create(name, 'File', '', {owner: '', folder: ''}, 'mid');
                         api.files.writeBytes(entry.id, bytes);
                         api.files.open(entry.id);
-                        api.notifications.success('轨道 MIDI 已放进作品：' + name + '.mid');
+                        api.notifications.success(t('轨道 MIDI 已放进作品：') + name + '.mid');
                     } catch (error) {
                         download(name + '.mid', bytes, 'audio/midi');
-                        api.notifications.warn('写进作品失败，已改为下载：' + (error && error.message || error));
+                        api.notifications.warn(t('写进作品失败，已改为下载：') + (error && error.message || error));
                     }
                 },
 
@@ -32095,16 +32935,16 @@ const UI = (() => {
                     const file = await pickFile('.mid,.midi,audio/midi');
                     if (!file) return;
                     if (file.size > 20 * 1024 * 1024) {
-                        api.notifications.error('MIDI 文件过大');
+                        api.notifications.error(t('MIDI 文件过大'));
                         return;
                     }
                     try {
                         const buffer = await readFile(file);
                         const next = Midi.parse(new Uint8Array(buffer));
                         ui.setProject(next);
-                        api.notifications.success('已导入 ' + file.name + '（' + next.tracks.length + ' 轨）');
+                        api.notifications.success(t('已导入 {name}（{count} 轨）', {name: file.name, count: next.tracks.length}));
                     } catch (error) {
-                        api.notifications.error('MIDI 导入失败：' + (error && error.message || error));
+                        api.notifications.error(t('MIDI 导入失败：') + (error && error.message || error));
                     }
                 },
 
@@ -32112,7 +32952,7 @@ const UI = (() => {
                     if (!ui) return;
                     const projectNow = ui.state.project;
                     if (!projectNow.tracks.length) {
-                        api.notifications.error('还没有轨道');
+                        api.notifications.error(t('还没有轨道'));
                         return;
                     }
                     const loop = ui.state.loop;
@@ -32121,21 +32961,21 @@ const UI = (() => {
                     const toBeat = useRange ? loop.end : Model.totalBeats(projectNow);
                     const seconds = Core.beatToTime(toBeat - fromBeat, projectNow.bpm) + 1.6;
                     if (seconds > 240) {
-                        api.notifications.error('导出范围太长（' + Math.round(seconds) + ' 秒），先把小节数或循环区改小');
+                        api.notifications.error(t('导出范围太长（{sec} 秒），先把小节数或循环区改小', {sec: Math.round(seconds)}));
                         return;
                     }
                     let go = true;
                     try {
                         go = await api.notifications.confirm({
-                            title: '导出分轨',
-                            body: '会渲染 ' + projectNow.tracks.length + ' 条轨道，然后逐条下载 WAV。浏览器可能会拦截连续下载，允许即可。',
-                            okLabel: '开始导出'
+                            title: t('导出分轨'),
+                            body: t('会渲染 {count} 条轨道，然后逐条下载 WAV。浏览器可能会拦截连续下载，允许即可。', {count: projectNow.tracks.length}),
+                            okLabel: t('开始导出')
                         });
                     } catch (error) {
                         go = true;
                     }
                     if (!go) return;
-                    const notice = api.notifications.loading('正在渲染分轨…');
+                    const notice = api.notifications.loading(t('正在渲染分轨…'));
                     const sampleRate = Core.clamp(Number(settings.get('exportRate', 44100)) || 44100, 8000, 96000);
                     try {
                         await ui.engine.loadSamples(projectNow);
@@ -32149,7 +32989,7 @@ const UI = (() => {
                                 channels.push(buffer.getChannelData(channel));
                             }
                             const bytes = Wav.encode(channels, buffer.sampleRate);
-                            const safe = (track.name || '轨道').replace(/[\\/:*?"<>|]/g, '_');
+                            const safe = (track.name || t('轨道')).replace(/[\\/:*?"<>|]/g, '_');
                             download('GME+-' + safe + '.wav', bytes, 'audio/wav');
                             await new Promise(resolve => setTimeout(resolve, 200));
                         }
@@ -32325,6 +33165,6 @@ const UI = (() => {
 
 
 if (typeof window !== 'undefined') {
-    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, version: '1.0.3'};
+    window.__GMW__ = {Core, Theory, Model, Midi, Wav, Engine, Widgets, PianoRoll, Arrange, Keyboard, Panels, UI, Zip, I18n, version: '1.0.3'};
 }
 })();
