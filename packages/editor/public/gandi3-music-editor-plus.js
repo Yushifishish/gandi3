@@ -292,6 +292,13704 @@ const Theory = (() => {
 })();
 
 
+/* GMW · 新音源/效果器模块定义（MEP 自有名称与预设，不复制 FL 名称或实现） */
+const ModuleDefs = (() => {
+    const SOURCE_TYPES = {
+  "dw": {
+    "id": "dw",
+    "name": "多采样音源",
+    "pages": [
+      {
+        "id": "sample",
+        "label": "采样",
+        "controls": [
+          {
+            "key": "pitch",
+            "label": "音高",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 1,
+            "default": 0,
+            "unit": "半音"
+          },
+          {
+            "key": "fine",
+            "label": "微调",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 1,
+            "default": 0,
+            "unit": "音分"
+          },
+          {
+            "key": "ampAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "ampDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "ampSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "ampRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "slideTime",
+            "label": "滑音时间",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          },
+          {
+            "key": "pbRange",
+            "label": "弯音范围",
+            "type": "number",
+            "min": 1,
+            "max": 12,
+            "step": 1,
+            "default": 2,
+            "unit": "半音"
+          },
+          {
+            "key": "reverse",
+            "label": "倒放",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "loop",
+            "label": "循环",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "legato",
+            "label": "连奏",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "mono",
+            "label": "单音",
+            "type": "bool",
+            "default": false
+          }
+        ]
+      },
+      {
+        "id": "filter",
+        "label": "滤波",
+        "controls": [
+          {
+            "key": "filterCutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "filterResonance",
+            "label": "共振",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.1,
+            "default": 0.7,
+            "unit": ""
+          },
+          {
+            "key": "filterKeyTrack",
+            "label": "键位跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterVelTrack",
+            "label": "力度跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterOn",
+            "label": "滤波",
+            "type": "bool",
+            "default": true
+          }
+        ]
+      },
+      {
+        "id": "fltEnv",
+        "label": "滤波包络",
+        "controls": [
+          {
+            "key": "fltEnvCutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "fltEnvAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "fltEnvDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "fltEnvSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "fltEnvRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "fltEnvAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "frqEnv",
+        "label": "音高包络",
+        "controls": [
+          {
+            "key": "frqEnvAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "frqEnvDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "frqEnvSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "frqEnvRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "frqEnvAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "lfo",
+        "label": "低频调制",
+        "tabs": [
+          {
+            "id": "hertz",
+            "label": "赫兹",
+            "controls": [
+              {
+                "key": "lfoRate",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 2,
+                "unit": "Hz"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "random",
+                    "label": "随机"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "filter",
+                    "label": "滤波"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "filter"
+              }
+            ]
+          },
+          {
+            "id": "oneShot",
+            "label": "单次",
+            "controls": [
+              {
+                "key": "lfoRate",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 2,
+                "unit": "Hz"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "random",
+                    "label": "随机"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "filter",
+                    "label": "滤波"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "filter"
+              }
+            ]
+          },
+          {
+            "id": "sync",
+            "label": "节拍同步",
+            "controls": [
+              {
+                "key": "lfoRateSync",
+                "label": "速率",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1/4",
+                    "label": "1/4"
+                  },
+                  {
+                    "value": "1/2",
+                    "label": "1/2"
+                  },
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "1/4"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "random",
+                    "label": "随机"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "filter",
+                    "label": "滤波"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "filter"
+              }
+            ]
+          }
+        ],
+        "tabParam": "lfoMode",
+        "tabLabel": "模式"
+      }
+    ],
+    "presets": [],
+    "builtinMenu": true,
+    "params": {
+      "pitch": {
+        "key": "pitch",
+        "label": "音高",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "fine": {
+        "key": "fine",
+        "label": "微调",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "ampAttack": {
+        "key": "ampAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "ampDecay": {
+        "key": "ampDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "ampSustain": {
+        "key": "ampSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "ampRelease": {
+        "key": "ampRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "slideTime": {
+        "key": "slideTime",
+        "label": "滑音时间",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "pbRange": {
+        "key": "pbRange",
+        "label": "弯音范围",
+        "type": "number",
+        "min": 1,
+        "max": 12,
+        "step": 1,
+        "default": 2,
+        "unit": "半音"
+      },
+      "reverse": {
+        "key": "reverse",
+        "label": "倒放",
+        "type": "bool",
+        "default": false
+      },
+      "loop": {
+        "key": "loop",
+        "label": "循环",
+        "type": "bool",
+        "default": false
+      },
+      "legato": {
+        "key": "legato",
+        "label": "连奏",
+        "type": "bool",
+        "default": false
+      },
+      "mono": {
+        "key": "mono",
+        "label": "单音",
+        "type": "bool",
+        "default": false
+      },
+      "filterCutoff": {
+        "key": "filterCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "filterResonance": {
+        "key": "filterResonance",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "filterKeyTrack": {
+        "key": "filterKeyTrack",
+        "label": "键位跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterVelTrack": {
+        "key": "filterVelTrack",
+        "label": "力度跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterOn": {
+        "key": "filterOn",
+        "label": "滤波",
+        "type": "bool",
+        "default": true
+      },
+      "fltEnvCutoff": {
+        "key": "fltEnvCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "fltEnvAttack": {
+        "key": "fltEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "fltEnvDecay": {
+        "key": "fltEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "fltEnvSustain": {
+        "key": "fltEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "fltEnvRelease": {
+        "key": "fltEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "fltEnvAmount": {
+        "key": "fltEnvAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "frqEnvAttack": {
+        "key": "frqEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "frqEnvDecay": {
+        "key": "frqEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "frqEnvSustain": {
+        "key": "frqEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "frqEnvRelease": {
+        "key": "frqEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "frqEnvAmount": {
+        "key": "frqEnvAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoRate": {
+        "key": "lfoRate",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 2,
+        "unit": "Hz"
+      },
+      "lfoShape": {
+        "key": "lfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "random",
+            "label": "随机"
+          }
+        ],
+        "default": "sine"
+      },
+      "lfoAttack": {
+        "key": "lfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.0,
+        "unit": "s"
+      },
+      "lfoAmount": {
+        "key": "lfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoDestination": {
+        "key": "lfoDestination",
+        "label": "目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "frequency",
+            "label": "音高"
+          },
+          {
+            "value": "level",
+            "label": "电平"
+          },
+          {
+            "value": "pan",
+            "label": "声像"
+          }
+        ],
+        "default": "filter"
+      },
+      "lfoRateSync": {
+        "key": "lfoRateSync",
+        "label": "速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "lfoMode": {
+        "key": "lfoMode",
+        "label": "模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "hertz",
+            "label": "赫兹"
+          },
+          {
+            "value": "oneShot",
+            "label": "单次"
+          },
+          {
+            "value": "sync",
+            "label": "节拍同步"
+          }
+        ],
+        "default": "hertz"
+      }
+    }
+  },
+  "supersaw": {
+    "id": "supersaw",
+    "name": "锯齿簇合成器",
+    "pages": [
+      {
+        "id": "osc",
+        "label": "振荡器",
+        "tabs": [
+          {
+            "id": "supersaw",
+            "label": "锯齿簇",
+            "controls": [
+              {
+                "key": "pulseMode",
+                "label": "脉冲模式",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "retrig",
+                "label": "重触发",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "pulseWidth",
+                "label": "脉冲宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "subOsc",
+                "label": "副振荡器",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "unison",
+                "label": "齐奏声部",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "3",
+                    "label": "3"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "5",
+                    "label": "5"
+                  },
+                  {
+                    "value": "6",
+                    "label": "6"
+                  },
+                  {
+                    "value": "7",
+                    "label": "7"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "7"
+              },
+              {
+                "key": "detune",
+                "label": "失谐",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 18,
+                "unit": "%"
+              },
+              {
+                "key": "unisonPan",
+                "label": "齐奏声像",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "dtnSpread",
+                "label": "失谐分布",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "unisonPhase",
+                "label": "齐奏相位",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "supersync",
+            "label": "振荡器同步",
+            "controls": [
+              {
+                "key": "flip",
+                "label": "翻转",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "sync",
+                "label": "同步量",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "syncPulseWidth",
+                "label": "脉冲宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "syncAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.005,
+                "unit": "s"
+              },
+              {
+                "key": "syncDecay",
+                "label": "衰减",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "syncSustain",
+                "label": "延音",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 70,
+                "unit": "%"
+              },
+              {
+                "key": "syncRelease",
+                "label": "释放",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "syncAmount",
+                "label": "包络量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          }
+        ],
+        "tabParam": "oscMode",
+        "tabLabel": "模式"
+      },
+      {
+        "id": "filter",
+        "label": "滤波",
+        "controls": [
+          {
+            "key": "filterCutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "filterResonance",
+            "label": "共振",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.1,
+            "default": 0.7,
+            "unit": ""
+          },
+          {
+            "key": "filterKeyTrack",
+            "label": "键位跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterVelTrack",
+            "label": "力度跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "filterDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "filterSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "filterRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "filterAmount",
+            "label": "包络量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "lfo",
+        "label": "低频调制",
+        "tabs": [
+          {
+            "id": "hertz",
+            "label": "赫兹",
+            "controls": [
+              {
+                "key": "lfoRate",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 2,
+                "unit": "Hz"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "cutoff",
+                    "label": "截止"
+                  },
+                  {
+                    "value": "resonance",
+                    "label": "共振"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "oscSync",
+                    "label": "振荡器同步"
+                  },
+                  {
+                    "value": "pulseWidth",
+                    "label": "脉冲宽度"
+                  },
+                  {
+                    "value": "unisonDetune",
+                    "label": "齐奏失谐"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "cutoff"
+              }
+            ]
+          },
+          {
+            "id": "oneShot",
+            "label": "单次",
+            "controls": [
+              {
+                "key": "lfoRate",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 2,
+                "unit": "Hz"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "cutoff",
+                    "label": "截止"
+                  },
+                  {
+                    "value": "resonance",
+                    "label": "共振"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "oscSync",
+                    "label": "振荡器同步"
+                  },
+                  {
+                    "value": "pulseWidth",
+                    "label": "脉冲宽度"
+                  },
+                  {
+                    "value": "unisonDetune",
+                    "label": "齐奏失谐"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "cutoff"
+              }
+            ]
+          },
+          {
+            "id": "sync",
+            "label": "节拍同步",
+            "controls": [
+              {
+                "key": "lfoRateSync",
+                "label": "速率",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1/4",
+                    "label": "1/4"
+                  },
+                  {
+                    "value": "1/2",
+                    "label": "1/2"
+                  },
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "1/4"
+              },
+              {
+                "key": "lfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "lfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.0,
+                "unit": "s"
+              },
+              {
+                "key": "lfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "lfoDestination",
+                "label": "目标",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "cutoff",
+                    "label": "截止"
+                  },
+                  {
+                    "value": "resonance",
+                    "label": "共振"
+                  },
+                  {
+                    "value": "frequency",
+                    "label": "音高"
+                  },
+                  {
+                    "value": "oscSync",
+                    "label": "振荡器同步"
+                  },
+                  {
+                    "value": "pulseWidth",
+                    "label": "脉冲宽度"
+                  },
+                  {
+                    "value": "unisonDetune",
+                    "label": "齐奏失谐"
+                  },
+                  {
+                    "value": "level",
+                    "label": "电平"
+                  },
+                  {
+                    "value": "pan",
+                    "label": "声像"
+                  }
+                ],
+                "default": "cutoff"
+              }
+            ]
+          }
+        ],
+        "tabParam": "lfoMode",
+        "tabLabel": "模式"
+      },
+      {
+        "id": "level",
+        "label": "电平",
+        "controls": [
+          {
+            "key": "outputLevel",
+            "label": "输出电平",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 80,
+            "unit": "%"
+          },
+          {
+            "key": "panning",
+            "label": "声像",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "levelAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "levelDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "levelSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "levelRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          }
+        ]
+      },
+      {
+        "id": "mod",
+        "label": "调制",
+        "controls": [
+          {
+            "key": "pwRange",
+            "label": "弯音范围",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "7",
+                "label": "7"
+              },
+              {
+                "value": "12",
+                "label": "12"
+              }
+            ],
+            "default": "2"
+          },
+          {
+            "key": "modWheelAmount",
+            "label": "调制轮量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "modWheelDest",
+            "label": "调制轮目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "cutoff",
+                "label": "截止"
+              },
+              {
+                "value": "resonance",
+                "label": "共振"
+              },
+              {
+                "value": "oscSync",
+                "label": "振荡器同步"
+              },
+              {
+                "value": "pulseWidth",
+                "label": "脉冲宽度"
+              },
+              {
+                "value": "unisonDetune",
+                "label": "齐奏失谐"
+              },
+              {
+                "value": "level",
+                "label": "电平"
+              },
+              {
+                "value": "pan",
+                "label": "声像"
+              },
+              {
+                "value": "lfoAmount",
+                "label": "低频调制量"
+              },
+              {
+                "value": "lfoRate",
+                "label": "低频调制速率"
+              }
+            ],
+            "default": "cutoff"
+          }
+        ]
+      },
+      {
+        "id": "voices",
+        "label": "声部",
+        "controls": [
+          {
+            "key": "poly",
+            "label": "复音",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              },
+              {
+                "value": "8",
+                "label": "8"
+              },
+              {
+                "value": "16",
+                "label": "16"
+              }
+            ],
+            "default": "8"
+          },
+          {
+            "key": "transp",
+            "label": "移调",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 1,
+            "default": 0,
+            "unit": "半音"
+          },
+          {
+            "key": "slide",
+            "label": "滑音",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          },
+          {
+            "key": "legato",
+            "label": "连奏",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "constant",
+            "label": "固定滑音",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "monoMode",
+            "label": "单音模式",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "arpRate",
+            "label": "琶音速率",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1/16",
+                "label": "1/16"
+              },
+              {
+                "value": "1/8",
+                "label": "1/8"
+              },
+              {
+                "value": "1/4",
+                "label": "1/4"
+              },
+              {
+                "value": "1/2",
+                "label": "1/2"
+              },
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              },
+              {
+                "value": "8",
+                "label": "8"
+              }
+            ],
+            "default": "1/8"
+          },
+          {
+            "key": "arpRange",
+            "label": "琶音范围",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "3",
+                "label": "3"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              }
+            ],
+            "default": "1"
+          },
+          {
+            "key": "arpMode",
+            "label": "琶音方向",
+            "type": "choice",
+            "options": [
+              {
+                "value": "off",
+                "label": "关闭"
+              },
+              {
+                "value": "up",
+                "label": "上行"
+              },
+              {
+                "value": "down",
+                "label": "下行"
+              },
+              {
+                "value": "updown",
+                "label": "上下行"
+              },
+              {
+                "value": "updown2",
+                "label": "上下行 2"
+              },
+              {
+                "value": "random",
+                "label": "随机"
+              }
+            ],
+            "default": "off"
+          }
+        ]
+      },
+      {
+        "id": "fx",
+        "label": "内部效果",
+        "controls": [
+          {
+            "key": "distortion",
+            "label": "失真",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "gain",
+            "label": "增益",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "key": "delayTime",
+            "label": "延迟时间",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1/16",
+                "label": "1/16"
+              },
+              {
+                "value": "1/8",
+                "label": "1/8"
+              },
+              {
+                "value": "1/4",
+                "label": "1/4"
+              },
+              {
+                "value": "1/2",
+                "label": "1/2"
+              },
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              },
+              {
+                "value": "8",
+                "label": "8"
+              }
+            ],
+            "default": "1/8"
+          },
+          {
+            "key": "delayFdbk",
+            "label": "延迟反馈",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          },
+          {
+            "key": "delayFilter",
+            "label": "延迟滤波",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "delayMix",
+            "label": "延迟混合",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "pulseMode": {
+        "key": "pulseMode",
+        "label": "脉冲模式",
+        "type": "bool",
+        "default": false
+      },
+      "retrig": {
+        "key": "retrig",
+        "label": "重触发",
+        "type": "bool",
+        "default": false
+      },
+      "pulseWidth": {
+        "key": "pulseWidth",
+        "label": "脉冲宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "subOsc": {
+        "key": "subOsc",
+        "label": "副振荡器",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "unison": {
+        "key": "unison",
+        "label": "齐奏声部",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "3",
+            "label": "3"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "5",
+            "label": "5"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "7"
+      },
+      "detune": {
+        "key": "detune",
+        "label": "失谐",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 18,
+        "unit": "%"
+      },
+      "unisonPan": {
+        "key": "unisonPan",
+        "label": "齐奏声像",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "dtnSpread": {
+        "key": "dtnSpread",
+        "label": "失谐分布",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "unisonPhase": {
+        "key": "unisonPhase",
+        "label": "齐奏相位",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "flip": {
+        "key": "flip",
+        "label": "翻转",
+        "type": "bool",
+        "default": false
+      },
+      "sync": {
+        "key": "sync",
+        "label": "同步量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "syncPulseWidth": {
+        "key": "syncPulseWidth",
+        "label": "脉冲宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "syncAttack": {
+        "key": "syncAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "syncDecay": {
+        "key": "syncDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "syncSustain": {
+        "key": "syncSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "syncRelease": {
+        "key": "syncRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "syncAmount": {
+        "key": "syncAmount",
+        "label": "包络量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "oscMode": {
+        "key": "oscMode",
+        "label": "模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "supersaw",
+            "label": "锯齿簇"
+          },
+          {
+            "value": "supersync",
+            "label": "振荡器同步"
+          }
+        ],
+        "default": "supersaw"
+      },
+      "filterCutoff": {
+        "key": "filterCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "filterResonance": {
+        "key": "filterResonance",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "filterKeyTrack": {
+        "key": "filterKeyTrack",
+        "label": "键位跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterVelTrack": {
+        "key": "filterVelTrack",
+        "label": "力度跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterAttack": {
+        "key": "filterAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "filterDecay": {
+        "key": "filterDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "filterSustain": {
+        "key": "filterSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "filterRelease": {
+        "key": "filterRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "filterAmount": {
+        "key": "filterAmount",
+        "label": "包络量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoRate": {
+        "key": "lfoRate",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 2,
+        "unit": "Hz"
+      },
+      "lfoShape": {
+        "key": "lfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "lfoAttack": {
+        "key": "lfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.0,
+        "unit": "s"
+      },
+      "lfoAmount": {
+        "key": "lfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoDestination": {
+        "key": "lfoDestination",
+        "label": "目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "cutoff",
+            "label": "截止"
+          },
+          {
+            "value": "resonance",
+            "label": "共振"
+          },
+          {
+            "value": "frequency",
+            "label": "音高"
+          },
+          {
+            "value": "oscSync",
+            "label": "振荡器同步"
+          },
+          {
+            "value": "pulseWidth",
+            "label": "脉冲宽度"
+          },
+          {
+            "value": "unisonDetune",
+            "label": "齐奏失谐"
+          },
+          {
+            "value": "level",
+            "label": "电平"
+          },
+          {
+            "value": "pan",
+            "label": "声像"
+          }
+        ],
+        "default": "cutoff"
+      },
+      "lfoRateSync": {
+        "key": "lfoRateSync",
+        "label": "速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "lfoMode": {
+        "key": "lfoMode",
+        "label": "模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "hertz",
+            "label": "赫兹"
+          },
+          {
+            "value": "oneShot",
+            "label": "单次"
+          },
+          {
+            "value": "sync",
+            "label": "节拍同步"
+          }
+        ],
+        "default": "hertz"
+      },
+      "outputLevel": {
+        "key": "outputLevel",
+        "label": "输出电平",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 80,
+        "unit": "%"
+      },
+      "panning": {
+        "key": "panning",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "levelAttack": {
+        "key": "levelAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "levelDecay": {
+        "key": "levelDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "levelSustain": {
+        "key": "levelSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "levelRelease": {
+        "key": "levelRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "pwRange": {
+        "key": "pwRange",
+        "label": "弯音范围",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "12",
+            "label": "12"
+          }
+        ],
+        "default": "2"
+      },
+      "modWheelAmount": {
+        "key": "modWheelAmount",
+        "label": "调制轮量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "modWheelDest": {
+        "key": "modWheelDest",
+        "label": "调制轮目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "cutoff",
+            "label": "截止"
+          },
+          {
+            "value": "resonance",
+            "label": "共振"
+          },
+          {
+            "value": "oscSync",
+            "label": "振荡器同步"
+          },
+          {
+            "value": "pulseWidth",
+            "label": "脉冲宽度"
+          },
+          {
+            "value": "unisonDetune",
+            "label": "齐奏失谐"
+          },
+          {
+            "value": "level",
+            "label": "电平"
+          },
+          {
+            "value": "pan",
+            "label": "声像"
+          },
+          {
+            "value": "lfoAmount",
+            "label": "低频调制量"
+          },
+          {
+            "value": "lfoRate",
+            "label": "低频调制速率"
+          }
+        ],
+        "default": "cutoff"
+      },
+      "poly": {
+        "key": "poly",
+        "label": "复音",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          },
+          {
+            "value": "16",
+            "label": "16"
+          }
+        ],
+        "default": "8"
+      },
+      "transp": {
+        "key": "transp",
+        "label": "移调",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "slide": {
+        "key": "slide",
+        "label": "滑音",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "legato": {
+        "key": "legato",
+        "label": "连奏",
+        "type": "bool",
+        "default": false
+      },
+      "constant": {
+        "key": "constant",
+        "label": "固定滑音",
+        "type": "bool",
+        "default": false
+      },
+      "monoMode": {
+        "key": "monoMode",
+        "label": "单音模式",
+        "type": "bool",
+        "default": false
+      },
+      "arpRate": {
+        "key": "arpRate",
+        "label": "琶音速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/8"
+      },
+      "arpRange": {
+        "key": "arpRange",
+        "label": "琶音范围",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "3",
+            "label": "3"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          }
+        ],
+        "default": "1"
+      },
+      "arpMode": {
+        "key": "arpMode",
+        "label": "琶音方向",
+        "type": "choice",
+        "options": [
+          {
+            "value": "off",
+            "label": "关闭"
+          },
+          {
+            "value": "up",
+            "label": "上行"
+          },
+          {
+            "value": "down",
+            "label": "下行"
+          },
+          {
+            "value": "updown",
+            "label": "上下行"
+          },
+          {
+            "value": "updown2",
+            "label": "上下行 2"
+          },
+          {
+            "value": "random",
+            "label": "随机"
+          }
+        ],
+        "default": "off"
+      },
+      "distortion": {
+        "key": "distortion",
+        "label": "失真",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "gain": {
+        "key": "gain",
+        "label": "增益",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "delayTime": {
+        "key": "delayTime",
+        "label": "延迟时间",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/8"
+      },
+      "delayFdbk": {
+        "key": "delayFdbk",
+        "label": "延迟反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "delayFilter": {
+        "key": "delayFilter",
+        "label": "延迟滤波",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "delayMix": {
+        "key": "delayMix",
+        "label": "延迟混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "threeosc": {
+    "id": "threeosc",
+    "name": "三振荡合成器",
+    "pages": [
+      {
+        "id": "osc",
+        "label": "振荡器",
+        "tabs": [
+          {
+            "id": "1",
+            "label": "1",
+            "controls": [
+              {
+                "key": "o1Hq",
+                "label": "HQ",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o1Shape",
+                "label": "形状",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "roundedSaw",
+                    "label": "圆锯齿"
+                  },
+                  {
+                    "value": "noise",
+                    "label": "噪声"
+                  }
+                ],
+                "default": "saw"
+              },
+              {
+                "key": "o1Invert",
+                "label": "反相",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o1FreeRun",
+                "label": "自由运行",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o1Phase",
+                "label": "相位",
+                "type": "number",
+                "min": 0,
+                "max": 360,
+                "step": 1,
+                "default": 0,
+                "unit": "°"
+              },
+              {
+                "key": "o1Detune",
+                "label": "失谐",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o1Coarse",
+                "label": "粗调",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 1,
+                "default": 0,
+                "unit": "半音"
+              },
+              {
+                "key": "o1Fine",
+                "label": "微调",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o1Pan",
+                "label": "声像",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "o1PhaseRand",
+                "label": "相位随机",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "label": "2",
+            "controls": [
+              {
+                "key": "o2Hq",
+                "label": "HQ",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o2Shape",
+                "label": "形状",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "roundedSaw",
+                    "label": "圆锯齿"
+                  },
+                  {
+                    "value": "noise",
+                    "label": "噪声"
+                  }
+                ],
+                "default": "saw"
+              },
+              {
+                "key": "o2Invert",
+                "label": "反相",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o2FreeRun",
+                "label": "自由运行",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o2Phase",
+                "label": "相位",
+                "type": "number",
+                "min": 0,
+                "max": 360,
+                "step": 1,
+                "default": 0,
+                "unit": "°"
+              },
+              {
+                "key": "o2Detune",
+                "label": "失谐",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o2Coarse",
+                "label": "粗调",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 1,
+                "default": 0,
+                "unit": "半音"
+              },
+              {
+                "key": "o2Fine",
+                "label": "微调",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o2Pan",
+                "label": "声像",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "o2PhaseRand",
+                "label": "相位随机",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "label": "3",
+            "controls": [
+              {
+                "key": "o3Hq",
+                "label": "HQ",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o3Shape",
+                "label": "形状",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "triangle",
+                    "label": "三角"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "roundedSaw",
+                    "label": "圆锯齿"
+                  },
+                  {
+                    "value": "noise",
+                    "label": "噪声"
+                  }
+                ],
+                "default": "saw"
+              },
+              {
+                "key": "o3Invert",
+                "label": "反相",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o3FreeRun",
+                "label": "自由运行",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "o3Phase",
+                "label": "相位",
+                "type": "number",
+                "min": 0,
+                "max": 360,
+                "step": 1,
+                "default": 0,
+                "unit": "°"
+              },
+              {
+                "key": "o3Detune",
+                "label": "失谐",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o3Coarse",
+                "label": "粗调",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 1,
+                "default": 0,
+                "unit": "半音"
+              },
+              {
+                "key": "o3Fine",
+                "label": "微调",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 1,
+                "default": 0,
+                "unit": "音分"
+              },
+              {
+                "key": "o3Pan",
+                "label": "声像",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "o3PhaseRand",
+                "label": "相位随机",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pan",
+        "label": "声像",
+        "tabs": [
+          {
+            "id": "lfo",
+            "label": "低频调制",
+            "controls": [
+              {
+                "key": "panLfoGlobal",
+                "label": "全局",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "panLfoTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "panLfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "panLfoDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "panLfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "panLfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "panLfoSpeed",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 1,
+                "unit": "Hz"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "vol",
+        "label": "音量",
+        "tabs": [
+          {
+            "id": "env",
+            "label": "包络",
+            "controls": [
+              {
+                "key": "volEnvEnable",
+                "label": "启用",
+                "type": "bool",
+                "default": true
+              },
+              {
+                "key": "volEnvTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "volEnvDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "volEnvHold",
+                "label": "保持",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "volEnvSustain",
+                "label": "延音",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 70,
+                "unit": "%"
+              },
+              {
+                "key": "volEnvAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.005,
+                "unit": "s"
+              },
+              {
+                "key": "volEnvDecay",
+                "label": "衰减",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "volEnvRelease",
+                "label": "释放",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "lfo",
+            "label": "低频调制",
+            "controls": [
+              {
+                "key": "volLfoGlobal",
+                "label": "全局",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "volLfoTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "volLfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "volLfoDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "volLfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "volLfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "volLfoSpeed",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 1,
+                "unit": "Hz"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cut",
+        "label": "截止",
+        "tabs": [
+          {
+            "id": "env",
+            "label": "包络",
+            "controls": [
+              {
+                "key": "cutEnvEnable",
+                "label": "启用",
+                "type": "bool",
+                "default": true
+              },
+              {
+                "key": "cutEnvTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "cutEnvDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "cutEnvHold",
+                "label": "保持",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "cutEnvSustain",
+                "label": "延音",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 70,
+                "unit": "%"
+              },
+              {
+                "key": "cutEnvAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.005,
+                "unit": "s"
+              },
+              {
+                "key": "cutEnvDecay",
+                "label": "衰减",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "cutEnvRelease",
+                "label": "释放",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "cutEnvAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "lfo",
+            "label": "低频调制",
+            "controls": [
+              {
+                "key": "cutLfoGlobal",
+                "label": "全局",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "cutLfoTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "cutLfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "cutLfoDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "cutLfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "cutLfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "cutLfoSpeed",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 1,
+                "unit": "Hz"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "res",
+        "label": "共振",
+        "tabs": [
+          {
+            "id": "env",
+            "label": "包络",
+            "controls": [
+              {
+                "key": "resEnvEnable",
+                "label": "启用",
+                "type": "bool",
+                "default": true
+              },
+              {
+                "key": "resEnvTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "resEnvDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "resEnvHold",
+                "label": "保持",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "resEnvSustain",
+                "label": "延音",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 70,
+                "unit": "%"
+              },
+              {
+                "key": "resEnvAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.005,
+                "unit": "s"
+              },
+              {
+                "key": "resEnvDecay",
+                "label": "衰减",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "resEnvRelease",
+                "label": "释放",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "resEnvAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "lfo",
+            "label": "低频调制",
+            "controls": [
+              {
+                "key": "resLfoGlobal",
+                "label": "全局",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "resLfoTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "resLfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "resLfoDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "resLfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "resLfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "resLfoSpeed",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 1,
+                "unit": "Hz"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pitch",
+        "label": "音高",
+        "tabs": [
+          {
+            "id": "env",
+            "label": "包络",
+            "controls": [
+              {
+                "key": "pitchEnvEnable",
+                "label": "启用",
+                "type": "bool",
+                "default": true
+              },
+              {
+                "key": "pitchEnvTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "pitchEnvDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "pitchEnvHold",
+                "label": "保持",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "pitchEnvSustain",
+                "label": "延音",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 70,
+                "unit": "%"
+              },
+              {
+                "key": "pitchEnvAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.005,
+                "unit": "s"
+              },
+              {
+                "key": "pitchEnvDecay",
+                "label": "衰减",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "pitchEnvRelease",
+                "label": "释放",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "pitchEnvAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "lfo",
+            "label": "低频调制",
+            "controls": [
+              {
+                "key": "pitchLfoGlobal",
+                "label": "全局",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "pitchLfoTempo",
+                "label": "节拍同步",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "pitchLfoShape",
+                "label": "波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              },
+              {
+                "key": "pitchLfoDelay",
+                "label": "延迟",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "pitchLfoAmount",
+                "label": "调制量",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "pitchLfoAttack",
+                "label": "起音",
+                "type": "number",
+                "min": 0,
+                "max": 5,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "pitchLfoSpeed",
+                "label": "速率",
+                "type": "number",
+                "min": 0.01,
+                "max": 20,
+                "step": 0.01,
+                "default": 1,
+                "unit": "Hz"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "filt",
+        "label": "滤波",
+        "controls": [
+          {
+            "key": "filterType",
+            "label": "类型",
+            "type": "choice",
+            "options": [
+              {
+                "value": "fastlp",
+                "label": "快速低通"
+              },
+              {
+                "value": "lp",
+                "label": "低通"
+              },
+              {
+                "value": "bp",
+                "label": "带通"
+              },
+              {
+                "value": "bs",
+                "label": "带阻"
+              },
+              {
+                "value": "lpx2",
+                "label": "低通 ×2"
+              },
+              {
+                "value": "svflp",
+                "label": "状态变量低通"
+              },
+              {
+                "value": "svflpx2",
+                "label": "状态变量低通 ×2"
+              }
+            ],
+            "default": "lp"
+          },
+          {
+            "key": "cutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "resonance",
+            "label": "共振",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.1,
+            "default": 0.7,
+            "unit": ""
+          }
+        ]
+      },
+      {
+        "id": "misc",
+        "label": "其他",
+        "tabs": [
+          {
+            "id": "poly",
+            "label": "复音",
+            "controls": [
+              {
+                "key": "voices",
+                "label": "声部数",
+                "type": "number",
+                "min": 0,
+                "max": 32,
+                "step": 1,
+                "default": 8,
+                "unit": ""
+              },
+              {
+                "key": "slide",
+                "label": "滑音",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0,
+                "unit": "s"
+              },
+              {
+                "key": "porta",
+                "label": "滑音开关",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "mono",
+                "label": "单音",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "gate",
+                "label": "门限长度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "levels",
+            "label": "电平",
+            "controls": [
+              {
+                "type": "group",
+                "label": "调整",
+                "controls": [
+                  {
+                    "key": "levelPan",
+                    "label": "声像",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "levelVolume",
+                    "label": "音量",
+                    "type": "number",
+                    "min": 0,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 80,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "levelCutoff",
+                    "label": "截止",
+                    "type": "number",
+                    "min": 20,
+                    "max": 20000,
+                    "step": 10,
+                    "default": 18000,
+                    "unit": "Hz"
+                  },
+                  {
+                    "key": "levelResonance",
+                    "label": "共振",
+                    "type": "number",
+                    "min": 0.1,
+                    "max": 20,
+                    "step": 0.1,
+                    "default": 0.7,
+                    "unit": ""
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "label": "力度跟踪",
+                "controls": [
+                  {
+                    "key": "velTrackMiddle",
+                    "label": "中点",
+                    "type": "number",
+                    "min": 0,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 64,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "velTrackToPan",
+                    "label": "到声像",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "velTrackToCutoff",
+                    "label": "到截止",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "velTrackToResonance",
+                    "label": "到共振",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  }
+                ]
+              },
+              {
+                "type": "group",
+                "label": "键位跟踪",
+                "controls": [
+                  {
+                    "key": "keyTrackMiddle",
+                    "label": "中点",
+                    "type": "number",
+                    "min": 0,
+                    "max": 127,
+                    "step": 1,
+                    "default": 60,
+                    "unit": ""
+                  },
+                  {
+                    "key": "keyTrackToPan",
+                    "label": "到声像",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "keyTrackToCutoff",
+                    "label": "到截止",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  },
+                  {
+                    "key": "keyTrackToResonance",
+                    "label": "到共振",
+                    "type": "number",
+                    "min": -100,
+                    "max": 100,
+                    "step": 0.1,
+                    "default": 0,
+                    "unit": "%"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "arp",
+            "label": "琶音",
+            "controls": [
+              {
+                "key": "arpDirection",
+                "label": "方向",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "off",
+                    "label": "关闭"
+                  },
+                  {
+                    "value": "up",
+                    "label": "上行"
+                  },
+                  {
+                    "value": "down",
+                    "label": "下行"
+                  },
+                  {
+                    "value": "updown",
+                    "label": "上下行"
+                  },
+                  {
+                    "value": "updown2",
+                    "label": "上下行 2"
+                  },
+                  {
+                    "value": "random",
+                    "label": "随机"
+                  }
+                ],
+                "default": "off"
+              },
+              {
+                "key": "arpSlide",
+                "label": "滑音",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "arpGate",
+                "label": "门限",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 80,
+                "unit": "%"
+              },
+              {
+                "key": "arpTime",
+                "label": "间隔",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 25,
+                "unit": ""
+              },
+              {
+                "key": "arpRange",
+                "label": "范围",
+                "type": "number",
+                "min": 0,
+                "max": 8,
+                "step": 0.1,
+                "default": 1,
+                "unit": ""
+              },
+              {
+                "key": "arpRepeat",
+                "label": "重复",
+                "type": "number",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 1,
+                "unit": ""
+              },
+              {
+                "key": "arpChord",
+                "label": "和弦",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "Auto",
+                    "label": "Auto"
+                  },
+                  {
+                    "value": "Auto (sustain)",
+                    "label": "Auto (sustain)"
+                  },
+                  {
+                    "value": "(none)",
+                    "label": "(none)"
+                  },
+                  {
+                    "value": "Major",
+                    "label": "Major"
+                  },
+                  {
+                    "value": "sus2",
+                    "label": "sus2"
+                  },
+                  {
+                    "value": "sus4",
+                    "label": "sus4"
+                  },
+                  {
+                    "value": "Majb5",
+                    "label": "Majb5"
+                  },
+                  {
+                    "value": "minor",
+                    "label": "minor"
+                  },
+                  {
+                    "value": "mb5",
+                    "label": "mb5"
+                  },
+                  {
+                    "value": "aug",
+                    "label": "aug"
+                  },
+                  {
+                    "value": "augsus4",
+                    "label": "augsus4"
+                  },
+                  {
+                    "value": "tri",
+                    "label": "tri"
+                  },
+                  {
+                    "value": "6",
+                    "label": "6"
+                  },
+                  {
+                    "value": "6sus4",
+                    "label": "6sus4"
+                  },
+                  {
+                    "value": "6add9",
+                    "label": "6add9"
+                  },
+                  {
+                    "value": "m6",
+                    "label": "m6"
+                  },
+                  {
+                    "value": "m6add9",
+                    "label": "m6add9"
+                  },
+                  {
+                    "value": "7",
+                    "label": "7"
+                  },
+                  {
+                    "value": "7sus4",
+                    "label": "7sus4"
+                  },
+                  {
+                    "value": "7#5",
+                    "label": "7#5"
+                  },
+                  {
+                    "value": "7b5",
+                    "label": "7b5"
+                  },
+                  {
+                    "value": "7#9",
+                    "label": "7#9"
+                  },
+                  {
+                    "value": "7b9",
+                    "label": "7b9"
+                  },
+                  {
+                    "value": "7#5#9",
+                    "label": "7#5#9"
+                  },
+                  {
+                    "value": "7#5b9",
+                    "label": "7#5b9"
+                  },
+                  {
+                    "value": "7b5b9",
+                    "label": "7b5b9"
+                  },
+                  {
+                    "value": "7add11",
+                    "label": "7add11"
+                  },
+                  {
+                    "value": "7add13",
+                    "label": "7add13"
+                  },
+                  {
+                    "value": "7#11",
+                    "label": "7#11"
+                  },
+                  {
+                    "value": "Maj7",
+                    "label": "Maj7"
+                  },
+                  {
+                    "value": "Maj7b5",
+                    "label": "Maj7b5"
+                  },
+                  {
+                    "value": "Maj7#5",
+                    "label": "Maj7#5"
+                  },
+                  {
+                    "value": "Maj7#11",
+                    "label": "Maj7#11"
+                  },
+                  {
+                    "value": "Maj7add13",
+                    "label": "Maj7add13"
+                  },
+                  {
+                    "value": "m7",
+                    "label": "m7"
+                  },
+                  {
+                    "value": "m7b5",
+                    "label": "m7b5"
+                  },
+                  {
+                    "value": "m7b9",
+                    "label": "m7b9"
+                  },
+                  {
+                    "value": "m7add11",
+                    "label": "m7add11"
+                  },
+                  {
+                    "value": "m7add13",
+                    "label": "m7add13"
+                  },
+                  {
+                    "value": "m-Maj7",
+                    "label": "m-Maj7"
+                  },
+                  {
+                    "value": "m-Maj7add11",
+                    "label": "m-Maj7add11"
+                  },
+                  {
+                    "value": "m-Maj7add13",
+                    "label": "m-Maj7add13"
+                  },
+                  {
+                    "value": "9",
+                    "label": "9"
+                  },
+                  {
+                    "value": "9sus4",
+                    "label": "9sus4"
+                  },
+                  {
+                    "value": "add9",
+                    "label": "add9"
+                  },
+                  {
+                    "value": "9#5",
+                    "label": "9#5"
+                  },
+                  {
+                    "value": "9b5",
+                    "label": "9b5"
+                  },
+                  {
+                    "value": "9#11",
+                    "label": "9#11"
+                  },
+                  {
+                    "value": "9b13",
+                    "label": "9b13"
+                  },
+                  {
+                    "value": "Maj9",
+                    "label": "Maj9"
+                  },
+                  {
+                    "value": "Maj9sus4",
+                    "label": "Maj9sus4"
+                  },
+                  {
+                    "value": "Maj9#5",
+                    "label": "Maj9#5"
+                  },
+                  {
+                    "value": "Maj9#11",
+                    "label": "Maj9#11"
+                  },
+                  {
+                    "value": "m9",
+                    "label": "m9"
+                  },
+                  {
+                    "value": "madd9",
+                    "label": "madd9"
+                  },
+                  {
+                    "value": "m9b5",
+                    "label": "m9b5"
+                  },
+                  {
+                    "value": "m9-Maj7",
+                    "label": "m9-Maj7"
+                  },
+                  {
+                    "value": "11",
+                    "label": "11"
+                  },
+                  {
+                    "value": "11b9",
+                    "label": "11b9"
+                  },
+                  {
+                    "value": "Maj11",
+                    "label": "Maj11"
+                  },
+                  {
+                    "value": "m11",
+                    "label": "m11"
+                  },
+                  {
+                    "value": "m-Maj11",
+                    "label": "m-Maj11"
+                  },
+                  {
+                    "value": "13",
+                    "label": "13"
+                  },
+                  {
+                    "value": "13#9",
+                    "label": "13#9"
+                  },
+                  {
+                    "value": "13b9",
+                    "label": "13b9"
+                  },
+                  {
+                    "value": "13b5b9",
+                    "label": "13b5b9"
+                  },
+                  {
+                    "value": "Maj13",
+                    "label": "Maj13"
+                  },
+                  {
+                    "value": "m13",
+                    "label": "m13"
+                  },
+                  {
+                    "value": "m-Maj13",
+                    "label": "m-Maj13"
+                  },
+                  {
+                    "value": "Major scale",
+                    "label": "Major scale"
+                  },
+                  {
+                    "value": "Major pentatonic scale",
+                    "label": "Major pentatonic scale"
+                  },
+                  {
+                    "value": "Major bebop scale",
+                    "label": "Major bebop scale"
+                  },
+                  {
+                    "value": "Minor Harmonic scale",
+                    "label": "Minor Harmonic scale"
+                  },
+                  {
+                    "value": "Minor Melodic scale",
+                    "label": "Minor Melodic scale"
+                  },
+                  {
+                    "value": "Minor pentatonic scale",
+                    "label": "Minor pentatonic scale"
+                  },
+                  {
+                    "value": "Minor Natural scale",
+                    "label": "Minor Natural scale"
+                  },
+                  {
+                    "value": "Minor Neapolitan scale",
+                    "label": "Minor Neapolitan scale"
+                  },
+                  {
+                    "value": "Minor Hungarian scale",
+                    "label": "Minor Hungarian scale"
+                  },
+                  {
+                    "value": "Whole tone scale",
+                    "label": "Whole tone scale"
+                  },
+                  {
+                    "value": "Diminished scale",
+                    "label": "Diminished scale"
+                  },
+                  {
+                    "value": "Dominant bebop scale",
+                    "label": "Dominant bebop scale"
+                  },
+                  {
+                    "value": "Jap in sen scale",
+                    "label": "Jap in sen scale"
+                  },
+                  {
+                    "value": "Blues scale",
+                    "label": "Blues scale"
+                  },
+                  {
+                    "value": "Arabic scale",
+                    "label": "Arabic scale"
+                  },
+                  {
+                    "value": "Enigmatic scale",
+                    "label": "Enigmatic scale"
+                  },
+                  {
+                    "value": "Neapolitan scale",
+                    "label": "Neapolitan scale"
+                  },
+                  {
+                    "value": "Dorian scale",
+                    "label": "Dorian scale"
+                  },
+                  {
+                    "value": "Phrygian scale",
+                    "label": "Phrygian scale"
+                  },
+                  {
+                    "value": "Lydian scale",
+                    "label": "Lydian scale"
+                  },
+                  {
+                    "value": "Mixolydian scale",
+                    "label": "Mixolydian scale"
+                  },
+                  {
+                    "value": "Locrian scale",
+                    "label": "Locrian scale"
+                  }
+                ],
+                "default": "Auto"
+              }
+            ]
+          },
+          {
+            "id": "echo",
+            "label": "回声",
+            "controls": [
+              {
+                "key": "echoCount",
+                "label": "回声数",
+                "type": "number",
+                "min": 0,
+                "max": 16,
+                "step": 1,
+                "default": 0,
+                "unit": ""
+              },
+              {
+                "key": "echoTime",
+                "label": "时间",
+                "type": "number",
+                "min": 0.01,
+                "max": 2,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              },
+              {
+                "key": "echoPan",
+                "label": "声像",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "echoPitch",
+                "label": "音高",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 1,
+                "default": 0,
+                "unit": "半音"
+              },
+              {
+                "key": "echoFeedback",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "echoCutoff",
+                "label": "截止",
+                "type": "number",
+                "min": 20,
+                "max": 20000,
+                "step": 10,
+                "default": 18000,
+                "unit": "Hz"
+              },
+              {
+                "key": "echoResonance",
+                "label": "共振",
+                "type": "number",
+                "min": 0.1,
+                "max": 20,
+                "step": 0.1,
+                "default": 0.7,
+                "unit": ""
+              },
+              {
+                "key": "echoPingPong",
+                "label": "乒乓",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "echoFatMode",
+                "label": "厚模式",
+                "type": "bool",
+                "default": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "o1Hq": {
+        "key": "o1Hq",
+        "label": "HQ",
+        "type": "bool",
+        "default": false
+      },
+      "o1Shape": {
+        "key": "o1Shape",
+        "label": "形状",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "roundedSaw",
+            "label": "圆锯齿"
+          },
+          {
+            "value": "noise",
+            "label": "噪声"
+          }
+        ],
+        "default": "saw"
+      },
+      "o1Invert": {
+        "key": "o1Invert",
+        "label": "反相",
+        "type": "bool",
+        "default": false
+      },
+      "o1FreeRun": {
+        "key": "o1FreeRun",
+        "label": "自由运行",
+        "type": "bool",
+        "default": false
+      },
+      "o1Phase": {
+        "key": "o1Phase",
+        "label": "相位",
+        "type": "number",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "default": 0,
+        "unit": "°"
+      },
+      "o1Detune": {
+        "key": "o1Detune",
+        "label": "失谐",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o1Coarse": {
+        "key": "o1Coarse",
+        "label": "粗调",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "o1Fine": {
+        "key": "o1Fine",
+        "label": "微调",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o1Pan": {
+        "key": "o1Pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "o1PhaseRand": {
+        "key": "o1PhaseRand",
+        "label": "相位随机",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "o2Hq": {
+        "key": "o2Hq",
+        "label": "HQ",
+        "type": "bool",
+        "default": false
+      },
+      "o2Shape": {
+        "key": "o2Shape",
+        "label": "形状",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "roundedSaw",
+            "label": "圆锯齿"
+          },
+          {
+            "value": "noise",
+            "label": "噪声"
+          }
+        ],
+        "default": "saw"
+      },
+      "o2Invert": {
+        "key": "o2Invert",
+        "label": "反相",
+        "type": "bool",
+        "default": false
+      },
+      "o2FreeRun": {
+        "key": "o2FreeRun",
+        "label": "自由运行",
+        "type": "bool",
+        "default": false
+      },
+      "o2Phase": {
+        "key": "o2Phase",
+        "label": "相位",
+        "type": "number",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "default": 0,
+        "unit": "°"
+      },
+      "o2Detune": {
+        "key": "o2Detune",
+        "label": "失谐",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o2Coarse": {
+        "key": "o2Coarse",
+        "label": "粗调",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "o2Fine": {
+        "key": "o2Fine",
+        "label": "微调",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o2Pan": {
+        "key": "o2Pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "o2PhaseRand": {
+        "key": "o2PhaseRand",
+        "label": "相位随机",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "o3Hq": {
+        "key": "o3Hq",
+        "label": "HQ",
+        "type": "bool",
+        "default": false
+      },
+      "o3Shape": {
+        "key": "o3Shape",
+        "label": "形状",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "roundedSaw",
+            "label": "圆锯齿"
+          },
+          {
+            "value": "noise",
+            "label": "噪声"
+          }
+        ],
+        "default": "saw"
+      },
+      "o3Invert": {
+        "key": "o3Invert",
+        "label": "反相",
+        "type": "bool",
+        "default": false
+      },
+      "o3FreeRun": {
+        "key": "o3FreeRun",
+        "label": "自由运行",
+        "type": "bool",
+        "default": false
+      },
+      "o3Phase": {
+        "key": "o3Phase",
+        "label": "相位",
+        "type": "number",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "default": 0,
+        "unit": "°"
+      },
+      "o3Detune": {
+        "key": "o3Detune",
+        "label": "失谐",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o3Coarse": {
+        "key": "o3Coarse",
+        "label": "粗调",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "o3Fine": {
+        "key": "o3Fine",
+        "label": "微调",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "o3Pan": {
+        "key": "o3Pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "o3PhaseRand": {
+        "key": "o3PhaseRand",
+        "label": "相位随机",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "panLfoGlobal": {
+        "key": "panLfoGlobal",
+        "label": "全局",
+        "type": "bool",
+        "default": false
+      },
+      "panLfoTempo": {
+        "key": "panLfoTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "panLfoShape": {
+        "key": "panLfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "panLfoDelay": {
+        "key": "panLfoDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "panLfoAmount": {
+        "key": "panLfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "panLfoAttack": {
+        "key": "panLfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "panLfoSpeed": {
+        "key": "panLfoSpeed",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "volEnvEnable": {
+        "key": "volEnvEnable",
+        "label": "启用",
+        "type": "bool",
+        "default": true
+      },
+      "volEnvTempo": {
+        "key": "volEnvTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "volEnvDelay": {
+        "key": "volEnvDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "volEnvHold": {
+        "key": "volEnvHold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "volEnvSustain": {
+        "key": "volEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "volEnvAttack": {
+        "key": "volEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "volEnvDecay": {
+        "key": "volEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "volEnvRelease": {
+        "key": "volEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "volLfoGlobal": {
+        "key": "volLfoGlobal",
+        "label": "全局",
+        "type": "bool",
+        "default": false
+      },
+      "volLfoTempo": {
+        "key": "volLfoTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "volLfoShape": {
+        "key": "volLfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "volLfoDelay": {
+        "key": "volLfoDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "volLfoAmount": {
+        "key": "volLfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "volLfoAttack": {
+        "key": "volLfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "volLfoSpeed": {
+        "key": "volLfoSpeed",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "cutEnvEnable": {
+        "key": "cutEnvEnable",
+        "label": "启用",
+        "type": "bool",
+        "default": true
+      },
+      "cutEnvTempo": {
+        "key": "cutEnvTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "cutEnvDelay": {
+        "key": "cutEnvDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "cutEnvHold": {
+        "key": "cutEnvHold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "cutEnvSustain": {
+        "key": "cutEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "cutEnvAttack": {
+        "key": "cutEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "cutEnvDecay": {
+        "key": "cutEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "cutEnvRelease": {
+        "key": "cutEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "cutEnvAmount": {
+        "key": "cutEnvAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "cutLfoGlobal": {
+        "key": "cutLfoGlobal",
+        "label": "全局",
+        "type": "bool",
+        "default": false
+      },
+      "cutLfoTempo": {
+        "key": "cutLfoTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "cutLfoShape": {
+        "key": "cutLfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "cutLfoDelay": {
+        "key": "cutLfoDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "cutLfoAmount": {
+        "key": "cutLfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "cutLfoAttack": {
+        "key": "cutLfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "cutLfoSpeed": {
+        "key": "cutLfoSpeed",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "resEnvEnable": {
+        "key": "resEnvEnable",
+        "label": "启用",
+        "type": "bool",
+        "default": true
+      },
+      "resEnvTempo": {
+        "key": "resEnvTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "resEnvDelay": {
+        "key": "resEnvDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "resEnvHold": {
+        "key": "resEnvHold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "resEnvSustain": {
+        "key": "resEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "resEnvAttack": {
+        "key": "resEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "resEnvDecay": {
+        "key": "resEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "resEnvRelease": {
+        "key": "resEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "resEnvAmount": {
+        "key": "resEnvAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "resLfoGlobal": {
+        "key": "resLfoGlobal",
+        "label": "全局",
+        "type": "bool",
+        "default": false
+      },
+      "resLfoTempo": {
+        "key": "resLfoTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "resLfoShape": {
+        "key": "resLfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "resLfoDelay": {
+        "key": "resLfoDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "resLfoAmount": {
+        "key": "resLfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "resLfoAttack": {
+        "key": "resLfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "resLfoSpeed": {
+        "key": "resLfoSpeed",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "pitchEnvEnable": {
+        "key": "pitchEnvEnable",
+        "label": "启用",
+        "type": "bool",
+        "default": true
+      },
+      "pitchEnvTempo": {
+        "key": "pitchEnvTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "pitchEnvDelay": {
+        "key": "pitchEnvDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "pitchEnvHold": {
+        "key": "pitchEnvHold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "pitchEnvSustain": {
+        "key": "pitchEnvSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "pitchEnvAttack": {
+        "key": "pitchEnvAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "pitchEnvDecay": {
+        "key": "pitchEnvDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "pitchEnvRelease": {
+        "key": "pitchEnvRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "pitchEnvAmount": {
+        "key": "pitchEnvAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "pitchLfoGlobal": {
+        "key": "pitchLfoGlobal",
+        "label": "全局",
+        "type": "bool",
+        "default": false
+      },
+      "pitchLfoTempo": {
+        "key": "pitchLfoTempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "pitchLfoShape": {
+        "key": "pitchLfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "pitchLfoDelay": {
+        "key": "pitchLfoDelay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "pitchLfoAmount": {
+        "key": "pitchLfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "pitchLfoAttack": {
+        "key": "pitchLfoAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "pitchLfoSpeed": {
+        "key": "pitchLfoSpeed",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "filterType": {
+        "key": "filterType",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "fastlp",
+            "label": "快速低通"
+          },
+          {
+            "value": "lp",
+            "label": "低通"
+          },
+          {
+            "value": "bp",
+            "label": "带通"
+          },
+          {
+            "value": "bs",
+            "label": "带阻"
+          },
+          {
+            "value": "lpx2",
+            "label": "低通 ×2"
+          },
+          {
+            "value": "svflp",
+            "label": "状态变量低通"
+          },
+          {
+            "value": "svflpx2",
+            "label": "状态变量低通 ×2"
+          }
+        ],
+        "default": "lp"
+      },
+      "cutoff": {
+        "key": "cutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "resonance": {
+        "key": "resonance",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "voices": {
+        "key": "voices",
+        "label": "声部数",
+        "type": "number",
+        "min": 0,
+        "max": 32,
+        "step": 1,
+        "default": 8,
+        "unit": ""
+      },
+      "slide": {
+        "key": "slide",
+        "label": "滑音",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "porta": {
+        "key": "porta",
+        "label": "滑音开关",
+        "type": "bool",
+        "default": false
+      },
+      "mono": {
+        "key": "mono",
+        "label": "单音",
+        "type": "bool",
+        "default": false
+      },
+      "gate": {
+        "key": "gate",
+        "label": "门限长度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "levelPan": {
+        "key": "levelPan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "levelVolume": {
+        "key": "levelVolume",
+        "label": "音量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 80,
+        "unit": "%"
+      },
+      "levelCutoff": {
+        "key": "levelCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "levelResonance": {
+        "key": "levelResonance",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "velTrackMiddle": {
+        "key": "velTrackMiddle",
+        "label": "中点",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 64,
+        "unit": "%"
+      },
+      "velTrackToPan": {
+        "key": "velTrackToPan",
+        "label": "到声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "velTrackToCutoff": {
+        "key": "velTrackToCutoff",
+        "label": "到截止",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "velTrackToResonance": {
+        "key": "velTrackToResonance",
+        "label": "到共振",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "keyTrackMiddle": {
+        "key": "keyTrackMiddle",
+        "label": "中点",
+        "type": "number",
+        "min": 0,
+        "max": 127,
+        "step": 1,
+        "default": 60,
+        "unit": ""
+      },
+      "keyTrackToPan": {
+        "key": "keyTrackToPan",
+        "label": "到声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "keyTrackToCutoff": {
+        "key": "keyTrackToCutoff",
+        "label": "到截止",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "keyTrackToResonance": {
+        "key": "keyTrackToResonance",
+        "label": "到共振",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "arpDirection": {
+        "key": "arpDirection",
+        "label": "方向",
+        "type": "choice",
+        "options": [
+          {
+            "value": "off",
+            "label": "关闭"
+          },
+          {
+            "value": "up",
+            "label": "上行"
+          },
+          {
+            "value": "down",
+            "label": "下行"
+          },
+          {
+            "value": "updown",
+            "label": "上下行"
+          },
+          {
+            "value": "updown2",
+            "label": "上下行 2"
+          },
+          {
+            "value": "random",
+            "label": "随机"
+          }
+        ],
+        "default": "off"
+      },
+      "arpSlide": {
+        "key": "arpSlide",
+        "label": "滑音",
+        "type": "bool",
+        "default": false
+      },
+      "arpGate": {
+        "key": "arpGate",
+        "label": "门限",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 80,
+        "unit": "%"
+      },
+      "arpTime": {
+        "key": "arpTime",
+        "label": "间隔",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 25,
+        "unit": ""
+      },
+      "arpRange": {
+        "key": "arpRange",
+        "label": "范围",
+        "type": "number",
+        "min": 0,
+        "max": 8,
+        "step": 0.1,
+        "default": 1,
+        "unit": ""
+      },
+      "arpRepeat": {
+        "key": "arpRepeat",
+        "label": "重复",
+        "type": "number",
+        "min": 0,
+        "max": 16,
+        "step": 1,
+        "default": 1,
+        "unit": ""
+      },
+      "arpChord": {
+        "key": "arpChord",
+        "label": "和弦",
+        "type": "choice",
+        "options": [
+          {
+            "value": "Auto",
+            "label": "Auto"
+          },
+          {
+            "value": "Auto (sustain)",
+            "label": "Auto (sustain)"
+          },
+          {
+            "value": "(none)",
+            "label": "(none)"
+          },
+          {
+            "value": "Major",
+            "label": "Major"
+          },
+          {
+            "value": "sus2",
+            "label": "sus2"
+          },
+          {
+            "value": "sus4",
+            "label": "sus4"
+          },
+          {
+            "value": "Majb5",
+            "label": "Majb5"
+          },
+          {
+            "value": "minor",
+            "label": "minor"
+          },
+          {
+            "value": "mb5",
+            "label": "mb5"
+          },
+          {
+            "value": "aug",
+            "label": "aug"
+          },
+          {
+            "value": "augsus4",
+            "label": "augsus4"
+          },
+          {
+            "value": "tri",
+            "label": "tri"
+          },
+          {
+            "value": "6",
+            "label": "6"
+          },
+          {
+            "value": "6sus4",
+            "label": "6sus4"
+          },
+          {
+            "value": "6add9",
+            "label": "6add9"
+          },
+          {
+            "value": "m6",
+            "label": "m6"
+          },
+          {
+            "value": "m6add9",
+            "label": "m6add9"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "7sus4",
+            "label": "7sus4"
+          },
+          {
+            "value": "7#5",
+            "label": "7#5"
+          },
+          {
+            "value": "7b5",
+            "label": "7b5"
+          },
+          {
+            "value": "7#9",
+            "label": "7#9"
+          },
+          {
+            "value": "7b9",
+            "label": "7b9"
+          },
+          {
+            "value": "7#5#9",
+            "label": "7#5#9"
+          },
+          {
+            "value": "7#5b9",
+            "label": "7#5b9"
+          },
+          {
+            "value": "7b5b9",
+            "label": "7b5b9"
+          },
+          {
+            "value": "7add11",
+            "label": "7add11"
+          },
+          {
+            "value": "7add13",
+            "label": "7add13"
+          },
+          {
+            "value": "7#11",
+            "label": "7#11"
+          },
+          {
+            "value": "Maj7",
+            "label": "Maj7"
+          },
+          {
+            "value": "Maj7b5",
+            "label": "Maj7b5"
+          },
+          {
+            "value": "Maj7#5",
+            "label": "Maj7#5"
+          },
+          {
+            "value": "Maj7#11",
+            "label": "Maj7#11"
+          },
+          {
+            "value": "Maj7add13",
+            "label": "Maj7add13"
+          },
+          {
+            "value": "m7",
+            "label": "m7"
+          },
+          {
+            "value": "m7b5",
+            "label": "m7b5"
+          },
+          {
+            "value": "m7b9",
+            "label": "m7b9"
+          },
+          {
+            "value": "m7add11",
+            "label": "m7add11"
+          },
+          {
+            "value": "m7add13",
+            "label": "m7add13"
+          },
+          {
+            "value": "m-Maj7",
+            "label": "m-Maj7"
+          },
+          {
+            "value": "m-Maj7add11",
+            "label": "m-Maj7add11"
+          },
+          {
+            "value": "m-Maj7add13",
+            "label": "m-Maj7add13"
+          },
+          {
+            "value": "9",
+            "label": "9"
+          },
+          {
+            "value": "9sus4",
+            "label": "9sus4"
+          },
+          {
+            "value": "add9",
+            "label": "add9"
+          },
+          {
+            "value": "9#5",
+            "label": "9#5"
+          },
+          {
+            "value": "9b5",
+            "label": "9b5"
+          },
+          {
+            "value": "9#11",
+            "label": "9#11"
+          },
+          {
+            "value": "9b13",
+            "label": "9b13"
+          },
+          {
+            "value": "Maj9",
+            "label": "Maj9"
+          },
+          {
+            "value": "Maj9sus4",
+            "label": "Maj9sus4"
+          },
+          {
+            "value": "Maj9#5",
+            "label": "Maj9#5"
+          },
+          {
+            "value": "Maj9#11",
+            "label": "Maj9#11"
+          },
+          {
+            "value": "m9",
+            "label": "m9"
+          },
+          {
+            "value": "madd9",
+            "label": "madd9"
+          },
+          {
+            "value": "m9b5",
+            "label": "m9b5"
+          },
+          {
+            "value": "m9-Maj7",
+            "label": "m9-Maj7"
+          },
+          {
+            "value": "11",
+            "label": "11"
+          },
+          {
+            "value": "11b9",
+            "label": "11b9"
+          },
+          {
+            "value": "Maj11",
+            "label": "Maj11"
+          },
+          {
+            "value": "m11",
+            "label": "m11"
+          },
+          {
+            "value": "m-Maj11",
+            "label": "m-Maj11"
+          },
+          {
+            "value": "13",
+            "label": "13"
+          },
+          {
+            "value": "13#9",
+            "label": "13#9"
+          },
+          {
+            "value": "13b9",
+            "label": "13b9"
+          },
+          {
+            "value": "13b5b9",
+            "label": "13b5b9"
+          },
+          {
+            "value": "Maj13",
+            "label": "Maj13"
+          },
+          {
+            "value": "m13",
+            "label": "m13"
+          },
+          {
+            "value": "m-Maj13",
+            "label": "m-Maj13"
+          },
+          {
+            "value": "Major scale",
+            "label": "Major scale"
+          },
+          {
+            "value": "Major pentatonic scale",
+            "label": "Major pentatonic scale"
+          },
+          {
+            "value": "Major bebop scale",
+            "label": "Major bebop scale"
+          },
+          {
+            "value": "Minor Harmonic scale",
+            "label": "Minor Harmonic scale"
+          },
+          {
+            "value": "Minor Melodic scale",
+            "label": "Minor Melodic scale"
+          },
+          {
+            "value": "Minor pentatonic scale",
+            "label": "Minor pentatonic scale"
+          },
+          {
+            "value": "Minor Natural scale",
+            "label": "Minor Natural scale"
+          },
+          {
+            "value": "Minor Neapolitan scale",
+            "label": "Minor Neapolitan scale"
+          },
+          {
+            "value": "Minor Hungarian scale",
+            "label": "Minor Hungarian scale"
+          },
+          {
+            "value": "Whole tone scale",
+            "label": "Whole tone scale"
+          },
+          {
+            "value": "Diminished scale",
+            "label": "Diminished scale"
+          },
+          {
+            "value": "Dominant bebop scale",
+            "label": "Dominant bebop scale"
+          },
+          {
+            "value": "Jap in sen scale",
+            "label": "Jap in sen scale"
+          },
+          {
+            "value": "Blues scale",
+            "label": "Blues scale"
+          },
+          {
+            "value": "Arabic scale",
+            "label": "Arabic scale"
+          },
+          {
+            "value": "Enigmatic scale",
+            "label": "Enigmatic scale"
+          },
+          {
+            "value": "Neapolitan scale",
+            "label": "Neapolitan scale"
+          },
+          {
+            "value": "Dorian scale",
+            "label": "Dorian scale"
+          },
+          {
+            "value": "Phrygian scale",
+            "label": "Phrygian scale"
+          },
+          {
+            "value": "Lydian scale",
+            "label": "Lydian scale"
+          },
+          {
+            "value": "Mixolydian scale",
+            "label": "Mixolydian scale"
+          },
+          {
+            "value": "Locrian scale",
+            "label": "Locrian scale"
+          }
+        ],
+        "default": "Auto"
+      },
+      "echoCount": {
+        "key": "echoCount",
+        "label": "回声数",
+        "type": "number",
+        "min": 0,
+        "max": 16,
+        "step": 1,
+        "default": 0,
+        "unit": ""
+      },
+      "echoTime": {
+        "key": "echoTime",
+        "label": "时间",
+        "type": "number",
+        "min": 0.01,
+        "max": 2,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "echoPan": {
+        "key": "echoPan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "echoPitch": {
+        "key": "echoPitch",
+        "label": "音高",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "echoFeedback": {
+        "key": "echoFeedback",
+        "label": "反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "echoCutoff": {
+        "key": "echoCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "echoResonance": {
+        "key": "echoResonance",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "echoPingPong": {
+        "key": "echoPingPong",
+        "label": "乒乓",
+        "type": "bool",
+        "default": false
+      },
+      "echoFatMode": {
+        "key": "echoFatMode",
+        "label": "厚模式",
+        "type": "bool",
+        "default": false
+      }
+    }
+  },
+  "gm": {
+    "id": "gm",
+    "name": "双振荡混合合成器",
+    "pages": [
+      {
+        "id": "filter",
+        "label": "滤波",
+        "controls": [
+          {
+            "key": "filterCutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "filterRes",
+            "label": "共振",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.1,
+            "default": 0.7,
+            "unit": ""
+          },
+          {
+            "key": "filterAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "filterDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "filterAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterKbd",
+            "label": "键位跟踪",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "filterKind",
+            "label": "类型",
+            "type": "choice",
+            "options": [
+              {
+                "value": "lp12",
+                "label": "低通 12 dB"
+              },
+              {
+                "value": "lp24",
+                "label": "低通 24 dB"
+              },
+              {
+                "value": "hp",
+                "label": "高通"
+              }
+            ],
+            "default": "lp12"
+          }
+        ]
+      },
+      {
+        "id": "osc",
+        "label": "振荡器",
+        "controls": [
+          {
+            "key": "waveA",
+            "label": "A 波形",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "triangle",
+                "label": "三角"
+              },
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "square",
+                "label": "方波"
+              },
+              {
+                "value": "pulse",
+                "label": "脉冲"
+              },
+              {
+                "value": "noise",
+                "label": "噪声"
+              }
+            ],
+            "default": "saw"
+          },
+          {
+            "key": "waveB",
+            "label": "B 波形",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "triangle",
+                "label": "三角"
+              },
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "square",
+                "label": "方波"
+              },
+              {
+                "value": "pulse",
+                "label": "脉冲"
+              },
+              {
+                "value": "noise",
+                "label": "噪声"
+              }
+            ],
+            "default": "square"
+          },
+          {
+            "key": "pitchB",
+            "label": "B 音高",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 1,
+            "default": 0,
+            "unit": "半音"
+          },
+          {
+            "key": "fineB",
+            "label": "B 微调",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 1,
+            "default": 0,
+            "unit": "音分"
+          },
+          {
+            "key": "phaseB",
+            "label": "B 相位",
+            "type": "number",
+            "min": 0,
+            "max": 360,
+            "step": 1,
+            "default": 0,
+            "unit": "°"
+          },
+          {
+            "key": "balance",
+            "label": "平衡",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "noise",
+            "label": "噪声",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "mod",
+        "label": "调制",
+        "controls": [
+          {
+            "key": "modAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 20,
+            "unit": "%"
+          },
+          {
+            "key": "modKind",
+            "label": "类型",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sync",
+                "label": "同步"
+              },
+              {
+                "value": "fm",
+                "label": "调频"
+              },
+              {
+                "value": "rm",
+                "label": "环形"
+              }
+            ],
+            "default": "sync"
+          },
+          {
+            "key": "modAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "modDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "modEgAmount",
+            "label": "包络量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "pbRange",
+            "label": "弯音范围",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "7",
+                "label": "7"
+              },
+              {
+                "value": "12",
+                "label": "12"
+              }
+            ],
+            "default": "2"
+          },
+          {
+            "key": "mwAmount",
+            "label": "调制轮量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "mwDest",
+            "label": "调制轮目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "filter",
+                "label": "滤波"
+              },
+              {
+                "value": "lfo",
+                "label": "低频调制"
+              },
+              {
+                "value": "oscMod",
+                "label": "振荡器调制"
+              }
+            ],
+            "default": "filter"
+          }
+        ]
+      },
+      {
+        "id": "level",
+        "label": "电平",
+        "controls": [
+          {
+            "key": "level",
+            "label": "电平",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 80,
+            "unit": "%"
+          },
+          {
+            "key": "pan",
+            "label": "声像",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "levelAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "levelDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "levelSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "levelRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          }
+        ]
+      },
+      {
+        "id": "eg",
+        "label": "包络",
+        "controls": [
+          {
+            "key": "egAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "egAttack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "egDecay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "egSustain",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "egRelease",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "egVelocity",
+            "label": "力度",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "egDest",
+            "label": "目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "filter",
+                "label": "滤波"
+              },
+              {
+                "value": "oscMod",
+                "label": "振荡器调制"
+              },
+              {
+                "value": "pitch",
+                "label": "音高"
+              }
+            ],
+            "default": "filter"
+          }
+        ]
+      },
+      {
+        "id": "lfo",
+        "label": "低频调制",
+        "controls": [
+          {
+            "key": "lfoAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "lfoShape",
+            "label": "波形",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "square",
+                "label": "方波"
+              }
+            ],
+            "default": "sine"
+          },
+          {
+            "key": "lfoDest",
+            "label": "目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "filter",
+                "label": "滤波"
+              },
+              {
+                "value": "osc",
+                "label": "振荡器"
+              },
+              {
+                "value": "pitch",
+                "label": "音高"
+              }
+            ],
+            "default": "filter"
+          },
+          {
+            "key": "lfoRate",
+            "label": "速率",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1/16",
+                "label": "1/16"
+              },
+              {
+                "value": "1/8",
+                "label": "1/8"
+              },
+              {
+                "value": "1/4",
+                "label": "1/4"
+              },
+              {
+                "value": "1/2",
+                "label": "1/2"
+              },
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              },
+              {
+                "value": "8",
+                "label": "8"
+              }
+            ],
+            "default": "1/4"
+          }
+        ]
+      },
+      {
+        "id": "voices",
+        "label": "声部",
+        "controls": [
+          {
+            "key": "transp",
+            "label": "移调",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 1,
+            "default": 0,
+            "unit": "半音"
+          },
+          {
+            "key": "slide",
+            "label": "滑音",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          },
+          {
+            "key": "choirDetune",
+            "label": "合唱失谐",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "choirStereo",
+            "label": "合唱立体声",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "mono",
+            "label": "单音",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "auto",
+            "label": "自动滑音",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "voices",
+            "label": "声部数",
+            "type": "choice",
+            "options": [
+              {
+                "value": "1",
+                "label": "1"
+              },
+              {
+                "value": "2",
+                "label": "2"
+              },
+              {
+                "value": "3",
+                "label": "3"
+              },
+              {
+                "value": "4",
+                "label": "4"
+              }
+            ],
+            "default": "1"
+          },
+          {
+            "key": "scale",
+            "label": "声部间隔",
+            "type": "choice",
+            "options": [
+              {
+                "value": "flat",
+                "label": "同度"
+              },
+              {
+                "value": "chord",
+                "label": "五度"
+              },
+              {
+                "value": "octave",
+                "label": "八度"
+              }
+            ],
+            "default": "flat"
+          }
+        ]
+      },
+      {
+        "id": "fx",
+        "label": "内部效果",
+        "tabs": [
+          {
+            "id": "1",
+            "label": "1",
+            "controls": [
+              {
+                "key": "fx1On",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "fx1Kind",
+                "label": "类型",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "dist",
+                    "label": "失真"
+                  },
+                  {
+                    "value": "flanger",
+                    "label": "镶边"
+                  },
+                  {
+                    "value": "phaser",
+                    "label": "移相"
+                  },
+                  {
+                    "value": "lpf",
+                    "label": "低通"
+                  },
+                  {
+                    "value": "hpf",
+                    "label": "高通"
+                  },
+                  {
+                    "value": "delay",
+                    "label": "延迟"
+                  },
+                  {
+                    "value": "reverb",
+                    "label": "混响"
+                  },
+                  {
+                    "value": "panner",
+                    "label": "声像"
+                  },
+                  {
+                    "value": "ringmod",
+                    "label": "环形调制"
+                  },
+                  {
+                    "value": "voxfilter",
+                    "label": "人声滤波"
+                  }
+                ],
+                "default": "dist"
+              },
+              {
+                "key": "fx1Amount",
+                "label": "调制量",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx1X",
+                "label": "X",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx1Y",
+                "label": "Y",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx1LfoRate",
+                "label": "调制速率",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1/16",
+                    "label": "1/16"
+                  },
+                  {
+                    "value": "1/8",
+                    "label": "1/8"
+                  },
+                  {
+                    "value": "1/4",
+                    "label": "1/4"
+                  },
+                  {
+                    "value": "1/2",
+                    "label": "1/2"
+                  },
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "1/4"
+              },
+              {
+                "key": "fx1LfoShape",
+                "label": "调制波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "label": "2",
+            "controls": [
+              {
+                "key": "fx2On",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "fx2Kind",
+                "label": "类型",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "dist",
+                    "label": "失真"
+                  },
+                  {
+                    "value": "flanger",
+                    "label": "镶边"
+                  },
+                  {
+                    "value": "phaser",
+                    "label": "移相"
+                  },
+                  {
+                    "value": "lpf",
+                    "label": "低通"
+                  },
+                  {
+                    "value": "hpf",
+                    "label": "高通"
+                  },
+                  {
+                    "value": "delay",
+                    "label": "延迟"
+                  },
+                  {
+                    "value": "reverb",
+                    "label": "混响"
+                  },
+                  {
+                    "value": "panner",
+                    "label": "声像"
+                  },
+                  {
+                    "value": "ringmod",
+                    "label": "环形调制"
+                  },
+                  {
+                    "value": "voxfilter",
+                    "label": "人声滤波"
+                  }
+                ],
+                "default": "dist"
+              },
+              {
+                "key": "fx2Amount",
+                "label": "调制量",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx2X",
+                "label": "X",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx2Y",
+                "label": "Y",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx2LfoRate",
+                "label": "调制速率",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1/16",
+                    "label": "1/16"
+                  },
+                  {
+                    "value": "1/8",
+                    "label": "1/8"
+                  },
+                  {
+                    "value": "1/4",
+                    "label": "1/4"
+                  },
+                  {
+                    "value": "1/2",
+                    "label": "1/2"
+                  },
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "1/4"
+              },
+              {
+                "key": "fx2LfoShape",
+                "label": "调制波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "label": "3",
+            "controls": [
+              {
+                "key": "fx3On",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "fx3Kind",
+                "label": "类型",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "dist",
+                    "label": "失真"
+                  },
+                  {
+                    "value": "flanger",
+                    "label": "镶边"
+                  },
+                  {
+                    "value": "phaser",
+                    "label": "移相"
+                  },
+                  {
+                    "value": "lpf",
+                    "label": "低通"
+                  },
+                  {
+                    "value": "hpf",
+                    "label": "高通"
+                  },
+                  {
+                    "value": "delay",
+                    "label": "延迟"
+                  },
+                  {
+                    "value": "reverb",
+                    "label": "混响"
+                  },
+                  {
+                    "value": "panner",
+                    "label": "声像"
+                  },
+                  {
+                    "value": "ringmod",
+                    "label": "环形调制"
+                  },
+                  {
+                    "value": "voxfilter",
+                    "label": "人声滤波"
+                  }
+                ],
+                "default": "dist"
+              },
+              {
+                "key": "fx3Amount",
+                "label": "调制量",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx3X",
+                "label": "X",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx3Y",
+                "label": "Y",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "fx3LfoRate",
+                "label": "调制速率",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "1/16",
+                    "label": "1/16"
+                  },
+                  {
+                    "value": "1/8",
+                    "label": "1/8"
+                  },
+                  {
+                    "value": "1/4",
+                    "label": "1/4"
+                  },
+                  {
+                    "value": "1/2",
+                    "label": "1/2"
+                  },
+                  {
+                    "value": "1",
+                    "label": "1"
+                  },
+                  {
+                    "value": "2",
+                    "label": "2"
+                  },
+                  {
+                    "value": "4",
+                    "label": "4"
+                  },
+                  {
+                    "value": "8",
+                    "label": "8"
+                  }
+                ],
+                "default": "1/4"
+              },
+              {
+                "key": "fx3LfoShape",
+                "label": "调制波形",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "sine",
+                    "label": "正弦"
+                  },
+                  {
+                    "value": "saw",
+                    "label": "锯齿"
+                  },
+                  {
+                    "value": "square",
+                    "label": "方波"
+                  }
+                ],
+                "default": "sine"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "filterCutoff": {
+        "key": "filterCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "filterRes": {
+        "key": "filterRes",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "filterAttack": {
+        "key": "filterAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "filterDecay": {
+        "key": "filterDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "filterAmount": {
+        "key": "filterAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterKbd": {
+        "key": "filterKbd",
+        "label": "键位跟踪",
+        "type": "bool",
+        "default": false
+      },
+      "filterKind": {
+        "key": "filterKind",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "lp12",
+            "label": "低通 12 dB"
+          },
+          {
+            "value": "lp24",
+            "label": "低通 24 dB"
+          },
+          {
+            "value": "hp",
+            "label": "高通"
+          }
+        ],
+        "default": "lp12"
+      },
+      "waveA": {
+        "key": "waveA",
+        "label": "A 波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "pulse",
+            "label": "脉冲"
+          },
+          {
+            "value": "noise",
+            "label": "噪声"
+          }
+        ],
+        "default": "saw"
+      },
+      "waveB": {
+        "key": "waveB",
+        "label": "B 波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "triangle",
+            "label": "三角"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          },
+          {
+            "value": "pulse",
+            "label": "脉冲"
+          },
+          {
+            "value": "noise",
+            "label": "噪声"
+          }
+        ],
+        "default": "square"
+      },
+      "pitchB": {
+        "key": "pitchB",
+        "label": "B 音高",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "fineB": {
+        "key": "fineB",
+        "label": "B 微调",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 1,
+        "default": 0,
+        "unit": "音分"
+      },
+      "phaseB": {
+        "key": "phaseB",
+        "label": "B 相位",
+        "type": "number",
+        "min": 0,
+        "max": 360,
+        "step": 1,
+        "default": 0,
+        "unit": "°"
+      },
+      "balance": {
+        "key": "balance",
+        "label": "平衡",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "noise": {
+        "key": "noise",
+        "label": "噪声",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "modAmount": {
+        "key": "modAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 20,
+        "unit": "%"
+      },
+      "modKind": {
+        "key": "modKind",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sync",
+            "label": "同步"
+          },
+          {
+            "value": "fm",
+            "label": "调频"
+          },
+          {
+            "value": "rm",
+            "label": "环形"
+          }
+        ],
+        "default": "sync"
+      },
+      "modAttack": {
+        "key": "modAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "modDecay": {
+        "key": "modDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "modEgAmount": {
+        "key": "modEgAmount",
+        "label": "包络量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "pbRange": {
+        "key": "pbRange",
+        "label": "弯音范围",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "7",
+            "label": "7"
+          },
+          {
+            "value": "12",
+            "label": "12"
+          }
+        ],
+        "default": "2"
+      },
+      "mwAmount": {
+        "key": "mwAmount",
+        "label": "调制轮量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "mwDest": {
+        "key": "mwDest",
+        "label": "调制轮目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "lfo",
+            "label": "低频调制"
+          },
+          {
+            "value": "oscMod",
+            "label": "振荡器调制"
+          }
+        ],
+        "default": "filter"
+      },
+      "level": {
+        "key": "level",
+        "label": "电平",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 80,
+        "unit": "%"
+      },
+      "pan": {
+        "key": "pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "levelAttack": {
+        "key": "levelAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "levelDecay": {
+        "key": "levelDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "levelSustain": {
+        "key": "levelSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "levelRelease": {
+        "key": "levelRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "egAmount": {
+        "key": "egAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "egAttack": {
+        "key": "egAttack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "egDecay": {
+        "key": "egDecay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "egSustain": {
+        "key": "egSustain",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "egRelease": {
+        "key": "egRelease",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "egVelocity": {
+        "key": "egVelocity",
+        "label": "力度",
+        "type": "bool",
+        "default": false
+      },
+      "egDest": {
+        "key": "egDest",
+        "label": "目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "oscMod",
+            "label": "振荡器调制"
+          },
+          {
+            "value": "pitch",
+            "label": "音高"
+          }
+        ],
+        "default": "filter"
+      },
+      "lfoAmount": {
+        "key": "lfoAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoShape": {
+        "key": "lfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "lfoDest": {
+        "key": "lfoDest",
+        "label": "目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "osc",
+            "label": "振荡器"
+          },
+          {
+            "value": "pitch",
+            "label": "音高"
+          }
+        ],
+        "default": "filter"
+      },
+      "lfoRate": {
+        "key": "lfoRate",
+        "label": "速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "transp": {
+        "key": "transp",
+        "label": "移调",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "slide": {
+        "key": "slide",
+        "label": "滑音",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "choirDetune": {
+        "key": "choirDetune",
+        "label": "合唱失谐",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "choirStereo": {
+        "key": "choirStereo",
+        "label": "合唱立体声",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "mono": {
+        "key": "mono",
+        "label": "单音",
+        "type": "bool",
+        "default": false
+      },
+      "auto": {
+        "key": "auto",
+        "label": "自动滑音",
+        "type": "bool",
+        "default": false
+      },
+      "voices": {
+        "key": "voices",
+        "label": "声部数",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "3",
+            "label": "3"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          }
+        ],
+        "default": "1"
+      },
+      "scale": {
+        "key": "scale",
+        "label": "声部间隔",
+        "type": "choice",
+        "options": [
+          {
+            "value": "flat",
+            "label": "同度"
+          },
+          {
+            "value": "chord",
+            "label": "五度"
+          },
+          {
+            "value": "octave",
+            "label": "八度"
+          }
+        ],
+        "default": "flat"
+      },
+      "fx1On": {
+        "key": "fx1On",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "fx1Kind": {
+        "key": "fx1Kind",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "dist",
+            "label": "失真"
+          },
+          {
+            "value": "flanger",
+            "label": "镶边"
+          },
+          {
+            "value": "phaser",
+            "label": "移相"
+          },
+          {
+            "value": "lpf",
+            "label": "低通"
+          },
+          {
+            "value": "hpf",
+            "label": "高通"
+          },
+          {
+            "value": "delay",
+            "label": "延迟"
+          },
+          {
+            "value": "reverb",
+            "label": "混响"
+          },
+          {
+            "value": "panner",
+            "label": "声像"
+          },
+          {
+            "value": "ringmod",
+            "label": "环形调制"
+          },
+          {
+            "value": "voxfilter",
+            "label": "人声滤波"
+          }
+        ],
+        "default": "dist"
+      },
+      "fx1Amount": {
+        "key": "fx1Amount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx1X": {
+        "key": "fx1X",
+        "label": "X",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx1Y": {
+        "key": "fx1Y",
+        "label": "Y",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx1LfoRate": {
+        "key": "fx1LfoRate",
+        "label": "调制速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "fx1LfoShape": {
+        "key": "fx1LfoShape",
+        "label": "调制波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "fx2On": {
+        "key": "fx2On",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "fx2Kind": {
+        "key": "fx2Kind",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "dist",
+            "label": "失真"
+          },
+          {
+            "value": "flanger",
+            "label": "镶边"
+          },
+          {
+            "value": "phaser",
+            "label": "移相"
+          },
+          {
+            "value": "lpf",
+            "label": "低通"
+          },
+          {
+            "value": "hpf",
+            "label": "高通"
+          },
+          {
+            "value": "delay",
+            "label": "延迟"
+          },
+          {
+            "value": "reverb",
+            "label": "混响"
+          },
+          {
+            "value": "panner",
+            "label": "声像"
+          },
+          {
+            "value": "ringmod",
+            "label": "环形调制"
+          },
+          {
+            "value": "voxfilter",
+            "label": "人声滤波"
+          }
+        ],
+        "default": "dist"
+      },
+      "fx2Amount": {
+        "key": "fx2Amount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx2X": {
+        "key": "fx2X",
+        "label": "X",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx2Y": {
+        "key": "fx2Y",
+        "label": "Y",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx2LfoRate": {
+        "key": "fx2LfoRate",
+        "label": "调制速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "fx2LfoShape": {
+        "key": "fx2LfoShape",
+        "label": "调制波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "fx3On": {
+        "key": "fx3On",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "fx3Kind": {
+        "key": "fx3Kind",
+        "label": "类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "dist",
+            "label": "失真"
+          },
+          {
+            "value": "flanger",
+            "label": "镶边"
+          },
+          {
+            "value": "phaser",
+            "label": "移相"
+          },
+          {
+            "value": "lpf",
+            "label": "低通"
+          },
+          {
+            "value": "hpf",
+            "label": "高通"
+          },
+          {
+            "value": "delay",
+            "label": "延迟"
+          },
+          {
+            "value": "reverb",
+            "label": "混响"
+          },
+          {
+            "value": "panner",
+            "label": "声像"
+          },
+          {
+            "value": "ringmod",
+            "label": "环形调制"
+          },
+          {
+            "value": "voxfilter",
+            "label": "人声滤波"
+          }
+        ],
+        "default": "dist"
+      },
+      "fx3Amount": {
+        "key": "fx3Amount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx3X": {
+        "key": "fx3X",
+        "label": "X",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx3Y": {
+        "key": "fx3Y",
+        "label": "Y",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "fx3LfoRate": {
+        "key": "fx3LfoRate",
+        "label": "调制速率",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/16",
+            "label": "1/16"
+          },
+          {
+            "value": "1/8",
+            "label": "1/8"
+          },
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "1",
+            "label": "1"
+          },
+          {
+            "value": "2",
+            "label": "2"
+          },
+          {
+            "value": "4",
+            "label": "4"
+          },
+          {
+            "value": "8",
+            "label": "8"
+          }
+        ],
+        "default": "1/4"
+      },
+      "fx3LfoShape": {
+        "key": "fx3LfoShape",
+        "label": "调制波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      }
+    }
+  },
+  "mini": {
+    "id": "mini",
+    "name": "精简合成器",
+    "pages": [
+      {
+        "id": "osc",
+        "label": "振荡器",
+        "controls": [
+          {
+            "key": "oscKind",
+            "label": "振荡器类型",
+            "type": "choice",
+            "options": [
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "sawSaw",
+                "label": "双锯齿"
+              },
+              {
+                "value": "pulse",
+                "label": "脉冲"
+              },
+              {
+                "value": "squareSaw",
+                "label": "方波 + 锯齿"
+              },
+              {
+                "value": "squareSquare",
+                "label": "双方波"
+              },
+              {
+                "value": "superSaw",
+                "label": "多锯齿"
+              },
+              {
+                "value": "bell",
+                "label": "钟形"
+              },
+              {
+                "value": "deafSaw",
+                "label": "梳状锯齿"
+              },
+              {
+                "value": "spreadOct",
+                "label": "八度展开"
+              },
+              {
+                "value": "spreadFifth",
+                "label": "五度展开"
+              }
+            ],
+            "default": "saw"
+          },
+          {
+            "key": "modifier",
+            "label": "调制器",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "noise",
+            "label": "噪声",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "transp",
+            "label": "移调",
+            "type": "number",
+            "min": -12,
+            "max": 12,
+            "step": 1,
+            "default": 0,
+            "unit": "半音"
+          }
+        ]
+      },
+      {
+        "id": "filter",
+        "label": "滤波",
+        "controls": [
+          {
+            "key": "filterCutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 20000,
+            "step": 10,
+            "default": 18000,
+            "unit": "Hz"
+          },
+          {
+            "key": "filterKbd",
+            "label": "键位跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterVel",
+            "label": "力度跟踪",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "filterRes",
+            "label": "共振",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.1,
+            "default": 0.7,
+            "unit": ""
+          }
+        ]
+      },
+      {
+        "id": "fltEg",
+        "label": "滤波包络",
+        "controls": [
+          {
+            "key": "fltAtk",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "fltDec",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "fltSus",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "fltRel",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "fltAmnt",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "lfo",
+        "label": "低频调制",
+        "controls": [
+          {
+            "key": "lfoAmnt",
+            "label": "调制量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "lfoRate",
+            "label": "速率",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "lfoShape",
+            "label": "波形",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "square",
+                "label": "方波"
+              }
+            ],
+            "default": "sine"
+          },
+          {
+            "key": "lfoDest",
+            "label": "目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "filter",
+                "label": "滤波"
+              },
+              {
+                "value": "frequency",
+                "label": "音高"
+              },
+              {
+                "value": "modifier",
+                "label": "调制器"
+              }
+            ],
+            "default": "filter"
+          },
+          {
+            "key": "mw",
+            "label": "调制轮量",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "mwDest",
+            "label": "调制轮目标",
+            "type": "choice",
+            "options": [
+              {
+                "value": "filter",
+                "label": "滤波"
+              },
+              {
+                "value": "frequency",
+                "label": "音高"
+              },
+              {
+                "value": "modifier",
+                "label": "调制器"
+              }
+            ],
+            "default": "filter"
+          }
+        ]
+      },
+      {
+        "id": "master",
+        "label": "主控",
+        "controls": [
+          {
+            "key": "masterAtk",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.005,
+            "unit": "s"
+          },
+          {
+            "key": "masterDec",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "masterSus",
+            "label": "延音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "masterRel",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.25,
+            "unit": "s"
+          },
+          {
+            "key": "voiceMode",
+            "label": "声部模式",
+            "type": "choice",
+            "options": [
+              {
+                "value": "poly",
+                "label": "复音"
+              },
+              {
+                "value": "mono",
+                "label": "单音"
+              },
+              {
+                "value": "lead",
+                "label": "主音"
+              }
+            ],
+            "default": "poly"
+          },
+          {
+            "key": "slide",
+            "label": "滑音",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          }
+        ]
+      },
+      {
+        "id": "fx",
+        "label": "内部效果",
+        "tabs": [
+          {
+            "id": "dist",
+            "label": "失真",
+            "controls": [
+              {
+                "key": "distOn",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "distDrive",
+                "label": "驱动",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "distDecim",
+                "label": "降采样",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "delay",
+            "label": "延迟",
+            "controls": [
+              {
+                "key": "delayOn",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "delayFdbk",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "delayFlt",
+                "label": "滤波",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "delayMix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 25,
+                "unit": "%"
+              },
+              {
+                "key": "delayTime",
+                "label": "时间",
+                "type": "number",
+                "min": 0,
+                "max": 2,
+                "step": 0.001,
+                "default": 0.25,
+                "unit": "s"
+              }
+            ]
+          },
+          {
+            "id": "chorus",
+            "label": "合唱",
+            "controls": [
+              {
+                "key": "chorusOn",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "chorusRate",
+                "label": "速率",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "chorusDepth",
+                "label": "深度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "chorusMix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 30,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "phaser",
+            "label": "移相",
+            "controls": [
+              {
+                "key": "phaserOn",
+                "label": "启用",
+                "type": "bool",
+                "default": false
+              },
+              {
+                "key": "phaserSpeed",
+                "label": "速度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "phaserWidth",
+                "label": "宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "phaserFdbk",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "phaserFreq",
+                "label": "中心频率",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 50,
+                "unit": "%"
+              },
+              {
+                "key": "phaserMix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 30,
+                "unit": "%"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "oscKind": {
+        "key": "oscKind",
+        "label": "振荡器类型",
+        "type": "choice",
+        "options": [
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "sawSaw",
+            "label": "双锯齿"
+          },
+          {
+            "value": "pulse",
+            "label": "脉冲"
+          },
+          {
+            "value": "squareSaw",
+            "label": "方波 + 锯齿"
+          },
+          {
+            "value": "squareSquare",
+            "label": "双方波"
+          },
+          {
+            "value": "superSaw",
+            "label": "多锯齿"
+          },
+          {
+            "value": "bell",
+            "label": "钟形"
+          },
+          {
+            "value": "deafSaw",
+            "label": "梳状锯齿"
+          },
+          {
+            "value": "spreadOct",
+            "label": "八度展开"
+          },
+          {
+            "value": "spreadFifth",
+            "label": "五度展开"
+          }
+        ],
+        "default": "saw"
+      },
+      "modifier": {
+        "key": "modifier",
+        "label": "调制器",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "noise": {
+        "key": "noise",
+        "label": "噪声",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "transp": {
+        "key": "transp",
+        "label": "移调",
+        "type": "number",
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "default": 0,
+        "unit": "半音"
+      },
+      "filterCutoff": {
+        "key": "filterCutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 20000,
+        "step": 10,
+        "default": 18000,
+        "unit": "Hz"
+      },
+      "filterKbd": {
+        "key": "filterKbd",
+        "label": "键位跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterVel": {
+        "key": "filterVel",
+        "label": "力度跟踪",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "filterRes": {
+        "key": "filterRes",
+        "label": "共振",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.1,
+        "default": 0.7,
+        "unit": ""
+      },
+      "fltAtk": {
+        "key": "fltAtk",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "fltDec": {
+        "key": "fltDec",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "fltSus": {
+        "key": "fltSus",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "fltRel": {
+        "key": "fltRel",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "fltAmnt": {
+        "key": "fltAmnt",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoAmnt": {
+        "key": "lfoAmnt",
+        "label": "调制量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "lfoRate": {
+        "key": "lfoRate",
+        "label": "速率",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "lfoShape": {
+        "key": "lfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "lfoDest": {
+        "key": "lfoDest",
+        "label": "目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "frequency",
+            "label": "音高"
+          },
+          {
+            "value": "modifier",
+            "label": "调制器"
+          }
+        ],
+        "default": "filter"
+      },
+      "mw": {
+        "key": "mw",
+        "label": "调制轮量",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "mwDest": {
+        "key": "mwDest",
+        "label": "调制轮目标",
+        "type": "choice",
+        "options": [
+          {
+            "value": "filter",
+            "label": "滤波"
+          },
+          {
+            "value": "frequency",
+            "label": "音高"
+          },
+          {
+            "value": "modifier",
+            "label": "调制器"
+          }
+        ],
+        "default": "filter"
+      },
+      "masterAtk": {
+        "key": "masterAtk",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.005,
+        "unit": "s"
+      },
+      "masterDec": {
+        "key": "masterDec",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "masterSus": {
+        "key": "masterSus",
+        "label": "延音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "masterRel": {
+        "key": "masterRel",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "voiceMode": {
+        "key": "voiceMode",
+        "label": "声部模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "poly",
+            "label": "复音"
+          },
+          {
+            "value": "mono",
+            "label": "单音"
+          },
+          {
+            "value": "lead",
+            "label": "主音"
+          }
+        ],
+        "default": "poly"
+      },
+      "slide": {
+        "key": "slide",
+        "label": "滑音",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "distOn": {
+        "key": "distOn",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "distDrive": {
+        "key": "distDrive",
+        "label": "驱动",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "distDecim": {
+        "key": "distDecim",
+        "label": "降采样",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "delayOn": {
+        "key": "delayOn",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "delayFdbk": {
+        "key": "delayFdbk",
+        "label": "反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "delayFlt": {
+        "key": "delayFlt",
+        "label": "滤波",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "delayMix": {
+        "key": "delayMix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 25,
+        "unit": "%"
+      },
+      "delayTime": {
+        "key": "delayTime",
+        "label": "时间",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0.25,
+        "unit": "s"
+      },
+      "chorusOn": {
+        "key": "chorusOn",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "chorusRate": {
+        "key": "chorusRate",
+        "label": "速率",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "chorusDepth": {
+        "key": "chorusDepth",
+        "label": "深度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "chorusMix": {
+        "key": "chorusMix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "phaserOn": {
+        "key": "phaserOn",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "phaserSpeed": {
+        "key": "phaserSpeed",
+        "label": "速度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "phaserWidth": {
+        "key": "phaserWidth",
+        "label": "宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "phaserFdbk": {
+        "key": "phaserFdbk",
+        "label": "反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "phaserFreq": {
+        "key": "phaserFreq",
+        "label": "中心频率",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "phaserMix": {
+        "key": "phaserMix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      }
+    }
+  },
+  "tb": {
+    "id": "tb",
+    "name": "酸性低音合成器",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主控",
+        "controls": [
+          {
+            "key": "cutoff",
+            "label": "截止",
+            "type": "number",
+            "min": 20,
+            "max": 10000,
+            "step": 10,
+            "default": 800,
+            "unit": "Hz"
+          },
+          {
+            "key": "reso",
+            "label": "共振",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 60,
+            "unit": "%"
+          },
+          {
+            "key": "envMod",
+            "label": "包络调制",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "decay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0.2,
+            "unit": "s"
+          },
+          {
+            "key": "accent",
+            "label": "重音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 60,
+            "unit": "%"
+          },
+          {
+            "key": "waveform",
+            "label": "波形",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "distortion",
+        "label": "失真",
+        "controls": [
+          {
+            "key": "distOn",
+            "label": "启用",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "driveHp",
+            "label": "驱动前高通",
+            "type": "number",
+            "min": 20,
+            "max": 2000,
+            "step": 10,
+            "default": 100,
+            "unit": "Hz"
+          },
+          {
+            "key": "drive",
+            "label": "驱动",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "driveVol",
+            "label": "驱动音量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "pulseWidth",
+        "label": "脉冲宽度",
+        "controls": [
+          {
+            "key": "pw",
+            "label": "脉冲宽度",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 60,
+            "unit": "%"
+          },
+          {
+            "key": "lfoSpeed",
+            "label": "低频速度",
+            "type": "number",
+            "min": 0.01,
+            "max": 20,
+            "step": 0.01,
+            "default": 1,
+            "unit": "Hz"
+          },
+          {
+            "key": "lfoPw",
+            "label": "低频到脉冲宽度",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 20,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "cutoff": {
+        "key": "cutoff",
+        "label": "截止",
+        "type": "number",
+        "min": 20,
+        "max": 10000,
+        "step": 10,
+        "default": 800,
+        "unit": "Hz"
+      },
+      "reso": {
+        "key": "reso",
+        "label": "共振",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 60,
+        "unit": "%"
+      },
+      "envMod": {
+        "key": "envMod",
+        "label": "包络调制",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "decay": {
+        "key": "decay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0.2,
+        "unit": "s"
+      },
+      "accent": {
+        "key": "accent",
+        "label": "重音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 60,
+        "unit": "%"
+      },
+      "waveform": {
+        "key": "waveform",
+        "label": "波形",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "distOn": {
+        "key": "distOn",
+        "label": "启用",
+        "type": "bool",
+        "default": false
+      },
+      "driveHp": {
+        "key": "driveHp",
+        "label": "驱动前高通",
+        "type": "number",
+        "min": 20,
+        "max": 2000,
+        "step": 10,
+        "default": 100,
+        "unit": "Hz"
+      },
+      "drive": {
+        "key": "drive",
+        "label": "驱动",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "driveVol": {
+        "key": "driveVol",
+        "label": "驱动音量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "pw": {
+        "key": "pw",
+        "label": "脉冲宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 60,
+        "unit": "%"
+      },
+      "lfoSpeed": {
+        "key": "lfoSpeed",
+        "label": "低频速度",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "lfoPw": {
+        "key": "lfoPw",
+        "label": "低频到脉冲宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 20,
+        "unit": "%"
+      }
+    }
+  }
+};
+    const FX_TYPES = {
+  "reverb": {
+    "id": "reverb",
+    "name": "空间混响",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "decay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0.1,
+            "max": 20,
+            "step": 0.01,
+            "default": 2,
+            "unit": "s"
+          },
+          {
+            "key": "highDamp",
+            "label": "高频阻尼",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 40,
+            "unit": "%"
+          },
+          {
+            "key": "mix",
+            "label": "混合",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          },
+          {
+            "key": "earlyRefl",
+            "label": "早期反射",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          },
+          {
+            "key": "roomSize",
+            "label": "房间大小",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "tune",
+        "label": "调音",
+        "controls": [
+          {
+            "key": "predelay",
+            "label": "预延迟",
+            "type": "number",
+            "min": 0,
+            "max": 0.5,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "diffusion",
+            "label": "扩散",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "width",
+            "label": "宽度",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "key": "loCut",
+            "label": "低切",
+            "type": "number",
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "default": 100,
+            "unit": "Hz"
+          },
+          {
+            "key": "hiCut",
+            "label": "高切",
+            "type": "number",
+            "min": 1000,
+            "max": 20000,
+            "step": 10,
+            "default": 12000,
+            "unit": "Hz"
+          },
+          {
+            "key": "modSpeed",
+            "label": "调制速度",
+            "type": "number",
+            "min": 0.01,
+            "max": 5,
+            "step": 0.01,
+            "default": 0.5,
+            "unit": "Hz"
+          },
+          {
+            "key": "modAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 10,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "mixer",
+        "label": "混合",
+        "controls": [
+          {
+            "key": "wetLevel",
+            "label": "湿声电平",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "dryLevel",
+            "label": "干声电平",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "key": "revPan",
+            "label": "混响声像",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "decay": {
+        "key": "decay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0.1,
+        "max": 20,
+        "step": 0.01,
+        "default": 2,
+        "unit": "s"
+      },
+      "highDamp": {
+        "key": "highDamp",
+        "label": "高频阻尼",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "mix": {
+        "key": "mix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "earlyRefl": {
+        "key": "earlyRefl",
+        "label": "早期反射",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "roomSize": {
+        "key": "roomSize",
+        "label": "房间大小",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "predelay": {
+        "key": "predelay",
+        "label": "预延迟",
+        "type": "number",
+        "min": 0,
+        "max": 0.5,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "diffusion": {
+        "key": "diffusion",
+        "label": "扩散",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "width": {
+        "key": "width",
+        "label": "宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "loCut": {
+        "key": "loCut",
+        "label": "低切",
+        "type": "number",
+        "min": 20,
+        "max": 1000,
+        "step": 1,
+        "default": 100,
+        "unit": "Hz"
+      },
+      "hiCut": {
+        "key": "hiCut",
+        "label": "高切",
+        "type": "number",
+        "min": 1000,
+        "max": 20000,
+        "step": 10,
+        "default": 12000,
+        "unit": "Hz"
+      },
+      "modSpeed": {
+        "key": "modSpeed",
+        "label": "调制速度",
+        "type": "number",
+        "min": 0.01,
+        "max": 5,
+        "step": 0.01,
+        "default": 0.5,
+        "unit": "Hz"
+      },
+      "modAmount": {
+        "key": "modAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 10,
+        "unit": "%"
+      },
+      "wetLevel": {
+        "key": "wetLevel",
+        "label": "湿声电平",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "dryLevel": {
+        "key": "dryLevel",
+        "label": "干声电平",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "revPan": {
+        "key": "revPan",
+        "label": "混响声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "reverb2": {
+    "id": "reverb2",
+    "name": "立体声混响",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "highCut",
+            "label": "高切",
+            "type": "number",
+            "min": 1000,
+            "max": 20000,
+            "step": 10,
+            "default": 12000,
+            "unit": "Hz"
+          },
+          {
+            "key": "lowCut",
+            "label": "低切",
+            "type": "number",
+            "min": 20,
+            "max": 1000,
+            "step": 1,
+            "default": 100,
+            "unit": "Hz"
+          },
+          {
+            "key": "size",
+            "label": "大小",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "decay",
+            "label": "衰减",
+            "type": "number",
+            "min": 0.1,
+            "max": 30,
+            "step": 0.01,
+            "default": 2.5,
+            "unit": "s"
+          },
+          {
+            "key": "dry",
+            "label": "干声",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "key": "er",
+            "label": "早期反射",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          },
+          {
+            "key": "wet",
+            "label": "湿声",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "diffusion",
+            "label": "扩散",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "damping",
+            "label": "阻尼",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 40,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "tune",
+        "label": "调音",
+        "controls": [
+          {
+            "key": "sideInput",
+            "label": "侧输入",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "delay",
+            "label": "延迟",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.02,
+            "unit": "s"
+          },
+          {
+            "key": "tempo",
+            "label": "节拍同步",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "modAmount",
+            "label": "调制量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 10,
+            "unit": "%"
+          },
+          {
+            "key": "bass",
+            "label": "低频",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "separation",
+            "label": "分离度",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "key": "modSpeed",
+            "label": "调制速度",
+            "type": "number",
+            "min": 0.01,
+            "max": 5,
+            "step": 0.01,
+            "default": 0.5,
+            "unit": "Hz"
+          },
+          {
+            "key": "cross",
+            "label": "分频点",
+            "type": "number",
+            "min": 20,
+            "max": 2000,
+            "step": 1,
+            "default": 150,
+            "unit": "Hz"
+          },
+          {
+            "key": "pan",
+            "label": "声像",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "highCut": {
+        "key": "highCut",
+        "label": "高切",
+        "type": "number",
+        "min": 1000,
+        "max": 20000,
+        "step": 10,
+        "default": 12000,
+        "unit": "Hz"
+      },
+      "lowCut": {
+        "key": "lowCut",
+        "label": "低切",
+        "type": "number",
+        "min": 20,
+        "max": 1000,
+        "step": 1,
+        "default": 100,
+        "unit": "Hz"
+      },
+      "size": {
+        "key": "size",
+        "label": "大小",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "decay": {
+        "key": "decay",
+        "label": "衰减",
+        "type": "number",
+        "min": 0.1,
+        "max": 30,
+        "step": 0.01,
+        "default": 2.5,
+        "unit": "s"
+      },
+      "dry": {
+        "key": "dry",
+        "label": "干声",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "er": {
+        "key": "er",
+        "label": "早期反射",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "wet": {
+        "key": "wet",
+        "label": "湿声",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "diffusion": {
+        "key": "diffusion",
+        "label": "扩散",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "damping": {
+        "key": "damping",
+        "label": "阻尼",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "sideInput": {
+        "key": "sideInput",
+        "label": "侧输入",
+        "type": "bool",
+        "default": false
+      },
+      "delay": {
+        "key": "delay",
+        "label": "延迟",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.02,
+        "unit": "s"
+      },
+      "tempo": {
+        "key": "tempo",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "modAmount": {
+        "key": "modAmount",
+        "label": "调制量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 10,
+        "unit": "%"
+      },
+      "bass": {
+        "key": "bass",
+        "label": "低频",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "separation": {
+        "key": "separation",
+        "label": "分离度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "modSpeed": {
+        "key": "modSpeed",
+        "label": "调制速度",
+        "type": "number",
+        "min": 0.01,
+        "max": 5,
+        "step": 0.01,
+        "default": 0.5,
+        "unit": "Hz"
+      },
+      "cross": {
+        "key": "cross",
+        "label": "分频点",
+        "type": "number",
+        "min": 20,
+        "max": 2000,
+        "step": 1,
+        "default": 150,
+        "unit": "Hz"
+      },
+      "pan": {
+        "key": "pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "tapeDelay": {
+    "id": "tapeDelay",
+    "name": "磁带回声",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "time",
+            "label": "时间",
+            "type": "number",
+            "min": 0.01,
+            "max": 2,
+            "step": 0.001,
+            "default": 0.3,
+            "unit": "s"
+          },
+          {
+            "key": "fdbk",
+            "label": "反馈",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 35,
+            "unit": "%"
+          },
+          {
+            "key": "async",
+            "label": "错位",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          },
+          {
+            "key": "mix",
+            "label": "混合",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 30,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "time": {
+        "key": "time",
+        "label": "时间",
+        "type": "number",
+        "min": 0.01,
+        "max": 2,
+        "step": 0.001,
+        "default": 0.3,
+        "unit": "s"
+      },
+      "fdbk": {
+        "key": "fdbk",
+        "label": "反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 35,
+        "unit": "%"
+      },
+      "async": {
+        "key": "async",
+        "label": "错位",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "mix": {
+        "key": "mix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      }
+    }
+  },
+  "tranceDelay": {
+    "id": "tranceDelay",
+    "name": "节拍回声",
+    "pages": [
+      {
+        "id": "main",
+        "label": "模式",
+        "tabs": [
+          {
+            "id": "stereo",
+            "label": "立体声",
+            "controls": [
+              {
+                "key": "feedback",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "filter",
+                "label": "滤波",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "mix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 30,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "pingpong",
+            "label": "乒乓",
+            "controls": [
+              {
+                "key": "inputPan",
+                "label": "输入声像",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "feedback",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "filter",
+                "label": "滤波",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "mix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 30,
+                "unit": "%"
+              }
+            ]
+          },
+          {
+            "id": "mirror",
+            "label": "镜像",
+            "controls": [
+              {
+                "key": "feedback",
+                "label": "反馈",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 40,
+                "unit": "%"
+              },
+              {
+                "key": "filter",
+                "label": "滤波",
+                "type": "number",
+                "min": -100,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "mix",
+                "label": "混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 30,
+                "unit": "%"
+              }
+            ]
+          }
+        ],
+        "tabParam": "mode",
+        "tabLabel": "模式"
+      }
+    ],
+    "presets": [],
+    "header": [
+      {
+        "key": "timeSig",
+        "label": "时值",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "3/8",
+            "label": "3/8"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "3/4",
+            "label": "3/4"
+          },
+          {
+            "value": "1/1",
+            "label": "1/1"
+          }
+        ],
+        "default": "3/4"
+      }
+    ],
+    "params": {
+      "timeSig": {
+        "key": "timeSig",
+        "label": "时值",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1/4",
+            "label": "1/4"
+          },
+          {
+            "value": "3/8",
+            "label": "3/8"
+          },
+          {
+            "value": "1/2",
+            "label": "1/2"
+          },
+          {
+            "value": "3/4",
+            "label": "3/4"
+          },
+          {
+            "value": "1/1",
+            "label": "1/1"
+          }
+        ],
+        "default": "3/4"
+      },
+      "feedback": {
+        "key": "feedback",
+        "label": "反馈",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "filter": {
+        "key": "filter",
+        "label": "滤波",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "mix": {
+        "key": "mix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 30,
+        "unit": "%"
+      },
+      "inputPan": {
+        "key": "inputPan",
+        "label": "输入声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "mode": {
+        "key": "mode",
+        "label": "模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "stereo",
+            "label": "立体声"
+          },
+          {
+            "value": "pingpong",
+            "label": "乒乓"
+          },
+          {
+            "value": "mirror",
+            "label": "镜像"
+          }
+        ],
+        "default": "stereo"
+      }
+    }
+  },
+  "autoduck": {
+    "id": "autoduck",
+    "name": "节拍闪避",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "curveShape",
+            "label": "曲线形状",
+            "type": "choice",
+            "options": [
+              {
+                "value": "accel",
+                "label": "加速"
+              },
+              {
+                "value": "accel2",
+                "label": "加速 2"
+              },
+              {
+                "value": "decel",
+                "label": "减速"
+              },
+              {
+                "value": "decel2",
+                "label": "减速 2"
+              },
+              {
+                "value": "scurve",
+                "label": "S 曲线"
+              },
+              {
+                "value": "scurve2",
+                "label": "S 曲线 2"
+              }
+            ],
+            "default": "accel"
+          },
+          {
+            "key": "attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 20,
+            "unit": "%"
+          },
+          {
+            "key": "hold",
+            "label": "保持",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 10,
+            "unit": "%"
+          },
+          {
+            "key": "ducking",
+            "label": "闪避量",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 70,
+            "unit": "%"
+          },
+          {
+            "key": "curve",
+            "label": "曲线",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "time",
+            "label": "时间",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "shift",
+            "label": "偏移",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "curveShape": {
+        "key": "curveShape",
+        "label": "曲线形状",
+        "type": "choice",
+        "options": [
+          {
+            "value": "accel",
+            "label": "加速"
+          },
+          {
+            "value": "accel2",
+            "label": "加速 2"
+          },
+          {
+            "value": "decel",
+            "label": "减速"
+          },
+          {
+            "value": "decel2",
+            "label": "减速 2"
+          },
+          {
+            "value": "scurve",
+            "label": "S 曲线"
+          },
+          {
+            "value": "scurve2",
+            "label": "S 曲线 2"
+          }
+        ],
+        "default": "accel"
+      },
+      "attack": {
+        "key": "attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 20,
+        "unit": "%"
+      },
+      "hold": {
+        "key": "hold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 10,
+        "unit": "%"
+      },
+      "ducking": {
+        "key": "ducking",
+        "label": "闪避量",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 70,
+        "unit": "%"
+      },
+      "curve": {
+        "key": "curve",
+        "label": "曲线",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "time": {
+        "key": "time",
+        "label": "时间",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "shift": {
+        "key": "shift",
+        "label": "偏移",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "compressor": {
+    "id": "compressor",
+    "name": "动态压缩",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "inputGain",
+            "label": "输入增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "thresh",
+            "label": "阈值",
+            "type": "number",
+            "min": -60,
+            "max": 0,
+            "step": 0.1,
+            "default": -18,
+            "unit": "dB"
+          },
+          {
+            "key": "ratio",
+            "label": "压缩比",
+            "type": "number",
+            "min": 1,
+            "max": 20,
+            "step": 0.1,
+            "default": 4,
+            "unit": ""
+          },
+          {
+            "key": "attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "hold",
+            "label": "保持",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          },
+          {
+            "key": "release",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.2,
+            "unit": "s"
+          },
+          {
+            "key": "level",
+            "label": "电平",
+            "type": "number",
+            "min": -20,
+            "max": 20,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "autoGain",
+            "label": "自动增益",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "type": "group",
+            "label": "电平表",
+            "controls": [
+              {
+                "type": "meter",
+                "label": "增益衰减",
+                "key": "gr",
+                "unit": "dB"
+              },
+              {
+                "type": "meter",
+                "label": "输入",
+                "key": "in",
+                "unit": "dB"
+              },
+              {
+                "type": "meter",
+                "label": "输出",
+                "key": "out",
+                "unit": "dB"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "inputGain": {
+        "key": "inputGain",
+        "label": "输入增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "thresh": {
+        "key": "thresh",
+        "label": "阈值",
+        "type": "number",
+        "min": -60,
+        "max": 0,
+        "step": 0.1,
+        "default": -18,
+        "unit": "dB"
+      },
+      "ratio": {
+        "key": "ratio",
+        "label": "压缩比",
+        "type": "number",
+        "min": 1,
+        "max": 20,
+        "step": 0.1,
+        "default": 4,
+        "unit": ""
+      },
+      "attack": {
+        "key": "attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "hold": {
+        "key": "hold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "release": {
+        "key": "release",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.2,
+        "unit": "s"
+      },
+      "level": {
+        "key": "level",
+        "label": "电平",
+        "type": "number",
+        "min": -20,
+        "max": 20,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "autoGain": {
+        "key": "autoGain",
+        "label": "自动增益",
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "distortion": {
+    "id": "distortion",
+    "name": "波形失真",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "mode",
+            "label": "模式",
+            "type": "choice",
+            "options": [
+              {
+                "value": "hard",
+                "label": "硬削波"
+              },
+              {
+                "value": "tube",
+                "label": "电子管"
+              },
+              {
+                "value": "soft",
+                "label": "柔和"
+              },
+              {
+                "value": "clip",
+                "label": "削波"
+              }
+            ],
+            "default": "tube"
+          },
+          {
+            "key": "bias",
+            "label": "偏置",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "drive",
+            "label": "驱动",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 40,
+            "unit": "%"
+          },
+          {
+            "key": "stereo",
+            "label": "立体声",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "bitCrush",
+            "label": "降比特",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "gain",
+            "label": "增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "mode": {
+        "key": "mode",
+        "label": "模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "hard",
+            "label": "硬削波"
+          },
+          {
+            "value": "tube",
+            "label": "电子管"
+          },
+          {
+            "value": "soft",
+            "label": "柔和"
+          },
+          {
+            "value": "clip",
+            "label": "削波"
+          }
+        ],
+        "default": "tube"
+      },
+      "bias": {
+        "key": "bias",
+        "label": "偏置",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "drive": {
+        "key": "drive",
+        "label": "驱动",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 40,
+        "unit": "%"
+      },
+      "stereo": {
+        "key": "stereo",
+        "label": "立体声",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "bitCrush": {
+        "key": "bitCrush",
+        "label": "降比特",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "gain": {
+        "key": "gain",
+        "label": "增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      }
+    }
+  },
+  "gate": {
+    "id": "gate",
+    "name": "动态门限",
+    "pages": [
+      {
+        "id": "level",
+        "label": "电平",
+        "controls": [
+          {
+            "key": "asymmetry",
+            "label": "不对称",
+            "type": "number",
+            "min": 0,
+            "max": 60,
+            "step": 0.1,
+            "default": 6,
+            "unit": "dB"
+          },
+          {
+            "key": "threshold",
+            "label": "阈值",
+            "type": "number",
+            "min": -60,
+            "max": 0,
+            "step": 0.1,
+            "default": -40,
+            "unit": "dB"
+          },
+          {
+            "type": "group",
+            "label": "输入电平",
+            "controls": [
+              {
+                "type": "meter",
+                "label": "左声道",
+                "key": "left",
+                "unit": "dB"
+              },
+              {
+                "type": "meter",
+                "label": "右声道",
+                "key": "right",
+                "unit": "dB"
+              }
+            ]
+          },
+          {
+            "key": "mix",
+            "label": "混合",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          }
+        ]
+      },
+      {
+        "id": "envelope",
+        "label": "包络",
+        "controls": [
+          {
+            "key": "aCurve",
+            "label": "开门曲线",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "hold",
+            "label": "保持",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0,
+            "unit": "s"
+          },
+          {
+            "key": "release",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 2,
+            "step": 0.001,
+            "default": 0.1,
+            "unit": "s"
+          },
+          {
+            "key": "rCurve",
+            "label": "关门曲线",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "asymmetry": {
+        "key": "asymmetry",
+        "label": "不对称",
+        "type": "number",
+        "min": 0,
+        "max": 60,
+        "step": 0.1,
+        "default": 6,
+        "unit": "dB"
+      },
+      "threshold": {
+        "key": "threshold",
+        "label": "阈值",
+        "type": "number",
+        "min": -60,
+        "max": 0,
+        "step": 0.1,
+        "default": -40,
+        "unit": "dB"
+      },
+      "mix": {
+        "key": "mix",
+        "label": "混合",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "aCurve": {
+        "key": "aCurve",
+        "label": "开门曲线",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "attack": {
+        "key": "attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "hold": {
+        "key": "hold",
+        "label": "保持",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0,
+        "unit": "s"
+      },
+      "release": {
+        "key": "release",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 2,
+        "step": 0.001,
+        "default": 0.1,
+        "unit": "s"
+      },
+      "rCurve": {
+        "key": "rCurve",
+        "label": "关门曲线",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "multiband": {
+    "id": "multiband",
+    "name": "分频动态压缩",
+    "pages": [
+      {
+        "id": "master",
+        "label": "总线",
+        "tabs": [
+          {
+            "id": "all",
+            "label": "全部",
+            "controls": [
+              {
+                "key": "lowFreq",
+                "label": "低频分频",
+                "type": "number",
+                "min": 20,
+                "max": 1000,
+                "step": 1,
+                "default": 120,
+                "unit": "Hz"
+              },
+              {
+                "key": "highFreq",
+                "label": "高频分频",
+                "type": "number",
+                "min": 1000,
+                "max": 20000,
+                "step": 10,
+                "default": 6000,
+                "unit": "Hz"
+              },
+              {
+                "key": "lowWidth",
+                "label": "低频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "midWidth",
+                "label": "中频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "highWidth",
+                "label": "高频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "fullSafe",
+                "label": "宽度模式",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "full",
+                    "label": "完整"
+                  },
+                  {
+                    "value": "safe",
+                    "label": "安全"
+                  }
+                ],
+                "default": "safe"
+              },
+              {
+                "key": "dryMix",
+                "label": "干声混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "gain",
+                "label": "增益",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "type": "group",
+                "label": "电平",
+                "controls": [
+                  {
+                    "type": "meter",
+                    "label": "总电平",
+                    "key": "master",
+                    "unit": "dB"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "low",
+            "label": "低频",
+            "controls": [
+              {
+                "key": "lowFreq",
+                "label": "低频分频",
+                "type": "number",
+                "min": 20,
+                "max": 1000,
+                "step": 1,
+                "default": 120,
+                "unit": "Hz"
+              },
+              {
+                "key": "highFreq",
+                "label": "高频分频",
+                "type": "number",
+                "min": 1000,
+                "max": 20000,
+                "step": 10,
+                "default": 6000,
+                "unit": "Hz"
+              },
+              {
+                "key": "lowWidth",
+                "label": "低频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "midWidth",
+                "label": "中频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "highWidth",
+                "label": "高频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "fullSafe",
+                "label": "宽度模式",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "full",
+                    "label": "完整"
+                  },
+                  {
+                    "value": "safe",
+                    "label": "安全"
+                  }
+                ],
+                "default": "safe"
+              },
+              {
+                "key": "dryMix",
+                "label": "干声混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "gain",
+                "label": "增益",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "type": "group",
+                "label": "电平",
+                "controls": [
+                  {
+                    "type": "meter",
+                    "label": "总电平",
+                    "key": "master",
+                    "unit": "dB"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "mid",
+            "label": "中频",
+            "controls": [
+              {
+                "key": "lowFreq",
+                "label": "低频分频",
+                "type": "number",
+                "min": 20,
+                "max": 1000,
+                "step": 1,
+                "default": 120,
+                "unit": "Hz"
+              },
+              {
+                "key": "highFreq",
+                "label": "高频分频",
+                "type": "number",
+                "min": 1000,
+                "max": 20000,
+                "step": 10,
+                "default": 6000,
+                "unit": "Hz"
+              },
+              {
+                "key": "lowWidth",
+                "label": "低频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "midWidth",
+                "label": "中频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "highWidth",
+                "label": "高频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "fullSafe",
+                "label": "宽度模式",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "full",
+                    "label": "完整"
+                  },
+                  {
+                    "value": "safe",
+                    "label": "安全"
+                  }
+                ],
+                "default": "safe"
+              },
+              {
+                "key": "dryMix",
+                "label": "干声混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "gain",
+                "label": "增益",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "type": "group",
+                "label": "电平",
+                "controls": [
+                  {
+                    "type": "meter",
+                    "label": "总电平",
+                    "key": "master",
+                    "unit": "dB"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "high",
+            "label": "高频",
+            "controls": [
+              {
+                "key": "lowFreq",
+                "label": "低频分频",
+                "type": "number",
+                "min": 20,
+                "max": 1000,
+                "step": 1,
+                "default": 120,
+                "unit": "Hz"
+              },
+              {
+                "key": "highFreq",
+                "label": "高频分频",
+                "type": "number",
+                "min": 1000,
+                "max": 20000,
+                "step": 10,
+                "default": 6000,
+                "unit": "Hz"
+              },
+              {
+                "key": "lowWidth",
+                "label": "低频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "midWidth",
+                "label": "中频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "highWidth",
+                "label": "高频宽度",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 100,
+                "unit": "%"
+              },
+              {
+                "key": "fullSafe",
+                "label": "宽度模式",
+                "type": "choice",
+                "options": [
+                  {
+                    "value": "full",
+                    "label": "完整"
+                  },
+                  {
+                    "value": "safe",
+                    "label": "安全"
+                  }
+                ],
+                "default": "safe"
+              },
+              {
+                "key": "dryMix",
+                "label": "干声混合",
+                "type": "number",
+                "min": 0,
+                "max": 100,
+                "step": 0.1,
+                "default": 0,
+                "unit": "%"
+              },
+              {
+                "key": "gain",
+                "label": "增益",
+                "type": "number",
+                "min": -24,
+                "max": 24,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "type": "group",
+                "label": "电平",
+                "controls": [
+                  {
+                    "type": "meter",
+                    "label": "总电平",
+                    "key": "master",
+                    "unit": "dB"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "low",
+        "label": "低频",
+        "controls": [
+          {
+            "key": "low_InputGain",
+            "label": "输入增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "low_Thres",
+            "label": "阈值",
+            "type": "number",
+            "min": -60,
+            "max": 0,
+            "step": 0.1,
+            "default": -18,
+            "unit": "dB"
+          },
+          {
+            "key": "low_Attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "low_Release",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.2,
+            "unit": "s"
+          },
+          {
+            "key": "low_Ratio",
+            "label": "压缩比",
+            "type": "number",
+            "min": 1,
+            "max": 20,
+            "step": 0.1,
+            "default": 4,
+            "unit": ""
+          },
+          {
+            "key": "low_Gain",
+            "label": "增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "low_State",
+            "label": "状态",
+            "type": "choice",
+            "options": [
+              {
+                "value": "on",
+                "label": "开启"
+              },
+              {
+                "value": "bypass",
+                "label": "旁通"
+              },
+              {
+                "value": "mute",
+                "label": "静音"
+              }
+            ],
+            "default": "on"
+          },
+          {
+            "key": "low_Solo",
+            "label": "独奏",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "type": "group",
+            "label": "频段显示",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "曲线",
+                "key": "curve"
+              },
+              {
+                "type": "meter",
+                "label": "电平",
+                "key": "level",
+                "unit": "dB"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "mid",
+        "label": "中频",
+        "controls": [
+          {
+            "key": "mid_InputGain",
+            "label": "输入增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "mid_Thres",
+            "label": "阈值",
+            "type": "number",
+            "min": -60,
+            "max": 0,
+            "step": 0.1,
+            "default": -18,
+            "unit": "dB"
+          },
+          {
+            "key": "mid_Attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "mid_Release",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.2,
+            "unit": "s"
+          },
+          {
+            "key": "mid_Ratio",
+            "label": "压缩比",
+            "type": "number",
+            "min": 1,
+            "max": 20,
+            "step": 0.1,
+            "default": 4,
+            "unit": ""
+          },
+          {
+            "key": "mid_Gain",
+            "label": "增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "mid_State",
+            "label": "状态",
+            "type": "choice",
+            "options": [
+              {
+                "value": "on",
+                "label": "开启"
+              },
+              {
+                "value": "bypass",
+                "label": "旁通"
+              },
+              {
+                "value": "mute",
+                "label": "静音"
+              }
+            ],
+            "default": "on"
+          },
+          {
+            "key": "mid_Solo",
+            "label": "独奏",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "type": "group",
+            "label": "频段显示",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "曲线",
+                "key": "curve"
+              },
+              {
+                "type": "meter",
+                "label": "电平",
+                "key": "level",
+                "unit": "dB"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "high",
+        "label": "高频",
+        "controls": [
+          {
+            "key": "high_InputGain",
+            "label": "输入增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "high_Thres",
+            "label": "阈值",
+            "type": "number",
+            "min": -60,
+            "max": 0,
+            "step": 0.1,
+            "default": -18,
+            "unit": "dB"
+          },
+          {
+            "key": "high_Attack",
+            "label": "起音",
+            "type": "number",
+            "min": 0,
+            "max": 1,
+            "step": 0.001,
+            "default": 0.01,
+            "unit": "s"
+          },
+          {
+            "key": "high_Release",
+            "label": "释放",
+            "type": "number",
+            "min": 0,
+            "max": 5,
+            "step": 0.001,
+            "default": 0.2,
+            "unit": "s"
+          },
+          {
+            "key": "high_Ratio",
+            "label": "压缩比",
+            "type": "number",
+            "min": 1,
+            "max": 20,
+            "step": 0.1,
+            "default": 4,
+            "unit": ""
+          },
+          {
+            "key": "high_Gain",
+            "label": "增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "high_State",
+            "label": "状态",
+            "type": "choice",
+            "options": [
+              {
+                "value": "on",
+                "label": "开启"
+              },
+              {
+                "value": "bypass",
+                "label": "旁通"
+              },
+              {
+                "value": "mute",
+                "label": "静音"
+              }
+            ],
+            "default": "on"
+          },
+          {
+            "key": "high_Solo",
+            "label": "独奏",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "type": "group",
+            "label": "频段显示",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "曲线",
+                "key": "curve"
+              },
+              {
+                "type": "meter",
+                "label": "电平",
+                "key": "level",
+                "unit": "dB"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "lowFreq": {
+        "key": "lowFreq",
+        "label": "低频分频",
+        "type": "number",
+        "min": 20,
+        "max": 1000,
+        "step": 1,
+        "default": 120,
+        "unit": "Hz"
+      },
+      "highFreq": {
+        "key": "highFreq",
+        "label": "高频分频",
+        "type": "number",
+        "min": 1000,
+        "max": 20000,
+        "step": 10,
+        "default": 6000,
+        "unit": "Hz"
+      },
+      "lowWidth": {
+        "key": "lowWidth",
+        "label": "低频宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "midWidth": {
+        "key": "midWidth",
+        "label": "中频宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "highWidth": {
+        "key": "highWidth",
+        "label": "高频宽度",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "fullSafe": {
+        "key": "fullSafe",
+        "label": "宽度模式",
+        "type": "choice",
+        "options": [
+          {
+            "value": "full",
+            "label": "完整"
+          },
+          {
+            "value": "safe",
+            "label": "安全"
+          }
+        ],
+        "default": "safe"
+      },
+      "dryMix": {
+        "key": "dryMix",
+        "label": "干声混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "gain": {
+        "key": "gain",
+        "label": "增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "low_InputGain": {
+        "key": "low_InputGain",
+        "label": "输入增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "low_Thres": {
+        "key": "low_Thres",
+        "label": "阈值",
+        "type": "number",
+        "min": -60,
+        "max": 0,
+        "step": 0.1,
+        "default": -18,
+        "unit": "dB"
+      },
+      "low_Attack": {
+        "key": "low_Attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "low_Release": {
+        "key": "low_Release",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.2,
+        "unit": "s"
+      },
+      "low_Ratio": {
+        "key": "low_Ratio",
+        "label": "压缩比",
+        "type": "number",
+        "min": 1,
+        "max": 20,
+        "step": 0.1,
+        "default": 4,
+        "unit": ""
+      },
+      "low_Gain": {
+        "key": "low_Gain",
+        "label": "增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "low_State": {
+        "key": "low_State",
+        "label": "状态",
+        "type": "choice",
+        "options": [
+          {
+            "value": "on",
+            "label": "开启"
+          },
+          {
+            "value": "bypass",
+            "label": "旁通"
+          },
+          {
+            "value": "mute",
+            "label": "静音"
+          }
+        ],
+        "default": "on"
+      },
+      "low_Solo": {
+        "key": "low_Solo",
+        "label": "独奏",
+        "type": "bool",
+        "default": false
+      },
+      "mid_InputGain": {
+        "key": "mid_InputGain",
+        "label": "输入增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "mid_Thres": {
+        "key": "mid_Thres",
+        "label": "阈值",
+        "type": "number",
+        "min": -60,
+        "max": 0,
+        "step": 0.1,
+        "default": -18,
+        "unit": "dB"
+      },
+      "mid_Attack": {
+        "key": "mid_Attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "mid_Release": {
+        "key": "mid_Release",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.2,
+        "unit": "s"
+      },
+      "mid_Ratio": {
+        "key": "mid_Ratio",
+        "label": "压缩比",
+        "type": "number",
+        "min": 1,
+        "max": 20,
+        "step": 0.1,
+        "default": 4,
+        "unit": ""
+      },
+      "mid_Gain": {
+        "key": "mid_Gain",
+        "label": "增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "mid_State": {
+        "key": "mid_State",
+        "label": "状态",
+        "type": "choice",
+        "options": [
+          {
+            "value": "on",
+            "label": "开启"
+          },
+          {
+            "value": "bypass",
+            "label": "旁通"
+          },
+          {
+            "value": "mute",
+            "label": "静音"
+          }
+        ],
+        "default": "on"
+      },
+      "mid_Solo": {
+        "key": "mid_Solo",
+        "label": "独奏",
+        "type": "bool",
+        "default": false
+      },
+      "high_InputGain": {
+        "key": "high_InputGain",
+        "label": "输入增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "high_Thres": {
+        "key": "high_Thres",
+        "label": "阈值",
+        "type": "number",
+        "min": -60,
+        "max": 0,
+        "step": 0.1,
+        "default": -18,
+        "unit": "dB"
+      },
+      "high_Attack": {
+        "key": "high_Attack",
+        "label": "起音",
+        "type": "number",
+        "min": 0,
+        "max": 1,
+        "step": 0.001,
+        "default": 0.01,
+        "unit": "s"
+      },
+      "high_Release": {
+        "key": "high_Release",
+        "label": "释放",
+        "type": "number",
+        "min": 0,
+        "max": 5,
+        "step": 0.001,
+        "default": 0.2,
+        "unit": "s"
+      },
+      "high_Ratio": {
+        "key": "high_Ratio",
+        "label": "压缩比",
+        "type": "number",
+        "min": 1,
+        "max": 20,
+        "step": 0.1,
+        "default": 4,
+        "unit": ""
+      },
+      "high_Gain": {
+        "key": "high_Gain",
+        "label": "增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "high_State": {
+        "key": "high_State",
+        "label": "状态",
+        "type": "choice",
+        "options": [
+          {
+            "value": "on",
+            "label": "开启"
+          },
+          {
+            "value": "bypass",
+            "label": "旁通"
+          },
+          {
+            "value": "mute",
+            "label": "静音"
+          }
+        ],
+        "default": "on"
+      },
+      "high_Solo": {
+        "key": "high_Solo",
+        "label": "独奏",
+        "type": "bool",
+        "default": false
+      }
+    }
+  },
+  "leveller": {
+    "id": "leveller",
+    "name": "电平控制",
+    "pages": [
+      {
+        "id": "main",
+        "label": "主",
+        "controls": [
+          {
+            "key": "level",
+            "label": "电平",
+            "type": "number",
+            "min": -60,
+            "max": 12,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "pan",
+            "label": "声像",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "type": "group",
+            "label": "电平",
+            "controls": [
+              {
+                "type": "meter",
+                "label": "电平",
+                "key": "level",
+                "unit": "dB"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "level": {
+        "key": "level",
+        "label": "电平",
+        "type": "number",
+        "min": -60,
+        "max": 12,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "pan": {
+        "key": "pan",
+        "label": "声像",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  },
+  "waveshaper": {
+    "id": "waveshaper",
+    "name": "波形映射",
+    "pages": [
+      {
+        "id": "shape",
+        "label": "形状",
+        "controls": [
+          {
+            "key": "shape",
+            "label": "基础形状",
+            "type": "choice",
+            "options": [
+              {
+                "value": "soft",
+                "label": "柔和"
+              },
+              {
+                "value": "hard",
+                "label": "硬削波"
+              },
+              {
+                "value": "fold",
+                "label": "折叠"
+              },
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "tube",
+                "label": "圆滑"
+              },
+              {
+                "value": "cross",
+                "label": "过零"
+              }
+            ],
+            "default": "soft"
+          },
+          {
+            "key": "stereoSpread",
+            "label": "立体声扩散",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "x",
+            "label": "X",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "y",
+            "label": "Y",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "type": "group",
+            "label": "曲线",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "波形曲线",
+                "key": "curve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "amp",
+        "label": "放大",
+        "controls": [
+          {
+            "key": "drive",
+            "label": "驱动",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 50,
+            "unit": "%"
+          },
+          {
+            "key": "autoGain",
+            "label": "自动增益",
+            "type": "bool",
+            "default": true
+          },
+          {
+            "key": "postGain",
+            "label": "后级增益",
+            "type": "number",
+            "min": -24,
+            "max": 24,
+            "step": 0.1,
+            "default": 0,
+            "unit": "dB"
+          },
+          {
+            "key": "mix",
+            "label": "混合",
+            "type": "number",
+            "min": 0,
+            "max": 100,
+            "step": 0.1,
+            "default": 100,
+            "unit": "%"
+          },
+          {
+            "type": "group",
+            "label": "曲线",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "波形曲线",
+                "key": "curve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "eq",
+        "label": "均衡",
+        "controls": [
+          {
+            "type": "group",
+            "label": "前置滤波",
+            "controls": [
+              {
+                "key": "highCut",
+                "label": "高切",
+                "type": "number",
+                "min": 1000,
+                "max": 20000,
+                "step": 10,
+                "default": 12000,
+                "unit": "Hz"
+              },
+              {
+                "key": "lowCut",
+                "label": "低切",
+                "type": "number",
+                "min": 20,
+                "max": 1000,
+                "step": 1,
+                "default": 100,
+                "unit": "Hz"
+              }
+            ]
+          },
+          {
+            "type": "group",
+            "label": "后置均衡",
+            "controls": [
+              {
+                "key": "bass",
+                "label": "低频",
+                "type": "number",
+                "min": -12,
+                "max": 12,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "key": "treble",
+                "label": "高频",
+                "type": "number",
+                "min": -12,
+                "max": 12,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              },
+              {
+                "key": "midFreq",
+                "label": "中频中心",
+                "type": "number",
+                "min": 100,
+                "max": 10000,
+                "step": 10,
+                "default": 1000,
+                "unit": "Hz"
+              },
+              {
+                "key": "midGain",
+                "label": "中频增益",
+                "type": "number",
+                "min": -12,
+                "max": 12,
+                "step": 0.1,
+                "default": 0,
+                "unit": "dB"
+              }
+            ]
+          },
+          {
+            "type": "group",
+            "label": "曲线",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "均衡曲线",
+                "key": "curve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lfo",
+        "label": "低频调制",
+        "controls": [
+          {
+            "key": "lfoShape",
+            "label": "波形",
+            "type": "choice",
+            "options": [
+              {
+                "value": "sine",
+                "label": "正弦"
+              },
+              {
+                "value": "saw",
+                "label": "锯齿"
+              },
+              {
+                "value": "square",
+                "label": "方波"
+              }
+            ],
+            "default": "sine"
+          },
+          {
+            "key": "rate",
+            "label": "速率",
+            "type": "number",
+            "min": 0.01,
+            "max": 20,
+            "step": 0.01,
+            "default": 1,
+            "unit": "Hz"
+          },
+          {
+            "key": "sync",
+            "label": "节拍同步",
+            "type": "bool",
+            "default": false
+          },
+          {
+            "key": "xMod",
+            "label": "X 调制",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "key": "yMod",
+            "label": "Y 调制",
+            "type": "number",
+            "min": -100,
+            "max": 100,
+            "step": 0.1,
+            "default": 0,
+            "unit": "%"
+          },
+          {
+            "type": "group",
+            "label": "曲线",
+            "controls": [
+              {
+                "type": "graph",
+                "label": "调制曲线",
+                "key": "curve"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "params": {
+      "shape": {
+        "key": "shape",
+        "label": "基础形状",
+        "type": "choice",
+        "options": [
+          {
+            "value": "soft",
+            "label": "柔和"
+          },
+          {
+            "value": "hard",
+            "label": "硬削波"
+          },
+          {
+            "value": "fold",
+            "label": "折叠"
+          },
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "tube",
+            "label": "圆滑"
+          },
+          {
+            "value": "cross",
+            "label": "过零"
+          }
+        ],
+        "default": "soft"
+      },
+      "stereoSpread": {
+        "key": "stereoSpread",
+        "label": "立体声扩散",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "x": {
+        "key": "x",
+        "label": "X",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "y": {
+        "key": "y",
+        "label": "Y",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "drive": {
+        "key": "drive",
+        "label": "驱动",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 50,
+        "unit": "%"
+      },
+      "autoGain": {
+        "key": "autoGain",
+        "label": "自动增益",
+        "type": "bool",
+        "default": true
+      },
+      "postGain": {
+        "key": "postGain",
+        "label": "后级增益",
+        "type": "number",
+        "min": -24,
+        "max": 24,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "mix": {
+        "key": "mix",
+        "label": "混合",
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "default": 100,
+        "unit": "%"
+      },
+      "highCut": {
+        "key": "highCut",
+        "label": "高切",
+        "type": "number",
+        "min": 1000,
+        "max": 20000,
+        "step": 10,
+        "default": 12000,
+        "unit": "Hz"
+      },
+      "lowCut": {
+        "key": "lowCut",
+        "label": "低切",
+        "type": "number",
+        "min": 20,
+        "max": 1000,
+        "step": 1,
+        "default": 100,
+        "unit": "Hz"
+      },
+      "bass": {
+        "key": "bass",
+        "label": "低频",
+        "type": "number",
+        "min": -12,
+        "max": 12,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "treble": {
+        "key": "treble",
+        "label": "高频",
+        "type": "number",
+        "min": -12,
+        "max": 12,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "midFreq": {
+        "key": "midFreq",
+        "label": "中频中心",
+        "type": "number",
+        "min": 100,
+        "max": 10000,
+        "step": 10,
+        "default": 1000,
+        "unit": "Hz"
+      },
+      "midGain": {
+        "key": "midGain",
+        "label": "中频增益",
+        "type": "number",
+        "min": -12,
+        "max": 12,
+        "step": 0.1,
+        "default": 0,
+        "unit": "dB"
+      },
+      "lfoShape": {
+        "key": "lfoShape",
+        "label": "波形",
+        "type": "choice",
+        "options": [
+          {
+            "value": "sine",
+            "label": "正弦"
+          },
+          {
+            "value": "saw",
+            "label": "锯齿"
+          },
+          {
+            "value": "square",
+            "label": "方波"
+          }
+        ],
+        "default": "sine"
+      },
+      "rate": {
+        "key": "rate",
+        "label": "速率",
+        "type": "number",
+        "min": 0.01,
+        "max": 20,
+        "step": 0.01,
+        "default": 1,
+        "unit": "Hz"
+      },
+      "sync": {
+        "key": "sync",
+        "label": "节拍同步",
+        "type": "bool",
+        "default": false
+      },
+      "xMod": {
+        "key": "xMod",
+        "label": "X 调制",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      },
+      "yMod": {
+        "key": "yMod",
+        "label": "Y 调制",
+        "type": "number",
+        "min": -100,
+        "max": 100,
+        "step": 0.1,
+        "default": 0,
+        "unit": "%"
+      }
+    }
+  }
+};
+    return {SOURCE_TYPES, FX_TYPES};
+})();
+
+
+/* GMW · 所有音源/效果器的 MEP 自有预设（不沿用 FL 名称或预设内容） */
+(() => {
+    const preset = (name, params) => ({name, params});
+    const S = ModuleDefs.SOURCE_TYPES;
+    const F = ModuleDefs.FX_TYPES;
+
+    S.dw.presets = [
+        preset('木色电钢', {ampAttack: 0.006, ampDecay: 0.9, ampSustain: 55, ampRelease: 0.25, filterOn: true, filterCutoff: 12000, filterResonance: 0.7, filterKeyTrack: 35, fltEnvAmount: 28, fltEnvCutoff: 16000, fltEnvAttack: 0.01, fltEnvDecay: 0.7, fltEnvSustain: 35, fltEnvRelease: 0.25, lfoAmount: 0}),
+        preset('柔光铺底', {ampAttack: 0.35, ampDecay: 1.2, ampSustain: 88, ampRelease: 0.9, filterOn: true, filterCutoff: 7200, filterResonance: 0.8, fltEnvAmount: 10, fltEnvCutoff: 10000, lfoMode: 'hertz', lfoRate: 1.2, lfoShape: 'sine', lfoAttack: 0.4, lfoAmount: 18, lfoDestination: 'level'}),
+        preset('反向呼吸', {reverse: true, loop: false, ampAttack: 0.02, ampDecay: 0.9, ampSustain: 42, ampRelease: 0.35, filterOn: true, filterCutoff: 9000, filterResonance: 0.6, fltEnvAmount: 20, fltEnvCutoff: 14000}),
+        preset('循环低鸣', {loop: true, ampAttack: 0.02, ampDecay: 0.5, ampSustain: 80, ampRelease: 0.5, filterOn: true, filterCutoff: 5200, filterResonance: 0.8, fltEnvAmount: 8, fltEnvCutoff: 7000})
+    ];
+
+    S.supersaw.presets = [
+        preset('宽锯主音', {unison: '7', detune: 35, subOsc: 20, filterCutoff: 12000, filterResonance: 0.7, filterAmount: 20, levelAttack: 0.005, levelDecay: 0.2, levelSustain: 80, levelRelease: 0.2}),
+        preset('同步脉冲', {oscMode: 'supersync', sync: 45, syncAmount: 30, syncPulseWidth: 45, filterCutoff: 9000, filterAmount: 30, levelSustain: 60}),
+        preset('低通铺底', {unison: '8', detune: 45, subOsc: 35, filterCutoff: 5000, filterResonance: 0.8, filterAmount: 10, levelAttack: 0.15, levelDecay: 0.6, levelSustain: 85, levelRelease: 0.5}),
+        preset('窄脉冲', {pulseMode: true, pulseWidth: 30, unison: '5', detune: 20, subOsc: 10, filterCutoff: 8000, filterAmount: 25}),
+        preset('内部磁带回声', {distortion: 20, gain: 80, delayMix: 35, delayTime: '1/8', delayFdbk: 40, delayFilter: 45})
+    ];
+
+    S.threeosc.presets = [
+        preset('三锯齿键盘', {o1Shape: 'saw', o2Shape: 'saw', o3Shape: 'saw', o2Detune: 8, o3Detune: -8, cutoff: 9000, resonance: 1.2, levelVolume: 75, volEnvAttack: 0.01, volEnvDecay: 0.3, volEnvSustain: 75, volEnvRelease: 0.2}),
+        preset('方波主音', {o1Shape: 'square', o2Shape: 'square', o3Shape: 'triangle', o2Coarse: 12, o3Coarse: -12, cutoff: 7000, resonance: 2, levelVolume: 70}),
+        preset('噪声打击', {o1Shape: 'noise', o2Shape: 'sine', o3Shape: 'square', o1Pan: -20, o3Pan: 20, volEnvAttack: 0.002, volEnvDecay: 0.25, volEnvSustain: 0, volEnvRelease: 0.1, cutoff: 12000}),
+        preset('琶音上行', {arpDirection: 'up', arpRange: 2, arpGate: 70, arpChord: 'Major', arpRepeat: 2, levelVolume: 70}),
+        preset('层叠回声', {echoCount: 4, echoTime: 0.18, echoPan: 45, echoPitch: 0, echoFeedback: 50, echoPingPong: true, echoCutoff: 8000, echoResonance: 1, levelVolume: 70}),
+        preset('门控脉冲', {gate: 60, filterType: 'lp', cutoff: 6000, resonance: 3, cutEnvEnable: true, cutEnvAmount: 35, cutEnvDecay: 0.3, levelVolume: 75})
+    ];
+
+    S.gm.presets = [
+        preset('双波主音', {waveA: 'saw', waveB: 'square', pitchB: 0, fineB: 6, balance: 50, modKind: 'sync', modAmount: 25, filterCutoff: 9500, filterAmount: 25, level: 80}),
+        preset('环形钟声', {waveA: 'sine', waveB: 'sine', pitchB: 12, balance: 40, modKind: 'rm', modAmount: 35, filterCutoff: 15000, filterAmount: 20, levelAttack: 0.002, levelDecay: 1.2, levelSustain: 40, levelRelease: 0.5}),
+        preset('调制垫音', {waveA: 'triangle', waveB: 'saw', modKind: 'fm', modAmount: 15, filterCutoff: 6000, levelAttack: 0.3, levelDecay: 0.8, levelSustain: 85, levelRelease: 0.6, choirDetune: 15, choirStereo: 40, voices: '2'}),
+        preset('合唱铃', {voices: '3', scale: 'octave', choirDetune: 10, choirStereo: 60, waveA: 'sine', waveB: 'triangle', pitchB: 12, levelAttack: 0.01, levelDecay: 0.9, levelSustain: 45, levelRelease: 0.4}),
+        preset('延迟空间', {fx1On: true, fx1Kind: 'delay', fx1Amount: 35, fx1X: 30, fx1Y: 40, fx1LfoRate: '1/8', filterCutoff: 7000}),
+        preset('镶边主音', {fx1On: true, fx1Kind: 'flanger', fx1Amount: 60, fx1X: 35, fx1Y: 55, fx1LfoRate: '1/4', waveA: 'saw', waveB: 'saw', balance: 50})
+    ];
+
+    S.mini.presets = [
+        preset('精简锯齿', {oscKind: 'saw', modifier: 50, filterCutoff: 9000, filterRes: 1, fltAmnt: 20, masterAtk: 0.005, masterDec: 0.25, masterSus: 70, masterRel: 0.2}),
+        preset('脉冲主音', {oscKind: 'pulse', modifier: 35, filterCutoff: 7500, filterRes: 1.5, fltAmnt: 25, masterSus: 65}),
+        preset('调频铃', {oscKind: 'bell', modifier: 65, filterCutoff: 14000, fltAmnt: 10, masterAtk: 0.002, masterDec: 0.9, masterSus: 35, masterRel: 0.4}),
+        preset('合唱铺底', {oscKind: 'superSaw', modifier: 55, filterCutoff: 5500, masterAtk: 0.25, masterDec: 0.6, masterSus: 85, masterRel: 0.5, chorusOn: true, chorusRate: 35, chorusDepth: 55, chorusMix: 35}),
+        preset('延迟空间', {delayOn: true, delayFdbk: 45, delayFlt: 50, delayMix: 30, delayTime: 0.32, oscKind: 'sawSaw', modifier: 40}),
+        preset('移相迷宫', {phaserOn: true, phaserSpeed: 35, phaserWidth: 65, phaserFdbk: 45, phaserFreq: 45, phaserMix: 35, oscKind: 'squareSaw', modifier: 40})
+    ];
+
+    S.tb.presets = [
+        preset('经典酸线', {cutoff: 700, reso: 18, envMod: 55, decay: 0.25, accent: 50, waveform: 25, pw: 50, distOn: false}),
+        preset('低通方波', {cutoff: 500, reso: 12, envMod: 35, decay: 0.35, accent: 30, waveform: 70, pw: 60}),
+        preset('驱动酸性', {cutoff: 800, reso: 22, envMod: 70, decay: 0.22, accent: 60, waveform: 20, distOn: true, driveHp: 150, drive: 65, driveVol: 65}),
+        preset('宽脉低音', {cutoff: 420, reso: 8, envMod: 25, decay: 0.45, accent: 20, waveform: 50, pw: 35, lfoPw: 40, lfoSpeed: 0.6}),
+        preset('硬核低音', {cutoff: 950, reso: 24, envMod: 80, decay: 0.18, accent: 75, waveform: 10, distOn: true, drive: 85, driveVol: 80})
+    ];
+
+    F.reverb.presets = [
+        preset('初雪大厅', {decay: 3.2, highDamp: 35, mix: 35, earlyRefl: 25, roomSize: 65, predelay: 0.03, diffusion: 60, hiCut: 10000, wetLevel: 75, dryLevel: 95}),
+        preset('小房间', {decay: 0.9, highDamp: 55, mix: 25, earlyRefl: 55, roomSize: 28, predelay: 0.005, diffusion: 45, hiCut: 8000}),
+        preset('长空尾迹', {decay: 6, highDamp: 25, mix: 45, earlyRefl: 15, roomSize: 85, predelay: 0.06, diffusion: 70, hiCut: 9000, modSpeed: 0.25, modAmount: 12}),
+        preset('暗色空间', {decay: 4, highDamp: 75, mix: 40, earlyRefl: 30, roomSize: 60, hiCut: 5000, loCut: 200}),
+        preset('近场反射', {decay: 1.6, highDamp: 30, mix: 20, earlyRefl: 80, roomSize: 35, predelay: 0.001, diffusion: 30, hiCut: 14000})
+    ];
+
+    F.reverb2.presets = [
+        preset('立体大厅', {size: 70, decay: 4, dry: 95, er: 35, wet: 80, diffusion: 65, damping: 35, delay: 0.03, modAmount: 12, separation: 100}),
+        preset('双耳窄巷', {size: 35, decay: 1.8, dry: 100, er: 55, wet: 60, diffusion: 40, damping: 50, delay: 0.01, modAmount: 5, separation: 45}),
+        preset('侧向扩散', {sideInput: true, size: 60, decay: 3, dry: 90, er: 20, wet: 85, diffusion: 70, damping: 30, delay: 0.02, modAmount: 15, separation: 100}),
+        preset('低切风', {size: 55, decay: 2.7, dry: 95, er: 40, wet: 75, diffusion: 55, damping: 45, lowCut: 300, highCut: 7000, bass: 30, cross: 220, modAmount: 8}),
+        preset('近场立体', {size: 30, decay: 1.2, dry: 100, er: 70, wet: 55, diffusion: 45, damping: 40, delay: 0.005, separation: 80})
+    ];
+
+    F.tapeDelay.presets = [
+        preset('暖磁短响', {time: 0.22, fdbk: 30, async: 20, mix: 25}),
+        preset('长带双摆', {time: 0.5, fdbk: 55, async: 60, mix: 40}),
+        preset('单声道回带', {time: 0.35, fdbk: 40, async: 0, mix: 30}),
+        preset('宽磁抖带', {time: 0.75, fdbk: 48, async: 85, mix: 35}),
+        preset('紧密回声', {time: 0.12, fdbk: 25, async: -35, mix: 20})
+    ];
+
+    F.tranceDelay.presets = [
+        preset('四分之一拍', {timeSig: '1/4', feedback: 35, filter: 0, mix: 30, inputPan: 0, mode: 'stereo'}),
+        preset('乒乓八分', {timeSig: '3/8', feedback: 45, filter: 20, mix: 35, inputPan: 20, mode: 'pingpong'}),
+        preset('镜像附点', {timeSig: '3/4', feedback: 55, filter: -20, mix: 40, inputPan: -30, mode: 'mirror'}),
+        preset('窄幅短拍', {timeSig: '1/2', feedback: 30, filter: 30, mix: 25, mode: 'pingpong'}),
+        preset('暗色长拍', {timeSig: '1/1', feedback: 50, filter: -45, mix: 35, inputPan: 35, mode: 'mirror'})
+    ];
+
+    F.autoduck.presets = [
+        preset('轻闪避', {curveShape: 'scurve', attack: 15, hold: 5, ducking: 40, curve: 20, time: 45, shift: 0}),
+        preset('强烈泵动', {curveShape: 'accel', attack: 10, hold: 0, ducking: 85, curve: 0, time: 55, shift: 0}),
+        preset('延迟闪避', {curveShape: 'decel', attack: 25, hold: 15, ducking: 65, time: 65, shift: 20}),
+        preset('短促抽吸', {curveShape: 'scurve2', attack: 5, hold: 0, ducking: 70, time: 35, shift: -10}),
+        preset('平滑呼吸', {curveShape: 'decel2', attack: 30, hold: 10, ducking: 50, curve: 40, time: 75})
+    ];
+
+    F.compressor.presets = [
+        preset('胶水总线', {inputGain: 0, thresh: -20, ratio: 3, attack: 0.02, hold: 0, release: 0.25, level: 2, autoGain: true}),
+        preset('人声稳贴', {thresh: -24, ratio: 5, attack: 0.004, release: 0.15, level: 4}),
+        preset('鼓组瞬态', {thresh: -16, ratio: 6, attack: 0.001, hold: 0.05, release: 0.08, level: 2, autoGain: false}),
+        preset('柔和控制', {thresh: -12, ratio: 2, attack: 0.05, release: 0.4, level: 1}),
+        preset('强力压制', {thresh: -34, ratio: 10, attack: 0.005, release: 0.3, level: 8})
+    ];
+
+    F.distortion.presets = [
+        preset('暖管', {mode: 'tube', bias: 10, drive: 35, stereo: 0, bitCrush: 0, gain: 0}),
+        preset('硬削', {mode: 'hard', drive: 60, bias: 0, gain: -4}),
+        preset('软饱和', {mode: 'soft', drive: 45, bias: -15, gain: 1}),
+        preset('位压碎', {mode: 'clip', drive: 50, bitCrush: 65, gain: -3}),
+        preset('宽立体脏', {mode: 'tube', drive: 55, stereo: 55, gain: -2})
+    ];
+
+    F.gate.presets = [
+        preset('节拍门', {asymmetry: 6, threshold: -40, mix: 100, aCurve: 0, attack: 0.01, hold: 0.02, release: 0.08, rCurve: 0}),
+        preset('柔和门', {threshold: -32, mix: 70, attack: 0.03, hold: 0.05, release: 0.25, aCurve: -30, rCurve: -20}),
+        preset('硬切门', {threshold: -22, mix: 100, attack: 0.002, hold: 0, release: 0.02}),
+        preset('反向门', {threshold: -38, mix: -80, attack: 0.01, hold: 0.01, release: 0.12}),
+        preset('鼓盒门', {asymmetry: 20, threshold: -30, mix: 100, attack: 0.004, hold: 0.08, release: 0.15, aCurve: 20, rCurve: 20})
+    ];
+
+    F.multiband.presets = [
+        preset('均衡母带', {lowFreq: 100, highFreq: 7000, fullSafe: 'safe', dryMix: 0, gain: 0, low_Thres: -20, low_Ratio: 3, mid_Thres: -18, mid_Ratio: 3, high_Thres: -16, high_Ratio: 2.5}),
+        preset('低频收紧', {lowFreq: 140, highFreq: 6000, low_InputGain: 2, low_Thres: -24, low_Ratio: 5, low_Release: 0.18, mid_Thres: -16, high_Thres: -14, lowWidth: 80}),
+        preset('高频控制', {lowFreq: 90, highFreq: 8000, high_InputGain: 3, high_Thres: -24, high_Ratio: 6, high_Attack: 0.003, high_Release: 0.12, highWidth: 90}),
+        preset('宽阔总线', {lowFreq: 110, highFreq: 6500, lowWidth: 100, midWidth: 100, highWidth: 100, fullSafe: 'full', mid_Ratio: 2.5, high_Ratio: 2.5, gain: -1}),
+        preset('中频人声', {lowFreq: 160, highFreq: 5200, mid_InputGain: 3, mid_Thres: -22, mid_Ratio: 4, mid_Attack: 0.008, mid_Release: 0.18, mid_Gain: 1})
+    ];
+
+    F.leveller.presets = [
+        preset('提升 3dB', {level: 3, pan: 0}),
+        preset('提升 6dB', {level: 6, pan: 0}),
+        preset('压低 3dB', {level: -3, pan: 0}),
+        preset('偏左 30', {level: 0, pan: -30}),
+        preset('偏右 30', {level: 0, pan: 30})
+    ];
+
+    F.waveshaper.presets = [
+        preset('柔波', {shape: 'soft', stereoSpread: 0, x: 50, y: 50, drive: 30, autoGain: true, postGain: 0, mix: 100, highCut: 14000, lowCut: 80, lfoShape: 'sine', rate: 1, sync: false, xMod: 0, yMod: 0}),
+        preset('折波', {shape: 'fold', x: 65, y: 45, drive: 45, autoGain: false, postGain: -5, mix: 100}),
+        preset('硬限', {shape: 'hard', x: 70, y: 50, drive: 60, autoGain: true, postGain: -3, mix: 90}),
+        preset('管味', {shape: 'tube', x: 40, y: 65, drive: 35, postGain: -1, mix: 100, bass: 3, treble: -2, midFreq: 1400, midGain: 2}),
+        preset('动态波形', {shape: 'cross', x: 55, y: 40, drive: 40, autoGain: true, mix: 85, lfoShape: 'sine', rate: 2, sync: false, xMod: 25, yMod: -20}),
+        preset('正弦折叠', {shape: 'sine', x: 60, y: 60, drive: 50, postGain: -2, mix: 100, stereoSpread: 40, lfoShape: 'saw', rate: 1, xMod: 10, yMod: 10})
+    ];
+})();
+
+
 /* GMW · 工程模型：轨道、音符、编辑操作、生成器、撤销 */
 const Model = (() => {
     const COLORS = ['#4ea1ff', '#ff7a59', '#41d1a7', '#c084fc', '#ffd166', '#ff6b9d', '#7dd3fc', '#a3e635'];
@@ -348,256 +14046,72 @@ const Model = (() => {
     };
 
 
-    const FX_TYPES = {
-        filter: {
-            name: '滤波', cat: '滤波',
-            params: {mode: 'lowpass', freq: 18000, q: 0.6, slope: 12},
-            knobs: [
-                {key: 'freq', label: '频率', min: 40, max: 18000, step: 10, fmt: 'freq'},
-                {key: 'q', label: '共振', min: 0.1, max: 24, step: 0.1, fmt: 'num1'}
-            ],
-            choices: [
-                {key: 'mode', options: [['lowpass', '低通'], ['bandpass', '带通'], ['highpass', '高通']]},
-                {key: 'slope', label: '斜率', options: [[12, '12 dB'], [24, '24 dB'], [48, '48 dB']]}
-            ]
-        },
-        comb: {
-            name: '梳状滤波器', cat: '滤波',
-            params: {time: 0.008, feedback: 0.55, mix: 0.4},
-            knobs: [
-                {key: 'time', label: '间隔', min: 0.001, max: 0.05, step: 0.001, fmt: 'ms'},
-                {key: 'feedback', label: '反馈', min: 0, max: 0.9, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        eq8: {
-            name: '八段图示均衡器', cat: '滤波',
-            params: {b60: 0, b150: 0, b400: 0, b1k: 0, b25k: 0, b6k: 0, b12k: 0, b16k: 0},
-            knobs: [
-                {key: 'b60', label: '60', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b150', label: '150', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b400', label: '400', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b1k', label: '1k', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b25k', label: '2.5k', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b6k', label: '6k', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b12k', label: '12k', min: -12, max: 12, step: 0.5, fmt: 'db'},
-                {key: 'b16k', label: '16k', min: -12, max: 12, step: 0.5, fmt: 'db'}
-            ]
-        },
-        comp: {
-            name: '压缩', cat: '动态',
-            params: {threshold: -18, ratio: 4, attack: 0.01, release: 0.2, gain: 0},
-            knobs: [
-                {key: 'threshold', label: '阈值', min: -60, max: 0, step: 0.5, fmt: 'db'},
-                {key: 'ratio', label: '压缩比', min: 1, max: 20, step: 0.5, fmt: 'ratio'},
-                {key: 'attack', label: '起音', min: 0.001, max: 0.3, step: 0.001, fmt: 'sec'},
-                {key: 'release', label: '释放', min: 0.02, max: 1, step: 0.01, fmt: 'sec'},
-                {key: 'gain', label: '补偿', min: -12, max: 18, step: 0.5, fmt: 'db'}
-            ]
-        },
-        limiter: {
-            name: '限幅', cat: '动态',
-            params: {threshold: -1.5, release: 0.12, gain: 0},
-            knobs: [
-                {key: 'threshold', label: '阈值', min: -40, max: 0, step: 0.5, fmt: 'db'},
-                {key: 'release', label: '释放', min: 0.02, max: 1, step: 0.01, fmt: 'sec'},
-                {key: 'gain', label: '补偿', min: -12, max: 18, step: 0.5, fmt: 'db'}
-            ]
-        },
-        multiband: {
-            name: '三段压缩', cat: '动态',
-            params: {low: -18, mid: -18, high: -18, ratio: 3},
-            knobs: [
-                {key: 'low', label: '低频', min: -60, max: 0, step: 0.5, fmt: 'db'},
-                {key: 'mid', label: '中频', min: -60, max: 0, step: 0.5, fmt: 'db'},
-                {key: 'high', label: '高频', min: -60, max: 0, step: 0.5, fmt: 'db'},
-                {key: 'ratio', label: '压缩比', min: 1, max: 20, step: 0.5, fmt: 'ratio'}
-            ]
-        },
-        drive: {
-            name: '失真', cat: '失真',
-            params: {drive: 6, tone: 4200, mix: 0.7},
-            knobs: [
-                {key: 'drive', label: '驱动', min: 1, max: 40, step: 0.5, fmt: 'num1'},
-                {key: 'tone', label: '音色', min: 300, max: 14000, step: 10, fmt: 'freq'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        chorus: {
-            name: '合唱', cat: '调制',
-            params: {rate: 0.8, depth: 0.004, mix: 0.35},
-            knobs: [
-                {key: 'rate', label: '速率', min: 0.05, max: 8, step: 0.05, fmt: 'hz'},
-                {key: 'depth', label: '深度', min: 0.0004, max: 0.02, step: 0.0002, fmt: 'ms'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        flanger: {
-            name: '镶边器', cat: '调制',
-            params: {rate: 0.25, depth: 0.003, feedback: 0.45, mix: 0.45},
-            knobs: [
-                {key: 'rate', label: '速率', min: 0.02, max: 5, step: 0.02, fmt: 'hz'},
-                {key: 'depth', label: '深度', min: 0.0003, max: 0.008, step: 0.0001, fmt: 'ms'},
-                {key: 'feedback', label: '反馈', min: 0, max: 0.9, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        phaser: {
-            name: '移相器', cat: '调制',
-            params: {rate: 0.4, depth: 0.7, feedback: 0.25, mix: 0.5},
-            knobs: [
-                {key: 'rate', label: '速率', min: 0.02, max: 6, step: 0.02, fmt: 'hz'},
-                {key: 'depth', label: '深度', min: 0, max: 1, step: 0.01, fmt: 'pct'},
-                {key: 'feedback', label: '反馈', min: 0, max: 0.85, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        tremolo: {
-            name: '振幅调制', cat: '调制',
-            params: {rate: 5, depth: 0.6},
-            knobs: [
-                {key: 'rate', label: '速率', min: 0.1, max: 20, step: 0.1, fmt: 'hz'},
-                {key: 'depth', label: '深度', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        gate: {
-            name: '节奏闸门', cat: '节拍',
-            params: {div: 0.25, depth: 1},
-            knobs: [{key: 'depth', label: '深度', min: 0, max: 1, step: 0.01, fmt: 'pct'}],
-            choices: [{key: 'div', label: '步长', options: [[1, '1/4'], [0.5, '1/8'], [0.25, '1/16']]}]
-        },
-        pump: {
-            name: '节拍增益调制', cat: '节拍',
-            params: {div: 1, depth: 0.6},
-            knobs: [{key: 'depth', label: '深度', min: 0, max: 1, step: 0.01, fmt: 'pct'}],
-            choices: [{key: 'div', label: '周期', options: [[2, '2 拍'], [1, '1 拍'], [0.5, '1/2 拍']]}]
-        },
-        delay: {
-            name: '延迟', cat: '空间',
-            params: {time: 0.3, feedback: 0.32, mix: 0.22},
-            knobs: [
-                {key: 'time', label: '时间', min: 0.02, max: 1.5, step: 0.01, fmt: 'ms'},
-                {key: 'feedback', label: '反馈', min: 0, max: 0.9, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        pingpong: {
-            name: '乒乓延迟', cat: '空间',
-            params: {time: 0.25, feedback: 0.35, mix: 0.3},
-            knobs: [
-                {key: 'time', label: '时间', min: 0.05, max: 1.2, step: 0.01, fmt: 'ms'},
-                {key: 'feedback', label: '反馈', min: 0, max: 0.85, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        reverb: {
-            name: '混响', cat: '空间',
-            params: {size: 1.8, damp: 0.4, mix: 0.3},
-            knobs: [
-                {key: 'size', label: '空间', min: 0.3, max: 4.5, step: 0.1, fmt: 'sec'},
-                {key: 'damp', label: '高频吸收', min: 0, max: 1, step: 0.01, fmt: 'pct'},
-                {key: 'mix', label: '干湿', min: 0, max: 1, step: 0.01, fmt: 'pct'}
-            ]
-        },
-        width: {
-            name: '立体声宽度', cat: '空间',
-            params: {width: 1.4},
-            knobs: [{key: 'width', label: '宽度', min: 0, max: 2.5, step: 0.05, fmt: 'num1'}]
-        }
+    const SOURCE_TYPES = ModuleDefs.SOURCE_TYPES;
+    const FX_TYPES = ModuleDefs.FX_TYPES;
+
+    const normalizeParams = (spec, raw) => {
+        const source = raw && typeof raw === 'object' ? raw : {};
+        const out = {};
+        Object.keys(spec.params || {}).forEach(key => {
+            const def = spec.params[key];
+            const value = source[key];
+            if (def.type === 'number') {
+                const number = Number(value);
+                out[key] = Number.isFinite(number) ? Core.clamp(number, def.min, def.max) : def.default;
+            } else if (def.type === 'bool') {
+                out[key] = value === undefined ? !!def.default : !!value;
+            } else if (def.type === 'choice') {
+                out[key] = (def.options || []).some(option => option.value === value) ? value : def.default;
+            }
+        });
+        return out;
     };
 
-    const defineFx = (id, name, cat, instruments, knobs) => {
-        const params = {};
-        FX_TYPES[id] = {name, cat, instruments, params, knobs: knobs.map(([key, label, min, max, step, fmt, initial]) => {
-            params[key] = initial;
-            return {key, label, min, max, step, fmt};
-        })};
-    };
-    const mixKnob = ['mix', '干湿', 0, 1, 0.01, 'pct', 0.32];
-    const rateKnob = ['rate', '速度', 0.05, 8, 0.05, 'hz', 0.45];
-    const depthKnob = ['depth', '深度', 0, 1, 0.01, 'pct', 0.65];
-    defineFx('focusEQ', '参数均衡器', '滤波', null, [
-        ['freq', '中心', 35, 16000, 5, 'freq', 2400], ['q', '锐度', 0.2, 16, 0.1, 'num1', 1.5], ['gain', '增益', -24, 12, 0.5, 'db', -3]]);
-    defineFx('tiltEQ', '倾斜均衡器', '滤波', null, [
-        ['freq', '支点', 150, 4500, 10, 'freq', 900], ['tilt', '明亮度', -9, 9, 0.5, 'db', 2]]);
-    defineFx('cleanBand', '高低切滤波器', '滤波', null, [
-        ['low', '切低', 20, 600, 5, 'freq', 65], ['high', '切高', 1000, 20000, 50, 'freq', 15500]]);
-    defineFx('tapeEcho', '节拍同步磁带延迟', '空间', null, [
-        ['beats', '拍数', 0.125, 2, 0.125, 'num1', 0.75], ['feedback', '回授', 0, 0.82, 0.01, 'pct', 0.45], ['tone', '衰减频率', 500, 12000, 50, 'freq', 3600], mixKnob]);
-    defineFx('wander', '自动声像', '调制', null, [rateKnob, depthKnob]);
-    defineFx('drift', '调制延迟', '调制', null, [rateKnob, ['depth', '摆幅', 0, 0.004, 0.0001, 'ms', 0.0015], mixKnob]);
-    defineFx('cabinet', '吉他箱体模拟', '吉他专用', ['guitar'], [
-        ['drive', '推力', 1, 16, 0.1, 'num1', 3], ['body', '箱体', 100, 500, 5, 'freq', 230], ['tone', '高切', 1800, 8500, 50, 'freq', 4400], mixKnob]);
-    defineFx('bassGlow', '低频谐波激励', '贝斯专用', ['bass','sub'], [
-        ['freq', '分频', 60, 400, 5, 'freq', 160], ['drive', '激励', 1, 12, 0.1, 'num1', 4], mixKnob]);
-    defineFx('drumCrush', '鼓组并行压缩', '鼓组专用', ['kit','808kit','909kit','studio','live'], [
-        ['threshold', '阈值', -45, -6, 0.5, 'db', -26], ['attack', '起音', 0.001, 0.06, 0.001, 'ms', 0.018], ['release', '释放', 0.03, 0.6, 0.01, 'ms', 0.12], mixKnob]);
-    defineFx('pianoBody', '钢琴共振均衡', '钢琴专用', ['piano'], [
-        ['freq', '共鸣', 100, 600, 5, 'freq', 260], ['body', '厚度', -6, 9, 0.5, 'db', 3], ['hammer', '击弦', -9, 9, 0.5, 'db', 2]]);
-
-    defineFx('roomSketch', '早期反射', '空间', null, [
-        ['pre', '预延迟', 0, 0.12, 0.001, 'ms', 0.013], ['spread', '扩散', 0, 1, 0.01, 'pct', 0.56],
-        ['tone', '高频阻尼', 700, 16000, 50, 'freq', 5800], mixKnob]);
-    defineFx('tapeMotion', '磁带抖动与颤动', '调制', null, [
-        ['slow', '慢漂速度', 0.1, 2, 0.05, 'hz', 0.42], ['wow', '慢漂幅度', 0, 0.004, 0.0001, 'ms', 0.0012],
-        ['fast', '快颤速度', 3, 14, 0.1, 'hz', 6.7], ['flutter', '快颤幅度', 0, 0.0008, 0.00001, 'ms', 0.00009],
-        ['mix', '干湿', 0, 1, 0.01, 'pct', 0.86]]);
-
-    const acceptsFx = (type, track) => {
-        if (!Object.prototype.hasOwnProperty.call(FX_TYPES, type)) return false;
-        const allowed = FX_TYPES[type].instruments;
-        return !allowed || !!(track && ['keyboard', 'drum'].includes(trackType(track)) && allowed.includes(track.inst));
-    };
+    const acceptsFx = type => Object.prototype.hasOwnProperty.call(FX_TYPES, type);
 
     const createFx = (type, params) => {
-        const spec = FX_TYPES[type] || FX_TYPES.filter;
-        return {
-            id: Core.uid('fx'),
-            type: FX_TYPES[type] ? type : 'filter',
-            on: true,
-            params: Object.assign({}, spec.params, params || {})
-        };
+        const spec = FX_TYPES[type];
+        if (!spec) return null;
+        return {id: Core.uid('fx'), type, on: true, params: normalizeParams(spec, params)};
     };
 
     const defaultFx = () => [];
-    // The sound generator is the first insert in the same FX chain; effect buses have no source.
-    const createSource = () => ({type: 'source', id: Core.uid('src'), on: true});
-    const hasSource = track => !!track && trackType(track) !== 'effect' &&
-        Array.isArray(track.fx) && track.fx[0]?.type === 'source' && track.fx[0].on !== false;
-    const setSource = (track, enabled) => {
-        if (!track || trackType(track) === 'effect') return;
-        if (!Array.isArray(track.fx)) track.fx = [];
-        const index = track.fx.findIndex(item => item?.type === 'source');
-        if (enabled && index < 0) {
-            if (track.fx.filter(item => item?.type !== 'source').length > 8) return false;
-            track.fx.unshift(createSource());
-        } else if (enabled && index >= 0) track.fx[index].on = true;
-        else if (!enabled && index >= 0) track.fx.splice(index, 1);
-        const sourceAt = track.fx.findIndex(item => item?.type === 'source');
-        if (sourceAt > 0) track.fx.unshift(track.fx.splice(sourceAt, 1)[0]);
-        return true;
+
+    const createSource = (kind, preset, params) => {
+        const type = SOURCE_TYPES[kind] ? kind : 'dw';
+        return {
+            kind: type,
+            preset: typeof preset === 'string' && preset ? preset : 'default',
+            on: true,
+            params: normalizeParams(SOURCE_TYPES[type], params)
+        };
     };
 
-    const normalizeFxList = (raw, fallback, withSource = true) => {
-        const input = Array.isArray(raw) ? raw : (fallback || []);
-        const out = [];
-        // Reserve one slot for the instrument source while preserving all eight legacy insert effects.
-        const max = withSource ? 9 : 8;
-        const source = input.find(item => item && item.type === 'source');
-        if (withSource && source) out.push({type: 'source', id: typeof source.id === 'string' && source.id ? source.id : Core.uid('src'), on: source.on !== false});
-        else if (withSource) out.push(createSource());
-        for (const item of input) {
-            if (!item || item.type === 'source') continue;
-            if (out.length >= (withSource ? 9 : 8)) break;
-            const fx = createFx(item.type, item.params);
-            if (typeof item.id === 'string' && item.id && !item.id.includes(':')) fx.id = item.id;
-            fx.on = item.on !== false;
-            Object.keys(fx.params).forEach(key => {
-                const value = Number(item.params?.[key]);
-                if (Number.isFinite(value)) fx.params[key] = value;
-            });
-            out.push(fx);
+    const normalizeSource = (raw, legacyInst) => {
+        if (raw && typeof raw === 'object') {
+            if (raw.kind === 'legacy' || (!SOURCE_TYPES[raw.kind] && typeof raw.preset === 'string')) {
+                return {kind: 'legacy', preset: typeof raw.preset === 'string' && raw.preset ? raw.preset : (legacyInst || 'piano'), on: raw.on !== false, params: {}};
+            }
+            const source = createSource(raw.kind, raw.preset, raw.params);
+            source.on = raw.on !== false;
+            return source;
         }
+        if (legacyInst && typeof legacyInst === 'string') return {kind: 'legacy', preset: legacyInst, on: true, params: {}};
+        return createSource('dw', 'default');
+    };
+
+    const normalizeFxList = (raw, fallback) => {
+        const input = Array.isArray(raw) ? raw : (Array.isArray(fallback) ? fallback : []);
+        const out = [];
+        input.forEach(item => {
+            if (!item || typeof item.type !== 'string') return;
+            if (!FX_TYPES[item.type] || out.length >= 16) return;
+            const fx = createFx(item.type, item.params);
+            if (!fx) return;
+            if (typeof item.id === 'string' && item.id) fx.id = item.id;
+            fx.on = item.on !== false;
+            out.push(fx);
+        });
         return out;
     };
 
@@ -626,7 +14140,8 @@ const Model = (() => {
             eq: {low: 0, mid: 0, high: 0},
             send: opts.send == null ? 0.12 : opts.send,
             sendOn: opts.sendOn !== false,
-            fx: normalizeFxList(opts.fx || defaultFx(), defaultFx(), type !== 'effect' && opts.source !== null),
+            source: opts.source ? normalizeSource(opts.source) : (opts.inst ? {kind: 'legacy', preset: opts.inst, on: true, params: {}} : createSource('dw', 'default')),
+            fx: [],
             tone: opts.tone || null,
             automation: [],
             audio: [],
@@ -1359,9 +14874,7 @@ const Model = (() => {
                 sends: (t.sends || []).map(send => ({targetId: send.targetId, amount: send.amount, on: send.on !== false})),
                 name: t.name, color: t.color, inst: t.inst, vol: t.vol, pan: t.pan,
                 mute: t.mute, solo: t.solo, eq: t.eq, send: t.send, sendOn: t.sendOn !== false,
-                // Explicit null is the tombstone for a removed source; legacy documents omit this field.
-                source: t.fx?.find(fx => fx.type === 'source') || null,
-                fx: t.fx, tone: t.tone, notes: t.notes,
+                source: t.source, fx: t.fx, tone: t.tone, notes: t.notes,
                 automation: t.automation || [],
                 audio: (t.audio || []).map(clip => ({
                     id: clip.id, sampleId: clip.sampleId, name: clip.name, start: clip.start, dur: clip.dur,
@@ -1422,8 +14935,9 @@ const Model = (() => {
             });
             track.tone = Object.keys(tone).length ? tone : null;
         }
-        const includeSource = track.type !== 'effect' && raw.source !== null;
-        track.fx = normalizeFxList(raw.fx, defaultFx(), includeSource);
+        track.fx = normalizeFxList(raw.fx || [], []);
+        track.source = normalizeSource(raw.source, track.inst);
+        if (track.source.kind === 'legacy') track.inst = track.source.preset;
         track.automation = (Array.isArray(raw.automation) ? raw.automation : []).slice(0, 8).map(item => {
             const spec = {
                 target: item && typeof item.target === 'string' ? item.target : undefined,
@@ -1449,7 +14963,7 @@ const Model = (() => {
                 end: Math.max(0, Number(clip.end) || 0)
             })).filter(clip => clip.end > clip.start);
             return auto;
-        });
+        }).filter(auto => !(typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0));
         const loopedAudio = new Set((Array.isArray(raw.clipLoops) ? raw.clipLoops : [])
             .filter(loop => loop && loop.kind === 'audio' && typeof loop.clipId === 'string')
             .map(loop => loop.clipId));
@@ -1538,7 +15052,7 @@ const Model = (() => {
         project.key.root = Core.pc(Number(project.key.root) || 0);
         project.master.vol = Core.clamp(Number.isFinite(source.master?.vol) ? source.master.vol : 0.85, 0, 1);
         project.master.pan = Core.clamp(Number(source.master && source.master.pan) || 0, -1, 1);
-        project.master.fx = normalizeFxList(source.master && source.master.fx, [], false);
+        project.master.fx = normalizeFxList(source.master && source.master.fx, []);
         project.title = typeof source.title === 'string' ? source.title.slice(0, 60) : '未命名工程';
         project.author = typeof source.author === 'string' ? source.author.slice(0, 40) : '';
         project.createdAt = Number(source.createdAt) || Date.now();
@@ -1923,7 +15437,7 @@ const Model = (() => {
         COLORS, DRUM_NAMES, DRUM_LAYOUT, DRUM_PITCH, DRUM_STYLES, BASS_STYLES,
         automationSpec,
         trackType, effectTracks, validRouteTargets, routePlan, canRouteTo, routeErrors, disconnectedTrackIds, soloEffectIds, soloFailureIds, connectError, connectTrack, inlineVolumeAutos,
-        FX_TYPES, acceptsFx, createFx, hasSource, setSource, defaultFx, normalizeFxList,
+        SOURCE_TYPES, FX_TYPES, acceptsFx, createFx, defaultFx, normalizeFxList, createSource, normalizeSource, normalizeParams,
         AUTOMATION_TARGETS, targetSpec, createAutomation, automationValueAt,
         addAutomationPoint, removeAutomationPoint,
         createAudioClip, addAudioClip, splitAtBeat, audioPlaybackRate, loopBlocks, audioLoopRecord, audioLoopPieces,
@@ -2450,6 +15964,2103 @@ const Zip = (() => {
 })();
 
 
+/* GMW · 新效果器 DSP 与 Worklet（MEP 自有实现） */
+const EffectDSP = (() => {
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const toLinear = db => Math.pow(10, Number(db) / 20);
+    const makeGain = (ac, value) => {
+        const node = ac.createGain();
+        node.gain.value = value == null ? 1 : value;
+        return node;
+    };
+    const makePanner = ac => {
+        if (ac.createStereoPanner) return ac.createStereoPanner();
+        const node = ac.createPanner();
+        if (node.panningModel) node.panningModel = 'equalpower';
+        return node;
+    };
+    const setPan = (node, value) => {
+        const pan = clamp(Number(value) || 0, -1, 1);
+        if (node && node.pan) node.pan.value = pan;
+        else if (node && node.setPosition) node.setPosition(pan, 0, 1 - Math.abs(pan));
+    };
+    const set = (param, value) => {
+        if (!param) return;
+        const v = Number(value);
+        if (Number.isFinite(v)) param.value = v;
+    };
+    const makeWidth = ac => {
+        const input = makeGain(ac);
+        const splitter = ac.createChannelSplitter(2);
+        const merger = ac.createChannelMerger(2);
+        const gLL = makeGain(ac), gLR = makeGain(ac), gRL = makeGain(ac), gRR = makeGain(ac);
+        input.connect(splitter);
+        splitter.connect(gLL, 0, 0);
+        splitter.connect(gRL, 1, 0);
+        splitter.connect(gLR, 0, 0);
+        splitter.connect(gRR, 1, 0);
+        gLL.connect(merger, 0, 0);
+        gRL.connect(merger, 0, 0);
+        gLR.connect(merger, 0, 1);
+        gRR.connect(merger, 0, 1);
+        return {
+            input, output: merger,
+            setWidth(width) {
+                const w = Math.max(0, Number(width) || 0);
+                const a = 0.5 * (1 + w);
+                const b = 0.5 * (1 - w);
+                gLL.gain.value = a;
+                gRR.gain.value = a;
+                gRL.gain.value = b;
+                gLR.gain.value = b;
+            }
+        };
+    };
+    const makeIR = (ac, opts) => {
+        const rate = ac.sampleRate || 44100;
+        const decay = clamp(Number(opts.decay) || 2, 0.08, 20);
+        const frames = Math.max(128, Math.floor(Math.min(decay, 12) * rate));
+        const buffer = ac.createBuffer(2, frames, rate);
+        const left = buffer.getChannelData(0);
+        const right = buffer.getChannelData(1);
+        const damping = clamp(Number(opts.damping) || 0, 0, 100) / 100;
+        const diffusion = clamp(Number(opts.diffusion) || 0, 0, 100) / 100;
+        const width = clamp((opts.width == null ? 100 : Number(opts.width)) || 0, 0, 100) / 100;
+        const size = clamp(Number(opts.size) || 50, 0, 100) / 100;
+        const early = clamp(Number(opts.early) || 0, 0, 100) / 100;
+        let seed = 0x1234567;
+        const rnd = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 0xffffffff * 2 - 1;
+        };
+        let smoothL = 0, smoothR = 0, common = 0;
+        const smoothing = clamp(0.12 + 0.77 * diffusion - 0.35 * damping, 0.03, 0.96);
+        for (let i = 0; i < frames; i += 1) {
+            const t = i / rate;
+            const env = Math.exp(-6.907755 * t / decay);
+            const nL = rnd(), nR = rnd(), nC = rnd();
+            smoothL += (nL - smoothL) * smoothing;
+            smoothR += (nR - smoothR) * smoothing;
+            common += (nC - common) * smoothing;
+            left[i] = (smoothL * width + common * (1 - width)) * env;
+            right[i] = (smoothR * width + common * (1 - width)) * env;
+        }
+        for (let k = 0; k < 7; k += 1) {
+            const index = Math.floor((0.012 + k * 0.017) * (0.5 + size) * rate);
+            if (index <= 0 || index >= frames) continue;
+            const level = early * 0.55 / (1 + k * 0.65);
+            left[index] += level * (k % 2 ? -1 : 1);
+            right[Math.min(frames - 1, index + 3)] += level * (k % 2 ? 1 : -1);
+        }
+        return buffer;
+    };
+    const reverbIRKey = opts => [opts.decay, opts.damping, opts.diffusion, opts.size, opts.early, opts.width].join('|');
+    const buildReverb = (ac, fx) => {
+        const two = fx.type === 'reverb2';
+        const input = makeGain(ac), output = makeGain(ac);
+        const dryGain = makeGain(ac, 0.8), wetGain = makeGain(ac, 0.3);
+        const preSource = makeGain(ac, 1);
+        input.connect(preSource);
+        let fullGain = null, sideGain = null;
+        if (two) {
+            fullGain = makeGain(ac, 1);
+            sideGain = makeGain(ac, 0);
+            const splitter = ac.createChannelSplitter(2);
+            const sideL = makeGain(ac, -0.5), sideR = makeGain(ac, 0.5);
+            const sideSum = makeGain(ac);
+            const sideStereo = ac.createChannelMerger(2);
+            input.connect(fullGain);
+            fullGain.connect(preSource);
+            input.connect(splitter);
+            splitter.connect(sideL, 0, 0);
+            splitter.connect(sideR, 1, 0);
+            sideL.connect(sideSum);
+            sideR.connect(sideSum);
+            sideSum.connect(sideStereo, 0, 0);
+            sideSum.connect(sideStereo, 0, 1);
+            sideStereo.connect(sideGain);
+            sideGain.connect(preSource);
+        }
+        const lowCut = ac.createBiquadFilter();
+        lowCut.type = 'highpass';
+        const highCut = ac.createBiquadFilter();
+        highCut.type = 'lowpass';
+        const bassShelf = ac.createBiquadFilter();
+        bassShelf.type = 'lowshelf';
+        const predelay = ac.createDelay(1.2);
+        const convolver = ac.createConvolver();
+        const modDelay = ac.createDelay(0.06);
+        const modDepth = makeGain(ac, 0);
+        const lfo = ac.createOscillator();
+        lfo.type = 'sine';
+        lfo.connect(modDepth);
+        modDepth.connect(modDelay.delayTime);
+        const width = makeWidth(ac);
+        const pan = makePanner(ac);
+        const wetOut = makeGain(ac, 1);
+        preSource.connect(lowCut);
+        lowCut.connect(highCut);
+        highCut.connect(bassShelf);
+        bassShelf.connect(predelay);
+        predelay.connect(convolver);
+        convolver.connect(modDelay);
+        modDelay.connect(width.input);
+        width.output.connect(pan);
+        pan.connect(wetOut);
+        wetOut.connect(wetGain);
+        wetGain.connect(output);
+        input.connect(dryGain);
+        dryGain.connect(output);
+        try { lfo.start(0); } catch (error) { /* fake contexts */ }
+        let lastIR = '';
+        const apply = (params, bpm) => {
+            const p = params || {};
+            const mix = two ? 0 : clamp(Number(p.mix == null ? 30 : p.mix) / 100, 0, 1);
+            const wetLevel = two ? clamp(Number(p.wet == null ? 70 : p.wet) / 100, 0, 2) : clamp(Number(p.wetLevel == null ? 70 : p.wetLevel) / 100, 0, 2);
+            const dryLevel = two ? clamp(Number(p.dry == null ? 100 : p.dry) / 100, 0, 2) : clamp(Number(p.dryLevel == null ? 100 : p.dryLevel) / 100, 0, 2);
+            set(dryGain.gain, two ? dryLevel * 0.8 : (1 - mix) * dryLevel * 0.8);
+            set(wetGain.gain, two ? wetLevel * 0.7 : mix * wetLevel * 1.4);
+            set(lowCut.frequency, clamp(Number(two ? p.lowCut : p.loCut) || 20, 20, 20000));
+            set(highCut.frequency, clamp(Number(two ? p.highCut : p.hiCut) || 20000, 200, 20000));
+            set(bassShelf.frequency, clamp(Number(p.cross) || 150, 20, 2000));
+            set(bassShelf.gain, two ? clamp(Number(p.bass) || 0, 0, 100) * 0.18 : 0);
+            set(predelay.delayTime, clamp(Number(two ? p.delay : p.predelay) || 0, 0, 1.1));
+            const widthValue = two ? clamp(Number(p.separation) == null ? 100 : Number(p.separation), 0, 100) / 100
+                : clamp(Number(p.width) == null ? 100 : Number(p.width), 0, 100) / 100;
+            width.setWidth(widthValue);
+            setPan(pan, clamp((Number(two ? p.pan : p.revPan) || 0) / 100, -1, 1));
+            let modSpeedValue = clamp(Number(p.modSpeed) || 0.5, 0.01, 5);
+            if (two && p.tempo) modSpeedValue = clamp(((Number(bpm) || 120) / 60) / Math.max(0.05, Number(p.modSpeed) || 0.5), 0.01, 20);
+            set(lfo.frequency, modSpeedValue);
+            set(modDepth.gain, clamp(Number(p.modAmount) || 0, 0, 100) / 100 * 0.005);
+            if (two) {
+                const side = !!p.sideInput;
+                set(fullGain.gain, side ? 0 : 1);
+                set(sideGain.gain, side ? 1 : 0);
+            }
+            const irOpts = {
+                decay: Number(p.decay) || 2,
+                damping: Number(two ? p.damping : p.highDamp) || 0,
+                diffusion: Number(p.diffusion) || 0,
+                size: Number(two ? p.size : p.roomSize) || 50,
+                early: Number(two ? p.er : p.earlyRefl) || 0,
+                width: two ? 100 : (Number(p.width) == null ? 100 : Number(p.width))
+            };
+            const key = reverbIRKey(irOpts);
+            if (key !== lastIR) {
+                lastIR = key;
+                try { convolver.buffer = makeIR(ac, irOpts); } catch (error) { /* keep previous */ }
+            }
+        };
+        return {
+            input, output, apply,
+            dispose() {
+                try { lfo.stop(); } catch (error) { }
+                const nodes = [input, output, dryGain, wetGain, preSource, fullGain, sideGain, lowCut, highCut, bassShelf,
+                    predelay, convolver, modDelay, modDepth, lfo, width.input, width.output, pan, wetOut];
+                nodes.forEach(node => { if (!node) return; try { node.disconnect(); } catch (error) { } });
+            }
+        };
+    };
+    const buildTapeDelay = (ac, fx) => {
+        const input = makeGain(ac), output = makeGain(ac);
+        const dryGain = makeGain(ac, 1), wetGain = makeGain(ac, 0);
+        const splitter = ac.createChannelSplitter(2), merger = ac.createChannelMerger(2);
+        const delayL = ac.createDelay(2.5), delayR = ac.createDelay(2.5);
+        const fbLL = makeGain(ac, 0), fbLR = makeGain(ac, 0), fbRL = makeGain(ac, 0), fbRR = makeGain(ac, 0);
+        const inL = makeGain(ac, 1), inR = makeGain(ac, 1);
+        input.connect(dryGain); dryGain.connect(output);
+        input.connect(splitter);
+        splitter.connect(inL, 0, 0); splitter.connect(inR, 1, 0);
+        inL.connect(delayL); inR.connect(delayR);
+        delayL.connect(fbLL); fbLL.connect(delayL);
+        delayL.connect(fbRL); fbRL.connect(delayR);
+        delayR.connect(fbRR); fbRR.connect(delayR);
+        delayR.connect(fbLR); fbLR.connect(delayL);
+        delayL.connect(merger, 0, 0); delayR.connect(merger, 0, 1);
+        merger.connect(wetGain); wetGain.connect(output);
+        const apply = params => {
+            const p = params || {};
+            const time = clamp(Number(p.time) || 0.3, 0.01, 2.2);
+            const asyncValue = clamp(Number(p.async) || 0, -100, 100) / 100;
+            const fb = clamp(Number(p.fdbk) || 0, 0, 100) / 100 * 0.92;
+            const cross = Math.abs(asyncValue) * 0.9;
+            set(delayL.delayTime, time + (asyncValue < 0 ? -Math.abs(asyncValue) * 0.06 : 0));
+            set(delayR.delayTime, time + (asyncValue > 0 ? Math.abs(asyncValue) * 0.06 : 0));
+            set(fbLL.gain, fb * (1 - cross));
+            set(fbRR.gain, fb * (1 - cross));
+            set(fbRL.gain, asyncValue < 0 ? fb * cross : 0);
+            set(fbLR.gain, asyncValue > 0 ? fb * cross : 0);
+            set(wetGain.gain, clamp(Number(p.mix) || 0, 0, 100) / 100);
+            set(dryGain.gain, 1);
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, dryGain, wetGain, splitter, merger, delayL, delayR, fbLL, fbLR, fbRL, fbRR, inL, inR].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const parseDivision = value => {
+        const text = String(value == null ? '1/4' : value);
+        if (/^\d+\s*\/\s*\d+$/.test(text)) {
+            const parts = text.split('/').map(Number);
+            return 4 * parts[0] / parts[1];
+        }
+        const num = Number(text);
+        return Number.isFinite(num) && num > 0 ? num : 1;
+    };
+    const buildTranceDelay = (ac, fx) => {
+        const input = makeGain(ac), output = makeGain(ac);
+        const dryGain = makeGain(ac, 1), wetGain = makeGain(ac, 0);
+        const inputPan = makePanner(ac);
+        const splitter = ac.createChannelSplitter(2), merger = ac.createChannelMerger(2);
+        const delayL = ac.createDelay(2.5), delayR = ac.createDelay(2.5);
+        const filterL = ac.createBiquadFilter(), filterR = ac.createBiquadFilter();
+        const fbLL = makeGain(ac, 0), fbLR = makeGain(ac, 0), fbRL = makeGain(ac, 0), fbRR = makeGain(ac, 0);
+        const inL = makeGain(ac, 1), inR = makeGain(ac, 1);
+        input.connect(dryGain); dryGain.connect(output);
+        input.connect(inputPan); inputPan.connect(splitter);
+        splitter.connect(inL, 0, 0); splitter.connect(inR, 1, 0);
+        inL.connect(delayL); inR.connect(delayR);
+        delayL.connect(filterL);
+        delayR.connect(filterR);
+        filterL.connect(fbLL); fbLL.connect(delayL);
+        filterL.connect(fbRL); fbRL.connect(delayR);
+        filterR.connect(fbRR); fbRR.connect(delayR);
+        filterR.connect(fbLR); fbLR.connect(delayL);
+        filterL.connect(merger, 0, 0); filterR.connect(merger, 0, 1);
+        merger.connect(wetGain); wetGain.connect(output);
+        const apply = (params, bpm) => {
+            const p = params || {};
+            const time = clamp(parseDivision(p.timeSig) * 60 / (Number(bpm) || 120), 0.01, 2.4);
+            const fb = clamp(Number(p.feedback) || 0, 0, 100) / 100 * 0.95;
+            const cross = p.mode === 'stereo' ? 0 : 1;
+            set(delayL.delayTime, time);
+            set(delayR.delayTime, time);
+            set(fbLL.gain, fb * (1 - cross));
+            set(fbRR.gain, fb * (1 - cross));
+            set(fbRL.gain, fb * cross);
+            set(fbLR.gain, fb * cross);
+            set(wetGain.gain, clamp(Number(p.mix) || 0, 0, 100) / 100);
+            set(dryGain.gain, 1);
+            setPan(inputPan, p.mode === 'pingpong' ? clamp(Number(p.inputPan) || 0, -100, 100) / 100 : 0);
+            const filter = clamp(Number(p.filter) || 0, -100, 100);
+            const active = Math.abs(filter) > 0.5;
+            const type = filter > 0 ? 'highpass' : 'lowpass';
+            if (filterL.type !== type) { filterL.type = type; filterR.type = type; }
+            const freq = !active ? 20000 : (filter > 0 ? 20 + (filter / 100) * 4000 : 20000 - (Math.abs(filter) / 100) * 19500);
+            set(filterL.frequency, clamp(freq, 20, 20000));
+            set(filterR.frequency, clamp(freq, 20, 20000));
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, dryGain, wetGain, inputPan, splitter, merger, delayL, delayR, filterL, filterR, fbLL, fbLR, fbRL, fbRR, inL, inR].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const buildLeveller = (ac, fx) => {
+        const input = makeGain(ac), output = makeGain(ac), gain = makeGain(ac, 1), pan = makePanner(ac);
+        input.connect(gain); gain.connect(pan); pan.connect(output);
+        const apply = params => {
+            const p = params || {};
+            const level = Number(p.level);
+            set(gain.gain, !Number.isFinite(level) ? 1 : (level <= -59.9 ? 0 : toLinear(level)));
+            setPan(pan, clamp(Number(p.pan) || 0, -100, 100) / 100);
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, gain, pan].forEach(node => { try { node.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const buildMultiband = (ac, fx) => {
+        const input = makeGain(ac), output = makeGain(ac);
+        const dryGain = makeGain(ac, 0), wetGain = makeGain(ac, 1), master = makeGain(ac, 1);
+        input.connect(dryGain); dryGain.connect(master);
+        wetGain.connect(master); master.connect(output);
+        const bands = {};
+        const createBand = id => {
+            const low = ac.createBiquadFilter(), high = ac.createBiquadFilter();
+            low.type = id === 'high' ? 'highpass' : 'lowpass';
+            high.type = id === 'low' ? 'highpass' : 'lowpass';
+            const width = makeWidth(ac);
+            const compIn = makeGain(ac, 1), comp = ac.createDynamicsCompressor();
+            comp.knee.value = 6;
+            const rawGain = makeGain(ac, 0), compGain = makeGain(ac, 1), bandGain = makeGain(ac, 1);
+            if (id === 'low') {
+                input.connect(low); low.connect(width.input);
+                set(low.frequency, 120);
+            } else if (id === 'mid') {
+                input.connect(high); high.connect(low); low.connect(width.input);
+                high.type = 'highpass'; low.type = 'lowpass';
+            } else {
+                input.connect(low); low.connect(width.input);
+                low.type = 'highpass';
+            }
+            width.output.connect(rawGain);
+            width.output.connect(compIn);
+            compIn.connect(comp); comp.connect(compGain);
+            rawGain.connect(bandGain); compGain.connect(bandGain); bandGain.connect(wetGain);
+            return {low, high, width, compIn, comp, rawGain, compGain, bandGain};
+        };
+        bands.low = createBand('low');
+        bands.mid = createBand('mid');
+        bands.high = createBand('high');
+        const apply = params => {
+            const p = params || {};
+            const lowFreq = clamp(Number(p.lowFreq) || 120, 20, 1000);
+            const highFreq = clamp(Number(p.highFreq) || 6000, 1000, 20000);
+            set(bands.low.low.frequency, lowFreq);
+            set(bands.mid.high.frequency, lowFreq);
+            set(bands.mid.low.frequency, highFreq);
+            set(bands.high.low.frequency, highFreq);
+            const full = p.fullSafe === 'full';
+            const widthValue = value => clamp(Number(value) == null ? 100 : Number(value), 0, 100) / 100 * (full ? 1.25 : 1);
+            bands.low.width.setWidth(widthValue(p.lowWidth));
+            bands.mid.width.setWidth(widthValue(p.midWidth));
+            bands.high.width.setWidth(widthValue(p.highWidth));
+            const anySolo = ['low', 'mid', 'high'].some(id => !!p[id + '_Solo']);
+            const dry = clamp(Number(p.dryMix) || 0, 0, 100) / 100;
+            set(dryGain.gain, dry);
+            set(wetGain.gain, 1 - dry);
+            set(master.gain, toLinear(Number(p.gain) || 0));
+            ['low', 'mid', 'high'].forEach(id => {
+                const node = bands[id];
+                const state = p[id + '_State'] || 'on';
+                const solo = !!p[id + '_Solo'];
+                const muted = anySolo ? !solo : state === 'mute';
+                const bypass = state === 'bypass';
+                set(node.rawGain.gain, muted ? 0 : (bypass ? 1 : 0));
+                set(node.compGain.gain, muted || bypass ? 0 : 1);
+                set(node.compIn.gain, toLinear(Number(p[id + '_InputGain']) || 0));
+                node.comp.threshold.value = clamp(Number(p[id + '_Thres']) || -18, -60, 0);
+                node.comp.ratio.value = clamp(Number(p[id + '_Ratio']) || 4, 1, 20);
+                node.comp.attack.value = clamp(Number(p[id + '_Attack']) || 0.01, 0, 1);
+                node.comp.release.value = clamp(Number(p[id + '_Release']) || 0.2, 0.01, 5);
+                set(node.bandGain.gain, toLinear(Number(p[id + '_Gain']) || 0));
+            });
+        };
+        return {
+            input, output, apply,
+            dispose() {
+                [input, output, dryGain, wetGain, master].forEach(node => { try { node.disconnect(); } catch (error) { } });
+                Object.values(bands).forEach(band => {
+                    [band.low, band.high, band.width.input, band.width.output, band.compIn, band.comp, band.rawGain, band.compGain, band.bandGain].forEach(node => { try { node.disconnect(); } catch (error) { } });
+                });
+            }
+        };
+    };
+    const WORKLET_SOURCE = `
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const toLin = db => Math.pow(10, Number(db) / 20);
+    const ease = (t, c) => {
+        const x = clamp(Number(t) || 0, 0, 1);
+        const k = clamp(Number(c) || 0, -100, 100) / 100;
+        if (k > 0) return Math.pow(x, 1 + k * 1.5);
+        if (k < 0) return 1 - Math.pow(1 - x, 1 - k * 1.5);
+        return x;
+    };
+    const curveShape = (name, t) => {
+        const x = clamp(t, 0, 1);
+        if (name === 'accel') return x * x;
+        if (name === 'accel2') return x * x * x;
+        if (name === 'decel') return 1 - (1 - x) * (1 - x);
+        if (name === 'decel2') return 1 - Math.pow(1 - x, 3);
+        if (name === 'scurve') return x * x * (3 - 2 * x);
+        if (name === 'scurve2') return x * x * x * (x * (x * 6 - 15) + 10);
+        return x;
+    };
+    const shapeWave = (name, t, x, y) => {
+        const a = clamp(x, -1, 1), b = clamp(y, -1, 1);
+        const v = Number.isFinite(t) ? t : 0;
+        if (name === 'hard') return clamp(v * (1 + a * 2) + b, -1, 1);
+        if (name === 'fold') return Math.sin((v * (1 + a) + b) * Math.PI / 2);
+        if (name === 'sine') return Math.sin((v * (0.5 + Math.abs(a)) + b) * Math.PI / 2);
+        if (name === 'tube') return Math.tanh(v * (1.5 + a * 1.5) + b * 0.5) + a * 0.12;
+        if (name === 'cross') return v + a * v * (1 - v * v) + b * v * v;
+        return Math.tanh(v * (1 + a + b) * 0.8) + b * 0.08;
+    };
+    class GMWFxProcessor extends AudioWorkletProcessor {
+        constructor(options) {
+            super();
+            const opt = options && options.processorOptions ? options.processorOptions : {};
+            this.kind = opt.kind || 'autoduck';
+            this.p = opt.params || {};
+            this.bpm = Number(opt.bpm) || 120;
+            this.transport = {anchorTime: 0, anchorBeat: 0};
+            this.st = {env: 0, open: 0, hold: 0, gr: 0, holdGr: 0, lfoPhase: 0, autoIn: 0.001, autoOut: 0.001, meterTick: 0};
+            this.port.onmessage = event => {
+                const data = event.data || {};
+                if (data.params) this.p = data.params;
+                if (data.bpm != null) this.bpm = Number(data.bpm) || 120;
+                if (data.transport) this.transport = data.transport;
+            };
+        }
+        process(inputs, outputs) {
+            const output = outputs[0];
+            if (!output || !output.length) return true;
+            const input = inputs[0] || [];
+            const inL = input[0];
+            const inR = input[1] || input[0];
+            const outL = output[0];
+            const outR = output[1] || output[0];
+            const frames = outL.length;
+            const p = this.p || {};
+            const sr = sampleRate;
+            const dt = 1 / sr;
+            if (this.kind === 'autoduck') {
+                const duck = clamp(Number(p.ducking) / 100, 0, 1);
+                const attack = clamp(Number(p.attack) / 100, 0, 0.95);
+                const hold = clamp(Number(p.hold) / 100, 0, 0.95);
+                let end = clamp(Number(p.time) / 100, 0.01, 1);
+                if (end < attack + hold) end = attack + hold;
+                const shift = clamp(Number(p.shift) / 100, -1, 1);
+                const shapeName = p.curveShape || 'accel';
+                const linearMix = clamp(Number(p.curve) / 100, 0, 1);
+                const when = currentFrame / sr;
+                const t = this.transport || {anchorTime: 0, anchorBeat: 0};
+                for (let i = 0; i < frames; i += 1) {
+                    const beat = (t.anchorBeat || 0) + ((when + i * dt) - (t.anchorTime || 0)) * this.bpm / 60;
+                    const phase = ((beat + shift) % 1 + 1) % 1;
+                    let level = 1;
+                    if (phase < attack) {
+                        const shape = ease(phase / Math.max(attack, 0.0001), 0);
+                        const v = shape * (1 - linearMix) + (phase / Math.max(attack, 0.0001)) * linearMix;
+                        level = 1 - duck * v;
+                    } else if (phase < attack + hold) {
+                        level = 1 - duck;
+                    } else if (phase < end) {
+                        const u = (phase - attack - hold) / Math.max(0.0001, end - attack - hold);
+                        const curve = curveShape(shapeName, u);
+                        const v = curve * (1 - linearMix) + u * linearMix;
+                        level = 1 - duck + duck * v;
+                    }
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    outL[i] = l * level;
+                    if (outR !== outL) outR[i] = r * level;
+                }
+                return true;
+            }
+            if (this.kind === 'compressor') {
+                const ratio = Math.max(1, Number(p.ratio) || 1);
+                const thresh = clamp(Number(p.thresh) || 0, -60, 0);
+                const attack = Math.max(0.0005, Number(p.attack) || 0.01);
+                const hold = Math.max(0, Number(p.hold) || 0);
+                const release = Math.max(0.001, Number(p.release) || 0.2);
+                const inGain = toLin(Number(p.inputGain) || 0);
+                const level = toLin(Number(p.level) || 0);
+                const makeup = p.autoGain ? Math.max(0, -thresh) * (1 - 1 / ratio) : 0;
+                const state = this.st;
+                for (let i = 0; i < frames; i += 1) {
+                    const l = (inL ? inL[i] : 0) * inGain;
+                    const r = (inR ? inR[i] : 0) * inGain;
+                    const peak = Math.max(Math.abs(l), Math.abs(r));
+                    const db = peak > 1e-7 ? 20 * Math.log10(peak) : -140;
+                    let target = db > thresh ? (db - thresh) * (1 - 1 / ratio) : 0;
+                    if (state.holdGr > 0 && target < state.gr) {
+                        state.holdGr -= dt;
+                        target = state.gr;
+                    } else if (target > 0) {
+                        state.holdGr = hold;
+                    }
+                    const tau = target > state.gr ? attack : release;
+                    const coef = 1 - Math.exp(-dt / tau);
+                    state.gr += (target - state.gr) * coef;
+                    const gain = toLin(-state.gr + makeup + (Number(p.level) || 0));
+                    outL[i] = l * gain;
+                    if (outR !== outL) outR[i] = r * gain;
+                }
+                return true;
+            }
+            if (this.kind === 'gate') {
+                const threshold = clamp(Number(p.threshold) || -40, -60, 0);
+                const asymmetry = Math.max(0, Number(p.asymmetry) || 0);
+                const closeThreshold = threshold - asymmetry;
+                const attack = Math.max(0.0005, Number(p.attack) || 0.01);
+                const hold = Math.max(0, Number(p.hold) || 0);
+                const release = Math.max(0.001, Number(p.release) || 0.1);
+                const mix = clamp(Number(p.mix) == null ? 100 : Number(p.mix), -100, 100) / 100;
+                const state = this.st;
+                for (let i = 0; i < frames; i += 1) {
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    const peak = Math.max(Math.abs(l), Math.abs(r));
+                    const db = peak > 1e-7 ? 20 * Math.log10(peak) : -140;
+                    if (db > threshold) {
+                        state.open = 1;
+                        state.hold = hold;
+                    } else if (state.hold > 0) {
+                        state.hold -= dt;
+                    } else if (db < closeThreshold) {
+                        state.open = 0;
+                    }
+                    const tau = state.open ? attack : release;
+                    const coef = 1 - Math.exp(-dt / tau);
+                    state.env += (state.open - state.env) * coef;
+                    const curve = state.open ? p.aCurve : p.rCurve;
+                    const opened = ease(state.env, curve);
+                    const depth = Math.abs(mix);
+                    const gain = mix >= 0 ? 1 - depth * (1 - opened) : 1 - depth * opened;
+                    outL[i] = l * gain;
+                    if (outR !== outL) outR[i] = r * gain;
+                }
+                return true;
+            }
+            if (this.kind === 'distortion') {
+                const mode = p.mode || 'tube';
+                const bias = clamp(Number(p.bias) || 0, -100, 100) / 100;
+                const drive = 1 + clamp(Number(p.drive) || 0, 0, 100) / 100 * 29;
+                const stereo = clamp(Number(p.stereo) || 0, -100, 100) / 100;
+                const crush = clamp(Number(p.bitCrush) || 0, 0, 100);
+                const bits = 16 - crush / 100 * 14;
+                const steps = Math.pow(2, Math.max(2, bits));
+                const outGain = toLin(Number(p.gain) || 0);
+                const shape = (v, m) => {
+                    const x = v * drive;
+                    if (m === 'hard') return clamp(x, -1, 1);
+                    if (m === 'clip') return clamp(x * 1.4, -0.72, 0.72) / 0.72;
+                    if (m === 'soft') return x / (1 + Math.abs(x));
+                    return Math.tanh(x * 1.4) / Math.tanh(1.4);
+                };
+                const driveL = drive * (1 + stereo * 0.6);
+                const driveR = drive * (1 - stereo * 0.6);
+                for (let i = 0; i < frames; i += 1) {
+                    let l = inL ? inL[i] : 0;
+                    let r = inR ? inR[i] : 0;
+                    const sl = shape(l * driveL / drive, mode) - shape(bias * driveL / drive, mode);
+                    const sr2 = shape(r * driveR / drive, mode) - shape(bias * driveR / drive, mode);
+                    let yl = crush > 0 ? Math.round(sl * steps) / steps : sl;
+                    let yr = crush > 0 ? Math.round(sr2 * steps) / steps : sr2;
+                    if (crush > 0) {
+                        yl = Math.round(yl * steps / 2) / (steps / 2);
+                        yr = Math.round(yr * steps / 2) / (steps / 2);
+                    }
+                    outL[i] = yl * outGain;
+                    if (outR !== outL) outR[i] = yr * outGain;
+                }
+                return true;
+            }
+            if (this.kind === 'waveshaper') {
+                const state = this.st;
+                const shapeName = p.shape || 'soft';
+                const spread = clamp(Number(p.stereoSpread) || 0, 0, 100) / 100;
+                const drive = 1 + clamp(Number(p.drive) || 0, 0, 100) / 100 * 7;
+                const post = toLin(Number(p.postGain) || 0);
+                const lfoShape = p.lfoShape || 'sine';
+                let phase = state.lfoPhase || 0;
+                const rateRaw = Math.max(0.001, Number(p.rate) || 1);
+                const lfoRate = p.sync ? (this.bpm / 60) / Math.max(0.05, rateRaw) : rateRaw;
+                const inc = lfoRate / sr;
+                const xMod = clamp(Number(p.xMod) || 0, -100, 100) / 100;
+                const yMod = clamp(Number(p.yMod) || 0, -100, 100) / 100;
+                const xBase = clamp(Number(p.x) || 0, 0, 100) / 100;
+                const yBase = clamp(Number(p.y) || 0, 0, 100) / 100;
+                const auto = !!p.autoGain;
+                let autoIn = state.autoIn || 0.001;
+                let autoOut = state.autoOut || 0.001;
+                for (let i = 0; i < frames; i += 1) {
+                    phase += inc;
+                    if (phase >= 1) phase -= Math.floor(phase);
+                    let lfo = 0;
+                    if (lfoShape === 'sine') lfo = Math.sin(phase * Math.PI * 2);
+                    else if (lfoShape === 'square') lfo = phase < 0.5 ? 1 : -1;
+                    else if (lfoShape === 'saw') lfo = phase * 2 - 1;
+                    const x = clamp(xBase + lfo * xMod * 0.5, 0, 1) * 2 - 1;
+                    const y = clamp(yBase + lfo * yMod * 0.5, 0, 1) * 2 - 1;
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    const xL = x + spread * 0.5;
+                    const xR = x - spread * 0.5;
+                    const sl = shapeWave(shapeName, l * drive, xL, y) * post;
+                    const sr2 = shapeWave(shapeName, r * drive, xR, y) * post;
+                    autoIn += (Math.max(Math.abs(l), Math.abs(r)) - autoIn) * 0.0005;
+                    autoOut += (Math.max(Math.abs(sl), Math.abs(sr2)) - autoOut) * 0.0005;
+                    const makeup = auto ? clamp(autoIn / Math.max(0.02, autoOut), 0.15, 8) : 1;
+                    outL[i] = sl * makeup;
+                    if (outR !== outL) outR[i] = sr2 * makeup;
+                }
+                state.lfoPhase = phase;
+                state.autoIn = autoIn;
+                state.autoOut = autoOut;
+                return true;
+            }
+            for (let i = 0; i < frames; i += 1) {
+                outL[i] = inL ? inL[i] : 0;
+                if (outR !== outL) outR[i] = inR ? inR[i] : 0;
+            }
+            return true;
+        }
+    }
+    registerProcessor('gmw-fx', GMWFxProcessor);
+    `;
+    const prepare = ac => {
+        if (!ac) return Promise.resolve(false);
+        if (ac.__gmwFxReady) return Promise.resolve(true);
+        if (ac.__gmwFxPromise) return ac.__gmwFxPromise;
+        if (!ac.audioWorklet || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) {
+            ac.__gmwFxReady = false;
+            return Promise.resolve(false);
+        }
+        try {
+            const blob = new Blob([WORKLET_SOURCE], {type: 'application/javascript'});
+            const url = URL.createObjectURL(blob);
+            ac.__gmwFxPromise = ac.audioWorklet.addModule(url).then(() => {
+                ac.__gmwFxReady = true;
+                return true;
+            }).catch(() => {
+                ac.__gmwFxReady = false;
+                return false;
+            }).finally(() => {
+                try { URL.revokeObjectURL(url); } catch (error) { /* ignore */ }
+            });
+            return ac.__gmwFxPromise;
+        } catch (error) {
+            ac.__gmwFxReady = false;
+            return Promise.resolve(false);
+        }
+    };
+    const workletNode = (ac, kind, params, bpm) => {
+        if (!ac || !ac.__gmwFxReady || typeof AudioWorkletNode === 'undefined') return null;
+        try {
+            const node = new AudioWorkletNode(ac, 'gmw-fx', {
+                numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+                channelCount: 2, channelCountMode: 'explicit', channelInterpretation: 'speakers',
+                processorOptions: {kind, params: params || {}, bpm: bpm || 120}
+            });
+            node.__gmwKind = kind;
+            return node;
+        } catch (error) {
+            return null;
+        }
+    };
+    const buildWorklet = (ac, fx, bpm) => {
+        const node = workletNode(ac, fx.type, fx.params, bpm);
+        if (!node) return null;
+        let lastTransport = null;
+        const apply = (params, tempo) => {
+            fx.params = params || fx.params;
+            try { node.port.postMessage({params: fx.params, bpm: tempo || bpm}); } catch (error) { /* ignore */ }
+        };
+        return {
+            input: node, output: node, node, apply,
+            setTransport(transport) {
+                lastTransport = transport;
+                try { node.port.postMessage({transport, bpm: transport && transport.bpm ? transport.bpm : bpm}); } catch (error) { /* ignore */ }
+            },
+            getTransport() { return lastTransport; },
+            dispose() { try { node.disconnect(); } catch (error) { } }
+        };
+    };
+    const buildWaveshaper = (ac, fx, bpm) => {
+        let lastFallbackSig = '';
+        const input = makeGain(ac), output = makeGain(ac);
+        const lowCut = ac.createBiquadFilter(), highCut = ac.createBiquadFilter();
+        lowCut.type = 'highpass'; highCut.type = 'lowpass';
+        const bass = ac.createBiquadFilter(), treble = ac.createBiquadFilter(), mid = ac.createBiquadFilter();
+        bass.type = 'lowshelf'; treble.type = 'highshelf'; mid.type = 'peaking';
+        const wetGain = makeGain(ac, 1), dryGain = makeGain(ac, 0);
+        let wet = workletNode(ac, 'waveshaper', fx.params, bpm);
+        let fallback = null;
+        if (wet) {
+            input.connect(wet);
+            wet.connect(lowCut);
+        } else {
+            fallback = ac.createWaveShaper ? ac.createWaveShaper() : makeGain(ac);
+            input.connect(fallback);
+            fallback.connect(lowCut);
+        }
+        lowCut.connect(highCut);
+        highCut.connect(bass);
+        bass.connect(treble);
+        treble.connect(mid);
+        mid.connect(wetGain);
+        wetGain.connect(output);
+        input.connect(dryGain);
+        dryGain.connect(output);
+        const apply = (params, tempo) => {
+            const p = params || {};
+            fx.params = p;
+            set(lowCut.frequency, clamp(Number(p.lowCut) || 20, 20, 20000));
+            set(highCut.frequency, clamp(Number(p.highCut) || 20000, 200, 20000));
+            set(bass.frequency, 100);
+            set(bass.gain, Number(p.bass) || 0);
+            set(treble.frequency, 3300);
+            set(treble.gain, Number(p.treble) || 0);
+            set(mid.frequency, clamp(Number(p.midFreq) || 1000, 100, 10000));
+            set(mid.gain, Number(p.midGain) || 0);
+            const mix = clamp(Number(p.mix == null ? 100 : p.mix) / 100, 0, 1);
+            set(wetGain.gain, mix);
+            set(dryGain.gain, 1 - mix);
+            if (wet) {
+                try { wet.port.postMessage({params: p, bpm: tempo || bpm}); } catch (error) { /* ignore */ }
+            } else if (fallback && fallback.curve) {
+                const shapeName = p.shape || 'soft';
+                const x = (Number(p.x == null ? 50 : p.x) / 50) - 1;
+                const y = (Number(p.y == null ? 50 : p.y) / 50) - 1;
+                const sig = [shapeName, x, y].join('|');
+                if (sig !== lastFallbackSig) {
+                    lastFallbackSig = sig;
+                    const curve = new Float32Array(1024);
+                    const fallbackShape = (name, v, a, b) => {
+                        if (name === 'hard') return clamp(v * (1 + a * 2) + b, -1, 1);
+                        if (name === 'fold') return Math.sin((v * (1 + a) + b) * Math.PI / 2);
+                        if (name === 'sine') return Math.sin((v * (0.5 + Math.abs(a)) + b) * Math.PI / 2);
+                        if (name === 'tube') return Math.tanh(v * (1.5 + a * 1.5) + b * 0.5) + a * 0.12;
+                        if (name === 'cross') return v + a * v * (1 - v * v) + b * v * v;
+                        return Math.tanh(v * (1 + a + b) * 0.8) + b * 0.08;
+                    };
+                    for (let i = 0; i < 1024; i += 1) {
+                        const v = i / 511.5 - 1;
+                        curve[i] = fallbackShape(shapeName, v, x, y);
+                    }
+                    try { fallback.curve = curve; } catch (error) { /* older engines may reject reassign */ }
+                }
+            }
+        };
+        return {
+            input, output, apply,
+            dispose() { [input, output, lowCut, highCut, bass, treble, mid, wetGain, dryGain, wet, fallback].forEach(node => { if (node) { try { node.disconnect(); } catch (error) { } } }); }
+        };
+    };
+    const buildFallbackWorklet = (ac, fx) => {
+        const input = makeGain(ac), output = makeGain(ac);
+        let node = makeGain(ac, 1);
+        if (fx.type === 'compressor') {
+            const comp = ac.createDynamicsCompressor();
+            comp.threshold.value = clamp(Number(fx.params.thresh) || -18, -60, 0);
+            comp.ratio.value = clamp(Number(fx.params.ratio) || 4, 1, 20);
+            comp.attack.value = clamp(Number(fx.params.attack) || 0.01, 0, 1);
+            comp.release.value = clamp(Number(fx.params.release) || 0.2, 0.01, 5);
+            node = comp;
+        } else if (fx.type === 'distortion') {
+            const shaper = ac.createWaveShaper ? ac.createWaveShaper() : makeGain(ac);
+            if (shaper.curve !== undefined) {
+                const curve = new Float32Array(1024);
+                for (let i = 0; i < 1024; i += 1) {
+                    const v = i / 511.5 - 1;
+                    curve[i] = Math.tanh(v * 3);
+                }
+                shaper.curve = curve;
+            }
+            node = shaper;
+        }
+        input.connect(node); node.connect(output);
+        const apply = params => {
+            if (fx.type === 'compressor' && node.threshold) {
+                node.threshold.value = clamp(Number(params.thresh) || -18, -60, 0);
+                node.ratio.value = clamp(Number(params.ratio) || 4, 1, 20);
+                node.attack.value = clamp(Number(params.attack) || 0.01, 0, 1);
+                node.release.value = clamp(Number(params.release) || 0.2, 0.01, 5);
+            }
+        };
+        return {input, output, apply, dispose() { [input, output, node].forEach(n => { try { n.disconnect(); } catch (error) { } }); }};
+    };
+    const build = (ac, fx, bpm) => {
+        if (!fx) return null;
+        if (fx.type === 'reverb' || fx.type === 'reverb2') return buildReverb(ac, fx);
+        if (fx.type === 'tapeDelay') return buildTapeDelay(ac, fx);
+        if (fx.type === 'tranceDelay') return buildTranceDelay(ac, fx);
+        if (fx.type === 'leveller') return buildLeveller(ac, fx);
+        if (fx.type === 'multiband') return buildMultiband(ac, fx);
+        if (fx.type === 'waveshaper') return buildWaveshaper(ac, fx, bpm);
+        const worklet = buildWorklet(ac, fx, bpm);
+        return worklet || buildFallbackWorklet(ac, fx);
+    };
+    return {prepare, build};
+})();
+
+
+/* GMW · 新音源/采样器 DSP（原生 Web Audio，MEP 自有实现） */
+const SourceDSP = (() => {
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const midiHz = pitch => 440 * Math.pow(2, (Number(pitch) - 69) / 12);
+    const makeGain = (ac, value) => { const g = ac.createGain(); g.gain.value = value == null ? 1 : value; return g; };
+    const makePanner = ac => {
+        if (ac.createStereoPanner) return ac.createStereoPanner();
+        const node = ac.createPanner();
+        if (node.panningModel) node.panningModel = 'equalpower';
+        return node;
+    };
+    const setPan = (node, value) => {
+        const pan = clamp(Number(value) || 0, -1, 1);
+        if (node.pan) node.pan.value = pan;
+        else if (node.setPosition) node.setPosition(pan, 0, 1 - Math.abs(pan));
+    };
+    const set = (param, value) => {
+        if (!param) return;
+        const n = Number(value);
+        if (Number.isFinite(n)) param.value = n;
+    };
+    const parseDiv = value => {
+        const text = String(value == null ? '1/4' : value);
+        if (/^\d+\s*\/\s*\d+$/.test(text)) {
+            const p = text.split('/').map(Number);
+            return 4 * p[0] / p[1];
+        }
+        const n = Number(text);
+        return Number.isFinite(n) && n > 0 ? n : 1;
+    };
+    const envValueAt = (t, env) => {
+        const delay = Math.max(0, env.delay || 0);
+        const attack = Math.max(0.0005, env.attack || 0.005);
+        const decay = Math.max(0.0005, env.decay || 0.25);
+        const hold = Math.max(0, env.hold || 0);
+        const sustain = clamp(env.sustain == null ? 0.7 : env.sustain, 0, 1);
+        const xt = Math.max(0, t - delay);
+        if (xt <= 0) return 0;
+        if (xt <= attack) return xt / attack;
+        if (xt <= attack + hold) return 1;
+        if (xt <= attack + hold + decay) return 1 - (1 - sustain) * ((xt - attack - hold) / decay);
+        return sustain;
+    };
+    const scheduleEnv = (param, when, dur, env, peak, baseValue) => {
+        const delay = Math.max(0, env.delay || 0);
+        const attack = Math.max(0.0005, env.attack || 0.005);
+        const decay = Math.max(0.0005, env.decay || 0.25);
+        const hold = Math.max(0, env.hold || 0);
+        const sustain = clamp(env.sustain == null ? 0.7 : env.sustain, 0, 1);
+        const release = Math.max(0.0005, env.release || 0.1);
+        const base = baseValue == null ? 0 : baseValue;
+        const off = Math.max(when + delay, when + dur);
+        param.cancelScheduledValues(when);
+        param.setValueAtTime(base, when);
+        if (delay > 0) param.setValueAtTime(base, when + delay);
+        if (off <= when + delay + attack) {
+            const x = Math.max(delay, off - when);
+            param.linearRampToValueAtTime(base + peak * Math.min(1, x / attack), when + x);
+        } else {
+            param.linearRampToValueAtTime(base + peak, when + delay + attack);
+            const offLevel = base + peak * envValueAt(off - when, {delay, attack, decay, hold, sustain});
+            if (off <= when + delay + attack + hold) param.linearRampToValueAtTime(offLevel, off);
+            else if (off <= when + delay + attack + hold + decay) param.linearRampToValueAtTime(offLevel, off);
+            else param.setValueAtTime(offLevel, off);
+        }
+        const offValue = base + peak * envValueAt(off - when, {delay, attack, decay, hold, sustain});
+        param.linearRampToValueAtTime(base, off + release);
+        return {releaseEnd: off + release, sustainLevel: base + peak * sustain};
+    };
+    const addLfo = (ac, when, dur, cfg, target, depth, bpm, phaseOffset) => {
+        const amount = clamp(Number(cfg.amount) || 0, -100, 100) / 100;
+        if (!amount || !target) return null;
+        const osc = ac.createOscillator();
+        const shape = cfg.shape || 'sine';
+        osc.type = shape === 'saw' ? 'sawtooth' : shape === 'square' ? 'square' : shape === 'triangle' ? 'triangle' : 'sine';
+        const speed = Math.max(0.01, Number(cfg.speed || cfg.rate) || 1);
+        const tempo = !!cfg.tempo;
+        const freq = tempo ? (bpm / 60) / Math.max(0.05, speed) : speed;
+        osc.frequency.value = freq;
+        const gain = ac.createGain();
+        gain.gain.value = 0;
+        const delay = Math.max(0, Number(cfg.delay) || 0);
+        const attack = Math.max(0.0005, Number(cfg.attack) || 0.01);
+        const release = Math.max(0.0005, Number(cfg.release) || 0.1);
+        const start = when + delay + (phaseOffset || 0);
+        const end = when + Math.max(0.01, dur);
+        gain.gain.setValueAtTime(0, when);
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(depth * amount, start + attack);
+        gain.gain.setValueAtTime(depth * amount, Math.max(start + attack, end));
+        gain.gain.linearRampToValueAtTime(0, Math.max(start + attack, end) + release);
+        osc.connect(gain);
+        gain.connect(target);
+        try { osc.start(start); osc.stop(Math.max(start + attack, end) + release + 0.05); } catch (e) { }
+        return osc;
+    };
+    const getDefaultSampleCache = engine => {
+        if (!engine._defaultSamples) engine._defaultSamples = new Map();
+        return engine._defaultSamples;
+    };
+    const generateDefaultSample = (ac, rootMidi) => {
+        const sr = ac.sampleRate || 44100;
+        const seconds = 2.4;
+        const frames = Math.floor(sr * seconds);
+        const buffer = ac.createBuffer(2, frames, sr);
+        const left = buffer.getChannelData(0);
+        const right = buffer.getChannelData(1);
+        const f0 = midiHz(rootMidi);
+        const partials = 14;
+        let seed = 0x1f2e3d4c + rootMidi * 7919;
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0xffffffff * 2 - 1; };
+        const phasesL = [], phasesR = [], phasesC = [];
+        for (let h = 1; h <= partials; h += 1) {
+            phasesL.push(rnd() * Math.PI);
+            phasesR.push(rnd() * Math.PI);
+            phasesC.push(rnd() * Math.PI);
+        }
+        const inharmonic = h => 1 + 0.00045 * h * h;
+        for (let i = 0; i < frames; i += 1) {
+            const t = i / sr;
+            const atk = Math.min(1, t / 0.004);
+            const body = Math.exp(-t / 1.15) * 0.78 + 0.22;
+            const tailFade = t > seconds - 0.05 ? Math.max(0, (seconds - t) / 0.05) : 1;
+            const env = atk * body * tailFade;
+            const wobble = 1 + 0.0015 * Math.sin(2 * Math.PI * 0.7 * t);
+            let sumL = 0, sumR = 0;
+            for (let h = 1; h <= partials; h += 1) {
+                const amp = Math.pow(h, -1.35) * (h === 1 ? 1 : 0.8);
+                const ratio = inharmonic(h) * wobble;
+                const phaseL = 2 * Math.PI * f0 * ratio * t + phasesL[h - 1];
+                const phaseR = 2 * Math.PI * f0 * ratio * (1 + 0.0008 * h) * t + phasesR[h - 1];
+                const phaseC = 2 * Math.PI * f0 * ratio * (1 - 0.0004 * h) * t + phasesC[h - 1];
+                sumL += amp * Math.sin(phaseL) + amp * 0.25 * Math.sin(phaseC);
+                sumR += amp * Math.sin(phaseR) + amp * 0.25 * Math.sin(phaseC);
+            }
+            const noise = rnd() * 0.018 * Math.exp(-t / 0.035);
+            const vibrato = 1 + 0.014 * Math.sin(2 * Math.PI * 4.3 * t) * Math.exp(-t / 1.8);
+            left[i] = (sumL * vibrato + noise) * env * 0.23;
+            right[i] = (sumR * vibrato - noise * 0.7) * env * 0.23;
+        }
+        const reversed = ac.createBuffer(2, frames, sr);
+        const rl = reversed.getChannelData(0), rr = reversed.getChannelData(1);
+        for (let i = 0; i < frames; i += 1) {
+            rl[i] = left[frames - 1 - i];
+            rr[i] = right[frames - 1 - i];
+        }
+        return {buffer, reversed, rootMidi};
+    };
+    const getDefaultSample = (engine, ac, notePitch) => {
+        const cache = getDefaultSampleCache(engine);
+        const key = String(ac.sampleRate || 44100) + ':';
+        if (!cache.has(key)) cache.set(key, new Map());
+        const byRate = cache.get(key);
+        const roots = [36, 60, 84];
+        let root = roots[0];
+        let best = Infinity;
+        roots.forEach(candidate => {
+            const d = Math.abs(candidate - notePitch);
+            if (d < best) { best = d; root = candidate; }
+        });
+        if (!byRate.has(root)) byRate.set(root, generateDefaultSample(ac, root));
+        return byRate.get(root);
+    };
+    const stateFor = (state, track) => {
+        const key = track.id;
+        if (!state[key]) state[key] = {active: [], lastPitch: null, lastEnd: 0};
+        return state[key];
+    };
+    const stopPrevious = (state, when) => {
+        if (!state) return;
+        state.active = (state.active || []).filter(voice => {
+            if (!voice || typeof voice.stop !== 'function') return false;
+            if (voice.start < when - 0.001) {
+                try { voice.stop(when); } catch (error) { /* ignore */ }
+                return false;
+            }
+            return true;
+        });
+    };
+    const remember = (state, voice) => {
+        if (!state) return;
+        if (!state.active) state.active = [];
+        state.active.push(voice);
+        if (state.active.length > 32) state.active = state.active.slice(-24);
+    };
+
+    const voiceDW = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        const durSec = Math.max(0.02, (note.dur || 0.5) * 60 / bpm);
+        const prev = state && state.lastPitch != null ? state.lastPitch : null;
+        if (p.mono) stopPrevious(state, when);
+        const info = getDefaultSample(engine || track.engine || {}, ac, note.pitch);
+        const src = ac.createBufferSource();
+        src.buffer = p.reverse ? info.reversed : info.buffer;
+        src.loop = !!p.loop && !p.reverse;
+        const semis = (note.pitch - info.rootMidi) + (Number(p.pitch) || 0) + (Number(p.fine) || 0) / 100;
+        const rate = Math.pow(2, semis / 12);
+        const prevRate = prev != null ? Math.pow(2, ((prev - info.rootMidi) + (Number(p.pitch) || 0) + (Number(p.fine) || 0) / 100) / 12) : rate;
+        const slide = Math.max(0, Number(p.slideTime) || 0);
+        if (src.playbackRate) {
+            if (slide > 0 && prev != null && (!p.legato || (state.lastEnd || 0) > when)) {
+                src.playbackRate.setValueAtTime(prevRate, when);
+                src.playbackRate.linearRampToValueAtTime(rate, when + slide);
+            } else src.playbackRate.value = rate;
+        }
+        const filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        let cutoff = Number(p.filterCutoff) || 18000;
+        cutoff *= Math.pow(2, ((Number(p.filterKeyTrack) || 0) / 100) * (note.pitch - 60) / 12);
+        cutoff *= Math.pow(2, ((Number(p.filterVelTrack) || 0) / 100) * ((note.vel == null ? 0.8 : note.vel) - 0.7) * 2);
+        cutoff = clamp(cutoff, 20, 20000);
+        filter.frequency.value = p.filterOn ? cutoff : 20000;
+        filter.Q.value = p.filterOn ? clamp(Number(p.filterResonance) || 0.7, 0.05, 30) : 0.0001;
+        const amp = makeGain(ac, 0);
+        const pan = makePanner(ac);
+        src.connect(filter); filter.connect(amp); amp.connect(pan); pan.connect(dest);
+        scheduleEnv(amp.gain, when, durSec, {attack: p.ampAttack, decay: p.ampDecay, sustain: Number(p.ampSustain) / 100, release: p.ampRelease}, (note.vel == null ? 0.8 : note.vel) * 0.9, 0);
+        if (p.filterOn) {
+            const amount = clamp(Number(p.fltEnvAmount) / 100, 0, 1);
+            if (amount > 0) {
+                const peakCut = clamp(Number(p.fltEnvCutoff) || 18000, 20, 20000);
+                const target = cutoff + (peakCut - cutoff) * amount;
+                scheduleEnv(filter.frequency, when, durSec, {attack: p.fltEnvAttack, decay: p.fltEnvDecay, sustain: Number(p.fltEnvSustain) / 100, release: p.fltEnvRelease}, target - cutoff, cutoff);
+            }
+            if (src.detune) {
+                const frqAmount = clamp(Number(p.frqEnvAmount) / 100, -1, 1);
+                if (frqAmount) scheduleEnv(src.detune, when, durSec, {attack: p.frqEnvAttack, decay: p.frqEnvDecay, sustain: Number(p.frqEnvSustain) / 100, release: p.frqEnvRelease}, frqAmount * 1200, 0);
+            }
+        }
+        const lfoParams = {shape: p.lfoShape, attack: p.lfoAttack, amount: p.lfoAmount, delay: 0, tempo: p.lfoMode === 'sync', speed: p.lfoMode === 'sync' ? parseDiv(p.lfoRateSync) : p.lfoRate};
+        if (p.lfoMode === 'sync') lfoParams.speed = parseDiv(p.lfoRateSync) * 60 / bpm;
+        else lfoParams.speed = Number(p.lfoRate) || 2;
+        if (p.lfoDestination === 'filter') addLfo(ac, when, durSec, lfoParams, filter.frequency, Math.max(200, cutoff * 0.6), bpm);
+        else if (p.lfoDestination === 'frequency' && src.detune) addLfo(ac, when, durSec, lfoParams, src.detune, 600, bpm);
+        else if (p.lfoDestination === 'level') addLfo(ac, when, durSec, lfoParams, amp.gain, 0.35, bpm);
+        else if (p.lfoDestination === 'pan') addLfo(ac, when, durSec, lfoParams, pan.pan, 1, bpm);
+        src.start(when);
+        const release = Math.max(0.001, Number(p.ampRelease) || 0.25);
+        const stopAt = when + durSec + release + 0.05;
+        if (src.stop) try { src.stop(stopAt); } catch (error) { }
+        const voice = {start: when, stop: time => { try { src.stop(Math.max(when, time)); } catch (error) { } }};
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + durSec; remember(state, voice); }
+        return voice;
+    };
+    const getNoise = ac => {
+        if (ac.__gmwNoiseBuffer) return ac.__gmwNoiseBuffer;
+        const sr = ac.sampleRate || 44100;
+        const frames = Math.max(512, Math.floor(sr * 1.5));
+        const buffer = ac.createBuffer(1, frames, sr);
+        const data = buffer.getChannelData(0);
+        let seed = 0x45d9f3b;
+        for (let i = 0; i < frames; i += 1) {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            data[i] = seed / 0xffffffff * 2 - 1;
+        }
+        ac.__gmwNoiseBuffer = buffer;
+        return buffer;
+    };
+    const pulseWave = (ac, duty) => {
+        const d = clamp(Number(duty) || 0.5, 0.02, 0.98);
+        if (!ac.createPeriodicWave) return null;
+        if (!ac.__gmwPulseCache) ac.__gmwPulseCache = new Map();
+        const key = Math.round(d * 100);
+        if (ac.__gmwPulseCache.has(key)) return ac.__gmwPulseCache.get(key);
+        const harmonics = 48;
+        const real = new Float32Array(harmonics + 1);
+        const imag = new Float32Array(harmonics + 1);
+        for (let n = 1; n <= harmonics; n += 1) {
+            imag[n] = 2 * Math.sin(Math.PI * n * d) / (Math.PI * n);
+        }
+        let wave = null;
+        try { wave = ac.createPeriodicWave(real, imag, {disableNormalization: false}); } catch (error) { wave = null; }
+        ac.__gmwPulseCache.set(key, wave);
+        return wave;
+    };
+    const waveOsc = (ac, shape, freq, hq, duty) => {
+        const osc = ac.createOscillator();
+        osc.frequency.value = freq;
+        if (shape === 'pulse') {
+            const wave = pulseWave(ac, duty);
+            if (wave) osc.setPeriodicWave(wave);
+            else osc.type = 'square';
+        } else if (shape === 'roundedSaw') {
+            const wave = pulseWave(ac, 0.5);
+            osc.type = hq ? 'sawtooth' : 'triangle';
+            if (!hq && wave) osc.setPeriodicWave(wave);
+        } else if (shape === 'square') {
+            osc.type = 'square';
+        } else if (shape === 'triangle') {
+            osc.type = 'triangle';
+        } else if (shape === 'sine') {
+            osc.type = 'sine';
+        } else {
+            osc.type = 'sawtooth';
+        }
+        return osc;
+    };
+    const noiseSource = (ac, when, stopAt, gainValue) => {
+        const src = ac.createBufferSource();
+        src.buffer = getNoise(ac);
+        src.loop = true;
+        const gain = makeGain(ac, gainValue == null ? 0.2 : gainValue);
+        src.connect(gain);
+        try { src.start(when); src.stop(stopAt); } catch (error) { }
+        return {src, gain};
+    };
+    const applyPanning = pan => pan && setPan(pan, 0);
+    const makeBase = (ac, dest, note, when, bpm, env) => {
+        const filter = ac.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 18000;
+        const amp = makeGain(ac, 0);
+        const pan = makePanner(ac);
+        filter.connect(amp);
+        amp.connect(pan);
+        pan.connect(dest);
+        const durSec = Math.max(0.02, (note.dur || 0.5) * 60 / bpm);
+        return {filter, amp, pan, durSec};
+    };
+    const scheduleAmpEnv = (amp, when, durSec, env, vel) => scheduleEnv(amp.gain, when, durSec, env, (vel == null ? 0.8 : vel) * 0.85, 0);
+    const voiceSuperSaw = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        const base = makeBase(ac, dest, note, when, bpm);
+        const durSec = base.durSec;
+        if (p.monoMode) stopPrevious(state, when);
+        const mw = Number(p.modWheelAmount) || 0;
+        const mwDest = p.modWheelDest || 'cutoff';
+        const freq = midiHz(note.pitch + (Number(p.transp) || 0));
+        const filterCut = clamp(Number(p.filterCutoff) || 18000, 20, 20000)
+            * Math.pow(2, ((Number(p.filterKeyTrack) || 0) / 100) * (note.pitch - 60) / 12)
+            * Math.pow(2, ((Number(p.filterVelTrack) || 0) / 100) * ((note.vel == null ? 0.8 : note.vel) - 0.7) * 2)
+            * (mwDest === 'cutoff' && mw ? Math.pow(2, mw / 100 * 4) : 1);
+        const cutoff = clamp(filterCut, 20, 20000);
+        base.filter.frequency.value = cutoff;
+        base.filter.Q.value = clamp((Number(p.filterResonance) || 0.7) + (mwDest === 'resonance' ? mw / 100 * 20 : 0), 0.05, 30);
+        const filterEnvTarget = clamp(cutoff * Math.pow(2, (Number(p.filterAmount) / 100) * 4), 20, 20000);
+        scheduleEnv(base.filter.frequency, when, durSec, {attack: p.filterAttack, decay: p.filterDecay, sustain: Number(p.filterSustain) / 100, release: p.filterRelease}, filterEnvTarget - cutoff, cutoff);
+        const levelValue = clamp((Number(p.outputLevel == null ? 100 : p.outputLevel)) + (mwDest === 'level' ? mw : 0), 0, 200);
+        scheduleEnv(base.amp.gain, when, durSec, {attack: p.levelAttack, decay: p.levelDecay, sustain: Number(p.levelSustain) / 100, release: p.levelRelease}, (note.vel == null ? 0.8 : note.vel) * (levelValue / 100) * 0.75, 0);
+        setPan(base.pan, clamp(((Number(p.panning) || 0) + (mwDest === 'pan' ? mw : 0)) / 100, -1, 1));
+        const mode = p.oscMode === 'supersync' ? 'supersync' : 'supersaw';
+        const stopAt = when + durSec + 0.35;
+        const toneOscs = [];
+        const glideFrom = p.monoMode && state && state.lastPitch != null ? state.lastPitch : null;
+        const slideTime = Math.max(0, Number(p.slide) || 0);
+        const glide = (osc, targetFreq, at) => {
+            if (glideFrom != null && slideTime > 0 && osc.frequency) {
+                const previous = targetFreq * Math.pow(2, (glideFrom - note.pitch) / 12);
+                osc.frequency.setValueAtTime(previous, at);
+                osc.frequency.linearRampToValueAtTime(targetFreq, at + slideTime);
+            }
+        };
+        if (mode === 'supersaw') {
+            const count = clamp(Math.round(Number(p.unison) || 7), 1, 8);
+            const spread = clamp(Number(p.detune) / 100, 0, 1);
+            const spreadShape = clamp(Number(p.dtnSpread) / 100, 0, 1);
+            const sub = makeGain(ac, clamp(Number(p.subOsc) / 100, 0, 1));
+            const subOsc = ac.createOscillator();
+            subOsc.type = 'sawtooth';
+            subOsc.frequency.value = freq / 2;
+            subOsc.connect(sub); sub.connect(base.filter);
+            toneOscs.push(subOsc);
+            glide(subOsc, freq / 2, when);
+            subOsc.start(when); subOsc.stop(stopAt);
+            let detuneValue = clamp(Number(p.detune) / 100, 0, 1);
+            if (mwDest === 'unisonDetune') detuneValue = clamp(detuneValue + mw / 100, 0, 2);
+            const dutyValue = clamp((Number(p.pulseWidth == null ? 50 : p.pulseWidth) + (mwDest === 'pulseWidth' ? mw : 0)) / 100, 0.05, 0.95);
+            for (let i = 0; i < count; i += 1) {
+                const osc = ac.createOscillator();
+                const position = count === 1 ? 0.5 : i / (count - 1);
+                const signed = position * 2 - 1;
+                const shaped = Math.sign(signed) * Math.pow(Math.abs(signed), 1 + spreadShape * 2);
+                if (p.pulseMode) {
+                    const wave = pulseWave(ac, dutyValue);
+                    if (wave) osc.setPeriodicWave(wave); else osc.type = 'square';
+                } else osc.type = 'sawtooth';
+                osc.frequency.value = freq;
+                osc.detune.value = shaped * detuneValue * 70;
+                const gain = makeGain(ac, 0.75 / Math.sqrt(count));
+                const voicePan = makePanner(ac);
+                setPan(voicePan, shaped * clamp(Number(p.unisonPan) / 100, 0, 1));
+                osc.connect(gain); gain.connect(voicePan); voicePan.connect(base.filter);
+                toneOscs.push(osc);
+                const phaseFrac = (p.retrig === false) ? Math.random() : clamp(Number(p.unisonPhase) / 100, 0, 1) * (i + 1) / count;
+                const start = when + Math.min(0.02, phaseFrac / Math.max(1, freq));
+                glide(osc, freq, start);
+                osc.start(start); osc.stop(stopAt);
+            }
+        } else {
+            const active = clamp((Number(p.syncPulseWidth == null ? 50 : p.syncPulseWidth) + (mwDest === 'pulseWidth' ? mw : 0)) / 100, 0.05, 0.95);
+            const wave = pulseWave(ac, active);
+            const master = ac.createOscillator();
+            const slave = ac.createOscillator();
+            [master, slave].forEach(osc => { if (wave) osc.setPeriodicWave(wave); else osc.type = 'square'; osc.frequency.value = freq; });
+            const syncAmt = clamp((Number(p.sync) + (mwDest === 'oscSync' ? mw : 0)) / 100, 0, 1);
+            const envAmount = clamp(Number(p.syncAmount) / 100, -1, 1);
+            slave.frequency.setValueAtTime(freq * (1 + syncAmt * 3), when);
+            scheduleEnv(slave.frequency, when, durSec, {attack: p.syncAttack, decay: p.syncDecay, sustain: Number(p.syncSustain) / 100, release: p.syncRelease}, freq * envAmount * (p.flip ? -1 : 1) * 2, freq * (1 + syncAmt * 3));
+            if (glideFrom != null && slideTime > 0) {
+                [master, slave].forEach(osc => {
+                    const target = osc.frequency.value;
+                    const previous = target * Math.pow(2, (glideFrom - note.pitch) / 12);
+                    osc.frequency.setValueAtTime(previous, when);
+                    osc.frequency.linearRampToValueAtTime(target, when + slideTime);
+                });
+            }
+            toneOscs.push(master, slave);
+            const masterGain = makeGain(ac, 0.55), slaveGain = makeGain(ac, 0.7);
+            master.connect(masterGain); slave.connect(slaveGain); masterGain.connect(base.filter); slaveGain.connect(base.filter);
+            master.start(when); slave.start(when); master.stop(stopAt); slave.stop(stopAt);
+        }
+        const lfoAmountValue = clamp((Number(p.lfoAmount) || 0) + (mwDest === 'lfoAmount' ? mw : 0), 0, 100);
+        const lfoRateValue = mwDest === 'lfoRate' ? Math.max(0.01, (Number(p.lfoRate) || 2) * Math.max(0.1, 1 + mw / 100)) : (Number(p.lfoRate) || 2);
+        const lfoCfg = {shape: p.lfoShape, attack: p.lfoAttack, amount: lfoAmountValue, tempo: p.lfoMode === 'sync', speed: p.lfoMode === 'sync' ? (lfoRateValue * parseDiv(p.lfoRateSync) * 60 / bpm) : lfoRateValue};
+        let lfoTarget = base.filter.frequency;
+        let lfoDepth = Math.max(100, cutoff * 0.5);
+        if (p.lfoDestination === 'level') { lfoTarget = base.amp.gain; lfoDepth = 0.3; }
+        else if (p.lfoDestination === 'pan') { lfoTarget = base.pan.pan; lfoDepth = 0.8; }
+        else if (p.lfoDestination === 'resonance') { lfoTarget = base.filter.Q; lfoDepth = Math.max(1, base.filter.Q.value); }
+        else if (p.lfoDestination === 'frequency' && toneOscs.length && toneOscs[0].detune) { lfoTarget = toneOscs[0].detune; lfoDepth = 600; }
+        else if (p.lfoDestination === 'unisonDetune' && toneOscs.length && toneOscs[0].detune) { lfoTarget = toneOscs[0].detune; lfoDepth = 180; }
+        addLfo(ac, when, durSec, lfoCfg, lfoTarget, lfoDepth, bpm);
+        const voice = {start: when, stop: time => { try { base.amp.gain.cancelScheduledValues(time); base.amp.gain.setTargetAtTime(0, time, 0.02); } catch (error) { } }};
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + durSec; remember(state, voice); }
+        return voice;
+    };
+    const voiceTransistorBass = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        if (state) stopPrevious(state, when);
+        const base = makeBase(ac, dest, note, when, bpm);
+        const durSec = base.durSec;
+        const freq = midiHz(note.pitch);
+        const cutoffBase = clamp(Number(p.cutoff) || 800, 20, 10000);
+        const accent = (note.vel == null ? 0.8 : note.vel) > 0.82 ? 1 : 0;
+        const cutoff = clamp(cutoffBase * (1 + accent * (Number(p.accent) / 100) * 1.2), 20, 10000);
+        base.filter.frequency.setValueAtTime(cutoff * (1 + (Number(p.envMod) / 100) * 3), when);
+        scheduleEnv(base.filter.frequency, when, durSec, {attack: 0.001, decay: p.decay, sustain: 0, release: 0.02}, 0, cutoff);
+        base.filter.Q.value = clamp(Number(p.reso) / 10 + accent * 3, 0.1, 20);
+        const amp = base.amp;
+        const ampEnv = scheduleEnv(amp.gain, when, durSec, {attack: 0.002, decay: 0.08 + Number(p.decay) * 0.5, sustain: 0.65, release: 0.08}, 0.8, 0);
+        const waveMix = clamp(Number(p.waveform) / 100, 0, 1);
+        const duty = clamp(Number(p.pw) / 100, 0.08, 0.92);
+        const pulse = ac.createOscillator();
+        const wave = pulseWave(ac, duty);
+        if (wave) pulse.setPeriodicWave(wave); else pulse.type = 'square';
+        const saw = ac.createOscillator(); saw.type = 'sawtooth';
+        pulse.frequency.value = freq; saw.frequency.value = freq;
+        const pulseGain = makeGain(ac, 1 - waveMix), sawGain = makeGain(ac, waveMix);
+        pulse.connect(pulseGain); saw.connect(sawGain); pulseGain.connect(base.filter); sawGain.connect(base.filter);
+        const stopAt = when + durSec + 0.3;
+        pulse.start(when); saw.start(when); pulse.stop(stopAt); saw.stop(stopAt);
+        if (p.distOn) {
+            const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = clamp(Number(p.driveHp) || 100, 20, 2000);
+            const shaper = ac.createWaveShaper ? ac.createWaveShaper() : makeGain(ac, 1);
+            if (shaper.curve !== undefined) {
+                const curve = new Float32Array(1024);
+                const drive = 1 + clamp(Number(p.drive) / 100, 0, 1) * 25;
+                for (let i = 0; i < 1024; i += 1) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * drive); }
+                shaper.curve = curve;
+            }
+            const post = makeGain(ac, clamp(Number(p.driveVol) / 100, 0, 1) * 1.6);
+            base.filter.disconnect();
+            base.filter.connect(hp); hp.connect(shaper); shaper.connect(post); post.connect(amp);
+        }
+        const lfo = addLfo(ac, when, durSec, {shape: 'sine', attack: 0, amount: Number(p.lfoPw), tempo: false, speed: p.lfoSpeed}, pulseGain.gain, 0.5, bpm);
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + durSec; remember(state, {start: when, stop: time => { try { amp.gain.setTargetAtTime(0, time, 0.02); } catch (error) { } }}); }
+        return null;
+    };
+    const voiceThreeOsc = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        const base = makeBase(ac, dest, note, when, bpm);
+        const gateAmt = clamp(Number(p.gate == null ? 100 : p.gate) / 100, 0.05, 1);
+        const dur = Math.max(0.02, base.durSec * gateAmt);
+        if (p.mono) stopPrevious(state, when);
+        const filterTypes = { fastlp: 'lowpass', lp: 'lowpass', bp: 'bandpass', bs: 'notch', lpx2: 'lowpass', svflp: 'lowpass', svflpx2: 'lowpass' };
+        base.filter.type = filterTypes[p.filterType] || 'lowpass';
+        let cutoff = clamp(Number(p.cutoff) || 18000, 20, 20000);
+        const keyMiddle = Number(p.keyTrackMiddle) || 60;
+        cutoff *= Math.pow(2, (Number(p.keyTrackToCutoff) / 100) * (note.pitch - keyMiddle) / 12);
+        cutoff *= Math.pow(2, (Number(p.velTrackToCutoff) / 100) * ((note.vel == null ? 0.8 : note.vel) - (Number(p.velTrackMiddle) / 100)) * 2);
+        cutoff *= clamp((Number(p.levelCutoff) || 18000) / 18000, 0.01, 4);
+        cutoff = clamp(cutoff, 20, 20000);
+        let res = clamp(Number(p.resonance) * (1 + (Number(p.velTrackToResonance) / 100) * ((note.vel == null ? 0.8 : note.vel) - Number(p.velTrackMiddle) / 100) * 2), 0.05, 24);
+        res = clamp(res + ((Number(p.levelResonance) || 0.7) - 0.7), 0.05, 24);
+        base.filter.frequency.value = cutoff;
+        base.filter.Q.value = res;
+        const ampEnv = p.volEnvEnable === false ? {attack: 0.005, decay: 0.2, sustain: 0.8, release: 0.1} : {delay: p.volEnvDelay, hold: p.volEnvHold, attack: p.volEnvAttack, decay: p.volEnvDecay, sustain: Number(p.volEnvSustain) / 100, release: p.volEnvRelease};
+        scheduleEnv(base.amp.gain, when, dur, ampEnv, (note.vel == null ? 0.8 : note.vel) * (Number(p.levelVolume) / 100) * 0.8, 0);
+        const keyPan = (Number(p.keyTrackToPan) / 100) * (note.pitch - keyMiddle) / 12 * 0.5;
+        const velPan = (Number(p.velTrackToPan) / 100) * ((note.vel == null ? 0.8 : note.vel) - Number(p.velTrackMiddle) / 100) * 0.5;
+        setPan(base.pan, clamp((Number(p.levelPan) || 0) / 100 + keyPan + velPan, -1, 1));
+        const oscs = [];
+        for (let i = 1; i <= 3; i += 1) {
+            const pre = 'o' + i;
+            const shape = p[pre + 'Shape'] || 'saw';
+            const coarse = Number(p[pre + 'Coarse']) || 0;
+            const fine = Number(p[pre + 'Fine']) || 0;
+            const detune = Number(p[pre + 'Detune']) || 0;
+            const freq = midiHz(note.pitch + coarse) * Math.pow(2, (fine + detune) / 1200);
+            let node = null, gain = null, pan = null;
+            if (shape === 'noise') {
+                const noise = noiseSource(ac, when, when + dur + 0.3, 1);
+                node = noise.src; gain = noise.gain;
+                pan = makePanner(ac);
+                setPan(pan, (Number(p[pre + 'Pan']) || 0) / 100);
+                gain.gain.value = p[pre + 'Invert'] ? -0.34 : 0.34;
+                gain.connect(pan); pan.connect(base.filter);
+            } else {
+                node = waveOsc(ac, shape, freq, p[pre + 'Hq'] !== false, 0.5);
+                gain = makeGain(ac, 0.34);
+                const inv = p[pre + 'Invert'] ? -1 : 1;
+                gain.gain.value *= inv;
+                pan = makePanner(ac);
+                setPan(pan, (Number(p[pre + 'Pan']) || 0) / 100);
+                node.connect(gain); gain.connect(pan); pan.connect(base.filter);
+                const phaseFrac = clamp(Number(p[pre + 'Phase']) / 360, 0, 1) + (Number(p[pre + 'PhaseRand']) / 100) * Math.random();
+                const startAt = when + (p[pre + 'FreeRun'] ? Math.random() * 0.002 : (phaseFrac / Math.max(1, freq)));
+                try { node.start(startAt); node.stop(when + dur + 0.35); } catch (error) { }
+            }
+            oscs.push({node, gain, pan, pre});
+        }
+        if (state && state.lastPitch != null && p.mono && (Number(p.slide) > 0 || p.porta)) {
+            const slide = Math.max(0.001, Number(p.slide) || 0.05);
+            oscs.forEach(item => {
+                if (item.node && item.node.frequency) {
+                    const target = item.node.frequency.value;
+                    const previous = target * Math.pow(2, (state.lastPitch - note.pitch) / 12);
+                    item.node.frequency.setValueAtTime(previous, when);
+                    item.node.frequency.linearRampToValueAtTime(target, when + slide);
+                }
+            });
+        }
+        if (p.cutEnvEnable !== false) {
+            const peak = clamp(cutoff * Math.pow(2, (Number(p.cutEnvAmount) / 100) * 4), 20, 20000);
+            scheduleEnv(base.filter.frequency, when, dur, {delay: p.cutEnvDelay, hold: p.cutEnvHold, attack: p.cutEnvAttack, decay: p.cutEnvDecay, sustain: Number(p.cutEnvSustain) / 100, release: p.cutEnvRelease}, peak - cutoff, cutoff);
+        }
+        if (p.resEnvEnable !== false) {
+            const peak = clamp(res + (Number(p.resEnvAmount) / 100) * 6, 0.05, 24);
+            scheduleEnv(base.filter.Q, when, dur, {delay: p.resEnvDelay, hold: p.resEnvHold, attack: p.resEnvAttack, decay: p.resEnvDecay, sustain: Number(p.resEnvSustain) / 100, release: p.resEnvRelease}, peak - res, res);
+        }
+        if (p.pitchEnvEnable !== false) {
+            const peak = (Number(p.pitchEnvAmount) / 100) * 1200;
+            oscs.forEach(item => {
+                if (item.node && item.node.detune) scheduleEnv(item.node.detune, when, dur, {delay: p.pitchEnvDelay, hold: p.pitchEnvHold, attack: p.pitchEnvAttack, decay: p.pitchEnvDecay, sustain: Number(p.pitchEnvSustain) / 100, release: p.pitchEnvRelease}, peak, 0);
+            });
+        }
+        const lfoBoost = (pre, target, depth, cfgOverride) => {
+            const cfg = cfgOverride || {shape: p[pre + 'Shape'], tempo: p[pre + 'Tempo'], speed: p[pre + 'Speed'], amount: p[pre + 'Amount'], attack: p[pre + 'Attack'], delay: p[pre + 'Delay']};
+            if (cfg.amount == null) return;
+            addLfo(ac, when, dur, cfg, target, depth, bpm);
+        };
+        lfoBoost('panLfo', base.pan.pan, 0.8);
+        lfoBoost('volLfo', base.amp.gain, 0.4);
+        lfoBoost('cutLfo', base.filter.frequency, Math.max(100, cutoff * 0.5));
+        lfoBoost('resLfo', base.filter.Q, Math.max(1, res));
+        oscs.forEach(item => { if (item.node && item.node.detune) lfoBoost('pitchLfo', item.node.detune, 600); });
+        const stopAt = when + dur + 0.4;
+        const voice = {start: when, stop: time => { try { base.amp.gain.cancelScheduledValues(time); base.amp.gain.setTargetAtTime(0, time, 0.02); } catch (error) { } }};
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + dur; remember(state, voice); }
+        return voice;
+    };
+    const gmWave = (ac, name, freq, when, stopAt, phaseFrac) => {
+        if (name === 'noise') {
+            const src = ac.createBufferSource();
+            src.buffer = getNoise(ac); src.loop = true;
+            try { src.start(when); src.stop(stopAt); } catch (error) { }
+            return {node: src, noise: true};
+        }
+        const osc = ac.createOscillator();
+        if (name === 'pulse') {
+            const wave = pulseWave(ac, 0.5);
+            if (wave) osc.setPeriodicWave(wave); else osc.type = 'square';
+        } else if (name === 'saw') osc.type = 'sawtooth';
+        else if (name === 'square') osc.type = 'square';
+        else if (name === 'triangle') osc.type = 'triangle';
+        else osc.type = 'sine';
+        osc.frequency.value = freq;
+        try { osc.start(when + Math.min(0.01, (phaseFrac || 0) / Math.max(1, freq))); osc.stop(stopAt); } catch (error) { }
+        return {node: osc, noise: false};
+    };
+    const voiceGMSynth = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        const base = makeBase(ac, dest, note, when, bpm);
+        const dur = base.durSec;
+        if (p.mono) stopPrevious(state, when);
+        const mw = Number(p.mwAmount) || 0;
+        let cutoff = clamp(Number(p.filterCutoff) || 18000, 20, 20000) * (p.filterKbd ? Math.pow(2, (note.pitch - 60) / 12) : 1);
+        if (p.mwDest === 'filter' && mw) cutoff *= Math.pow(2, mw / 100 * 2);
+        cutoff = clamp(cutoff, 20, 20000);
+        base.filter.frequency.value = cutoff;
+        base.filter.Q.value = clamp(Number(p.filterRes) || 0.7, 0.05, 20);
+        base.filter.type = p.filterKind === 'hp' ? 'highpass' : 'lowpass';
+        scheduleEnv(base.filter.frequency, when, dur, {attack: p.filterAttack, decay: p.filterDecay, sustain: 0, release: 0.1}, clamp(cutoff * Math.pow(2, (Number(p.filterAmount) / 100) * 4), 20, 20000) - cutoff, cutoff);
+        scheduleEnv(base.amp.gain, when, dur, {attack: p.levelAttack, decay: p.levelDecay, sustain: Number(p.levelSustain) / 100, release: p.levelRelease}, (Number(p.level) / 100) * (note.vel == null ? 0.8 : note.vel) * 0.8, 0);
+        setPan(base.pan, (Number(p.pan) || 0) / 100);
+        const stopAt = when + dur + 0.4;
+        const freqA = midiHz(note.pitch + (Number(p.transp) || 0));
+        const freqB = midiHz(note.pitch + (Number(p.transp) || 0) + (Number(p.pitchB) || 0) + (Number(p.fineB) || 0) / 100);
+        const aWave = p.waveA || 'saw', bWave = p.waveB || 'square';
+        const phaseFrac = Number(p.phaseB) / 360;
+        const mod = String(p.modKind || 'sync');
+        let a = gmWave(ac, aWave, freqA, when, stopAt, 0);
+        let b = gmWave(ac, bWave, freqB, when, stopAt, phaseFrac);
+        const modAmt = clamp(Number(p.modAmount) + (p.mwDest === 'oscMod' ? mw : 0), 0, 100);
+        if (p.mono && state && state.lastPitch != null && Number(p.slide) > 0) {
+            const slide = Math.max(0.001, Number(p.slide));
+            [a, b].forEach(item => {
+                if (item.node && item.node.frequency) {
+                    const target = item.node.frequency.value;
+                    const previous = target * Math.pow(2, (state.lastPitch - note.pitch) / 12);
+                    item.node.frequency.setValueAtTime(previous, when);
+                    item.node.frequency.linearRampToValueAtTime(target, when + slide);
+                }
+            });
+        }
+        const bGain = makeGain(ac, 0.6), aGain = makeGain(ac, clamp((Number(p.balance) == null ? 50 : Number(p.balance)) / 50, 0, 2) * 0.5);
+        if (mod === 'rm') {
+            const ring = makeGain(ac, 0);
+            a.node.connect(ring);
+            if (b.node && !b.noise) {
+                const bMod = makeGain(ac, 0.8);
+                b.node.connect(bMod); bMod.connect(ring.gain);
+            } else b.node.connect(bGain);
+            ring.connect(base.filter);
+        } else {
+            if (mod === 'fm' || mod === 'sync') {
+                const depth = makeGain(ac, 0);
+                set(depth.gain, Math.max(0, modAmt / 100) * freqA * (mod === 'sync' ? 2.5 : 1.5));
+                if (b.node && !b.noise) { b.node.connect(depth); depth.connect(a.node.frequency); }
+                if (a.node) a.node.connect(aGain); aGain.connect(base.filter);
+                if (b.node && !b.noise) b.node.connect(bGain); bGain.connect(base.filter);
+                const d1 = modAmt / 100;
+                const modScale = clamp(1 + (Number(p.modEgAmount) / 100), 0, 3);
+                scheduleEnv(depth.gain, when, dur, {attack: p.modAttack, decay: p.modDecay, sustain: 0, release: 0.1}, Math.max(0, d1 * freqA * 2 * modScale), 0);
+            } else {
+                if (a.node) a.node.connect(aGain); aGain.connect(base.filter);
+                if (b.node) b.node.connect(bGain); bGain.connect(base.filter);
+            }
+        }
+        if (a.node && p.balance != null) { /* balance applied above */ }
+        const choirCount = clamp(Math.round(Number(p.voices) || 1), 1, 4);
+        if (choirCount > 1) {
+            const scaleIntervals = p.scale === 'octave' ? 12 : p.scale === 'chord' ? 7 : 0;
+            for (let v = 1; v < choirCount; v += 1) {
+                const pos = (v - (choirCount - 1) / 2) / Math.max(1, choirCount - 1);
+                const extraFreq = midiHz(note.pitch + (Number(p.transp) || 0) + scaleIntervals) * Math.pow(2, pos * (Number(p.choirDetune) || 0) / 100 * 0.35 / 12);
+                const extra = gmWave(ac, aWave, extraFreq, when, stopAt, 0);
+                const extraGain = makeGain(ac, 0.22 / choirCount);
+                const extraPan = makePanner(ac);
+                setPan(extraPan, clamp(pos * (Number(p.choirStereo) || 0) / 100, -1, 1));
+                if (extra.node) {
+                    if (extra.node.detune) set(extra.node.detune, pos * (Number(p.choirDetune) || 0) / 100 * 60);
+                    if (extra.node.frequency) extra.node.frequency.value = extraFreq;
+                    extra.node.connect(extraGain); extraGain.connect(extraPan); extraPan.connect(base.filter);
+                }
+            }
+        }
+        if (Number(p.noise) > 0) {
+            const noise = noiseSource(ac, when, stopAt, (Number(p.noise) / 100) * 0.4);
+            noise.gain.connect(base.filter);
+        }
+        const lfoAmount = clamp(Number(p.lfoAmount) + (p.mwDest === 'lfo' ? mw : 0), 0, 100);
+        if (p.lfoDest === 'filter') addLfo(ac, when, dur, {shape: p.lfoShape, amount: lfoAmount, attack: 0, speed: parseDiv(p.lfoRate) * 60 / bpm, tempo: true}, base.filter.frequency, Math.max(100, cutoff * 0.5), bpm);
+        else if (p.lfoDest === 'pitch') { if (a.node && a.node.detune) addLfo(ac, when, dur, {shape: p.lfoShape, amount: lfoAmount, attack: 0, speed: parseDiv(p.lfoRate) * 60 / bpm, tempo: true}, a.node.detune, 600, bpm); }
+        else if (p.lfoDest === 'osc' && a.node && a.node.frequency) addLfo(ac, when, dur, {shape: p.lfoShape, amount: lfoAmount, attack: 0, speed: parseDiv(p.lfoRate) * 60 / bpm, tempo: true}, a.node.frequency, freqA * 0.5, bpm);
+        if (p.egAmount) {
+            const dest = p.egDest === 'filter' ? base.filter.frequency : (p.egDest === 'pitch' ? (a.node && a.node.detune) : (a.node && a.node.frequency));
+            const velScale = 1 + ((note.vel == null ? 0.8 : note.vel) - 0.7) * (Number(p.egVelocity) || 0) / 100;
+            if (dest) scheduleEnv(dest, when, dur, {attack: p.egAttack, decay: p.egDecay, sustain: Number(p.egSustain) / 100, release: p.egRelease}, (p.egDest === 'filter' ? Math.max(100, cutoff * 0.5) : (p.egDest === 'pitch' ? 600 : freqA * 0.5)) * (Number(p.egAmount) / 100) * velScale, p.egDest === 'filter' ? cutoff : (p.egDest === 'pitch' ? 0 : freqA));
+        }
+        const stopNode = node => { if (node && node.stop) try { node.stop(when + dur + 0.35); } catch (error) { } };
+        const voice = {start: when, stop: time => { try { base.amp.gain.cancelScheduledValues(time); base.amp.gain.setTargetAtTime(0, time, 0.02); } catch (error) { } }};
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + dur; remember(state, voice); }
+        return voice;
+    };
+    const voiceMiniSynth = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        const p = source.params || {};
+        const base = makeBase(ac, dest, note, when, bpm);
+        const dur = base.durSec;
+        if (p.voiceMode === 'mono' || p.voiceMode === 'lead' || p.mono) stopPrevious(state, when);
+        const prevPitch = state && state.lastPitch != null ? state.lastPitch : null;
+        let cutoff = clamp(Number(p.filterCutoff) || 18000, 20, 20000) * Math.pow(2, ((Number(p.filterKbd) || 0) / 100) * (note.pitch - 60) / 12) * Math.pow(2, ((Number(p.filterVel) || 0) / 100) * ((note.vel == null ? 0.8 : note.vel) - 0.7) * 2);
+        cutoff = clamp(cutoff, 20, 20000);
+        if (p.mwDest === 'filter' && p.mw) cutoff = clamp(cutoff * Math.pow(2, (Number(p.mw) || 0) / 100 * 2), 20, 20000);
+        base.filter.frequency.value = cutoff;
+        base.filter.Q.value = clamp(Number(p.filterRes) || 0.7, 0.05, 20);
+        scheduleEnv(base.filter.frequency, when, dur, {attack: p.fltAtk, decay: p.fltDec, sustain: Number(p.fltSus) / 100, release: p.fltRel}, clamp(cutoff * Math.pow(2, (Number(p.fltAmnt) / 100) * 4), 20, 20000) - cutoff, cutoff);
+        scheduleEnv(base.amp.gain, when, dur, {attack: p.masterAtk, decay: p.masterDec, sustain: Number(p.masterSus) / 100, release: p.masterRel}, (note.vel == null ? 0.8 : note.vel) * 0.8, 0);
+        const mw = Number(p.mw) || 0;
+        const freq = midiHz(note.pitch + (Number(p.transp) || 0) + (p.mwDest === 'frequency' ? mw / 100 * 12 : 0));
+        const kind = p.oscKind || 'saw';
+        const mod = clamp((Number(p.modifier) || 50) + (p.mwDest === 'modifier' ? mw : 0), 0, 100) / 100;
+        const stopAt = when + dur + 0.35;
+        const oscs = []; const gains = []; const pans = [];
+        const addOsc = (shape, f, gainValue, duty, panValue) => {
+            const osc = waveOsc(ac, shape, f, true, duty);
+            const g = makeGain(ac, gainValue == null ? 0.45 : gainValue);
+            const pan = makePanner(ac);
+            pans.push(pan);
+            setPan(pan, panValue || 0);
+            osc.connect(g); g.connect(pan); pan.connect(base.filter);
+            oscs.push(osc); gains.push(g);
+            if (prevPitch != null && (p.voiceMode === 'mono' || p.voiceMode === 'lead') && (Number(p.slide) || 0) > 0) {
+                const prevFreq = midiHz(prevPitch + (Number(p.transp) || 0));
+                osc.frequency.setValueAtTime(prevFreq, when);
+                osc.frequency.linearRampToValueAtTime(f, when + Math.max(0.001, Number(p.slide) || 0));
+            }
+            try { osc.start(when); osc.stop(stopAt); } catch (error) { }
+        };
+        const pitchAmount = (mod * 2 - 1) * 24;
+        const detuneAmount = (mod * 2 - 1) * 100;
+        if (kind === 'saw') {
+            addOsc('saw', freq, 0.35, 0.5, 0);
+            const g = Math.sin(Math.PI * mod);
+            if (g > 0.001) addOsc('pulse', freq, 0.3 * g, clamp(mod, 0.05, 0.95), 0);
+        } else if (kind === 'sawSaw') {
+            addOsc('saw', freq, 0.32, 0.5, -0.25);
+            addOsc('saw', midiHz(note.pitch + pitchAmount + (Number(p.transp) || 0)), 0.32, 0.5, 0.25);
+        } else if (kind === 'pulse') {
+            const duty = clamp(mod, 0.06, 0.94);
+            addOsc('pulse', freq, 0.4, duty, 0);
+            addOsc('pulse', freq, 0.18, clamp(1 - duty, 0.06, 0.94), 0);
+        } else if (kind === 'squareSaw') {
+            addOsc('square', freq, 0.28, 0.5, -0.2);
+            addOsc('saw', midiHz(note.pitch + pitchAmount + (Number(p.transp) || 0)), 0.32, 0.5, 0.2);
+        } else if (kind === 'squareSquare') {
+            addOsc('square', freq, 0.28, 0.5, -0.2);
+            addOsc('square', midiHz(note.pitch + pitchAmount + (Number(p.transp) || 0)), 0.28, 0.5, 0.2);
+        } else if (kind === 'superSaw') {
+            for (let i = 0; i < 7; i += 1) {
+                const pos = i / 6 * 2 - 1;
+                const osc = ac.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.value = freq * Math.pow(2, pos * mod * 48 / 1200);
+                const g = makeGain(ac, 0.11);
+                const pan = makePanner(ac); setPan(pan, pos * 0.7);
+                osc.connect(g); g.connect(pan); pan.connect(base.filter);
+                oscs.push(osc); gains.push(g); pans.push(pan);
+                if (prevPitch != null && (p.voiceMode === 'mono' || p.voiceMode === 'lead') && (Number(p.slide) || 0) > 0) {
+                    const prevFreq = midiHz(prevPitch + (Number(p.transp) || 0)) * Math.pow(2, pos * mod * 48 / 1200);
+                    osc.frequency.setValueAtTime(prevFreq, when);
+                    osc.frequency.linearRampToValueAtTime(freq * Math.pow(2, pos * mod * 48 / 1200), when + Math.max(0.001, Number(p.slide) || 0));
+                }
+                try { osc.start(when); osc.stop(stopAt); } catch (error) { }
+            }
+        } else if (kind === 'bell') {
+            for (let h = 1; h <= 5; h += 1) {
+                const osc = ac.createOscillator();
+                osc.type = 'sine';
+                osc.frequency.value = freq * h * (1 + mod * 0.02 * h);
+                const g = makeGain(ac, 0.35 / h);
+                osc.connect(g); g.connect(base.filter);
+                oscs.push(osc); gains.push(g);
+                try { osc.start(when); osc.stop(stopAt); } catch (error) { }
+            }
+        } else if (kind === 'deafSaw') {
+            addOsc('saw', freq, 0.32, 0.5, -0.25);
+            addOsc('saw', freq, 0.32, 0.5, 0.25);
+            const delay = ac.createDelay(0.05);
+            delay.delayTime.value = clamp(mod * 0.01, 0, 0.01);
+            oscs.forEach(osc => { try { osc.disconnect(); } catch (error) { } osc.connect(delay); });
+            delay.connect(base.filter);
+        } else if (kind === 'spreadOct') {
+            addOsc('saw', freq, 0.32, 0.5, -0.25);
+            addOsc('saw', midiHz(note.pitch + 12 + (Number(p.transp) || 0) + pitchAmount * 0.2), 0.3, 0.5, 0.25);
+        } else {
+            addOsc('saw', freq, 0.32, 0.5, -0.25);
+            addOsc('saw', midiHz(note.pitch + 7 + (Number(p.transp) || 0) + pitchAmount * 0.2), 0.3, 0.5, 0.25);
+        }
+        if (Number(p.noise) > 0) {
+            const n = noiseSource(ac, when, stopAt, (Number(p.noise) / 100) * 0.4);
+            n.gain.connect(base.filter);
+        }
+        const lfoSpeed = Math.max(0.05, 0.2 + (Number(p.lfoRate) / 100) * 12);
+        if (p.lfoDest === 'filter') addLfo(ac, when, dur, {shape: p.lfoShape, amount: Number(p.lfoAmnt), attack: 0.01, speed: lfoSpeed, tempo: false}, base.filter.frequency, Math.max(100, cutoff * 0.5), bpm);
+        else if (p.lfoDest === 'frequency') oscs.forEach(osc => { if (osc.detune) addLfo(ac, when, dur, {shape: p.lfoShape, amount: Number(p.lfoAmnt), attack: 0.01, speed: lfoSpeed, tempo: false}, osc.detune, 600, bpm); });
+        else addLfo(ac, when, dur, {shape: p.lfoShape, amount: Number(p.lfoAmnt), attack: 0.01, speed: lfoSpeed, tempo: false}, base.filter.frequency, Math.max(100, cutoff * 0.25), bpm);
+        const voice = {start: when, stop: time => { try { base.amp.gain.cancelScheduledValues(time); base.amp.gain.setTargetAtTime(0, time, 0.02); } catch (error) { } }};
+        if (state) { state.lastPitch = note.pitch; state.lastEnd = when + dur; remember(state, voice); }
+        return voice;
+    };
+    const makeCurve = fn => {
+        const curve = new Float32Array(1024);
+        for (let i = 0; i < 1024; i += 1) {
+            const x = i / 511.5 - 1;
+            curve[i] = clamp(fn(x), -1, 1);
+        }
+        return curve;
+    };
+    const distCurve = makeCurve(x => Math.tanh(x * 2));
+    const quantCurve = makeCurve(x => Math.round(x * 8) / 8);
+    const connectLfo = (ac, target, depth, shape) => {
+        const osc = ac.createOscillator();
+        const gain = makeGain(ac, depth || 0);
+        osc.connect(gain);
+        gain.connect(target);
+        try { osc.start(0); } catch (error) { }
+        return {osc, gain, shape: shape || 'sine'};
+    };
+    const lfoType = shape => shape === 'saw' ? 'sawtooth' : shape === 'square' ? 'square' : shape === 'triangle' ? 'triangle' : 'sine';
+    const applyLfo = (lfo, rate, depth, shape) => {
+        if (!lfo) return;
+        set(lfo.osc.frequency, Math.max(0.01, Number(rate) || 0.1));
+        lfo.osc.type = lfoType(shape);
+        set(lfo.gain.gain, depth || 0);
+    };
+    const makeDistUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const dry = makeGain(ac, 1), wet = makeGain(ac, 0), drive = makeGain(ac, 1);
+        const shaper = ac.createWaveShaper ? ac.createWaveShaper() : makeGain(ac, 1);
+        if (shaper.curve !== undefined) shaper.curve = distCurve;
+        const tone = ac.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 18000;
+        const clean = makeGain(ac, 1), quantizer = ac.createWaveShaper ? ac.createWaveShaper() : makeGain(ac, 1), quantGain = makeGain(ac, 0), wetSum = makeGain(ac, 1);
+        if (quantizer.curve !== undefined) quantizer.curve = quantCurve;
+        input.connect(dry); dry.connect(output);
+        input.connect(drive); drive.connect(shaper); shaper.connect(tone);
+        tone.connect(clean); clean.connect(wetSum);
+        tone.connect(quantizer); quantizer.connect(quantGain); quantGain.connect(wetSum);
+        wetSum.connect(wet); wet.connect(output);
+        const lfo = connectLfo(ac, drive.gain, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const driveValue = clamp(Number(value.drive) || 0, 0, 100) / 100;
+                const mix = clamp(Number(value.mix == null ? 1 : value.mix), 0, 1);
+                const deci = clamp(Number(value.decim) || 0, 0, 1);
+                set(dry.gain, on ? 1 - mix * 0.6 : 1);
+                set(wet.gain, on ? mix : 0);
+                set(drive.gain, 1 + driveValue * 30);
+                set(tone.frequency, clamp(Number(value.tone) || 18000, 100, 20000));
+                set(clean.gain, 1 - deci);
+                set(quantGain.gain, deci);
+                applyLfo(lfo, Number(value.lfoRate) || 0.2, on ? 1 + driveValue * 4 : 0, value.lfoShape);
+            },
+            dispose() { [input, output, dry, wet, drive, shaper, tone, clean, quantizer, quantGain, wetSum, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeDelayUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const dry = makeGain(ac, 1), wet = makeGain(ac, 0), delay = ac.createDelay(2.5);
+        const filter = ac.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 5000;
+        const fb = makeGain(ac, 0);
+        input.connect(dry); dry.connect(output);
+        input.connect(delay); delay.connect(filter); filter.connect(wet); wet.connect(output);
+        filter.connect(fb); fb.connect(delay);
+        const lfo = connectLfo(ac, delay.delayTime, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                set(delay.delayTime, clamp(Number(value.time) || 0.25, 0.01, 2.4));
+                set(fb.gain, on ? clamp(Number(value.fdbk) || 0, 0, 0.93) : 0);
+                set(filter.frequency, clamp(Number(value.filter) || 5000, 50, 20000));
+                set(wet.gain, on ? clamp(Number(value.mix == null ? 0.3 : value.mix), 0, 1) : 0);
+                set(dry.gain, 1);
+                applyLfo(lfo, Number(value.lfoRate) || 0.2, on && value.lfoRate ? 0.002 : 0, value.lfoShape);
+            },
+            dispose() { [input, output, dry, wet, delay, filter, fb, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeChorusUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const dry = makeGain(ac, 1), wet = makeGain(ac, 0), sum = makeGain(ac, 1);
+        const delays = [], pans = [], lfos = [];
+        input.connect(dry); dry.connect(output);
+        for (let i = 0; i < 2; i += 1) {
+            const delay = ac.createDelay(0.1), pan = makePanner(ac), lfo = connectLfo(ac, delay.delayTime, 0, 'sine');
+            input.connect(delay); delay.connect(pan); pan.connect(sum);
+            setPan(pan, i ? 0.55 : -0.55);
+            delays.push(delay); pans.push(pan); lfos.push(lfo);
+        }
+        sum.connect(wet); wet.connect(output);
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const rate = clamp(0.05 + (Number(value.rate) || 0) * 0.08, 0.05, 8);
+                const depth = clamp(0.001 + (Number(value.depth) || 0) * 0.008, 0.001, 0.012);
+                const mix = on ? clamp(Number(value.mix == null ? 0.3 : value.mix), 0, 1) : 0;
+                delays.forEach((delay, i) => {
+                    set(delay.delayTime, 0.012 + i * 0.004);
+                    applyLfo(lfos[i], rate, i ? -depth : depth, 'sine');
+                });
+                set(dry.gain, 1);
+                set(wet.gain, mix);
+            },
+            dispose() { [input, output, dry, wet, sum, ...delays, ...pans, ...lfos.map(l => l.osc)].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makePhaserUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const dry = makeGain(ac, 1), wet = makeGain(ac, 0), sum = makeGain(ac, 1), fb = makeGain(ac, 0);
+        const filters = [], lfos = [];
+        for (let i = 0; i < 4; i += 1) {
+            const filter = ac.createBiquadFilter(); filter.type = 'allpass'; filter.frequency.value = 600 + i * 140; filter.Q.value = 0.8;
+            filters.push(filter);
+            const lfo = connectLfo(ac, filter.frequency, 0, 'sine');
+            lfos.push(lfo);
+        }
+        input.connect(dry); dry.connect(output);
+        input.connect(sum);
+        let node = sum;
+        filters.forEach(filter => { node.connect(filter); node = filter; });
+        node.connect(wet); wet.connect(output);
+        const fbDelay = ac.createDelay(0.1);
+        fbDelay.delayTime.value = 0.002;
+        node.connect(fbDelay); fbDelay.connect(fb); fb.connect(sum);
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const base = clamp(Number(value.freq) || 700, 80, 5000);
+                const width = clamp(Number(value.width) || 0.5, 0, 1);
+                const rate = clamp(Number(value.rate) || 0.5, 0.02, 8);
+                const feedback = on ? clamp(Number(value.feedback) || 0.3, 0, 0.8) : 0;
+                const mix = on ? clamp(Number(value.mix == null ? 0.5 : value.mix), 0, 1) : 0;
+                filters.forEach((filter, i) => {
+                    set(filter.frequency, base * (1 + i * 0.22));
+                    applyLfo(lfos[i], rate, base * 0.75 * width * (i ? -1 : 1), value.shape || 'sine');
+                });
+                set(fb.gain, feedback);
+                set(dry.gain, 1);
+                set(wet.gain, mix);
+            },
+            dispose() { [input, output, dry, wet, sum, fb, fbDelay, ...filters, ...lfos.map(l => l.osc)].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeFlangerUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const dry = makeGain(ac, 1), wet = makeGain(ac, 0), sum = makeGain(ac, 1), delay = ac.createDelay(0.1), fb = makeGain(ac, 0);
+        input.connect(dry); dry.connect(output);
+        input.connect(sum); sum.connect(delay); delay.connect(wet); wet.connect(output);
+        delay.connect(fb); fb.connect(sum);
+        const lfo = connectLfo(ac, delay.delayTime, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                set(delay.delayTime, clamp(Number(value.delay) || 0.003, 0.0005, 0.02));
+                set(fb.gain, on ? clamp(Number(value.feedback) || 0, 0, 0.85) : 0);
+                set(wet.gain, on ? clamp(Number(value.mix == null ? 0.6 : value.mix), 0, 1) : 0);
+                set(dry.gain, 1);
+                applyLfo(lfo, Number(value.rate) || 0.3, on ? clamp(Number(value.depth) || 0.001, 0, 0.008) : 0, value.shape || 'sine');
+            },
+            dispose() { [input, output, dry, wet, sum, delay, fb, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeFilterUnit = (ac, type) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), filter = ac.createBiquadFilter();
+        filter.type = type === 'hpf' ? 'highpass' : 'lowpass';
+        input.connect(filter); filter.connect(output);
+        const lfo = connectLfo(ac, filter.frequency, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const cutoff = clamp(Number(value.cutoff) || 1200, 20, 20000);
+                set(filter.frequency, cutoff);
+                set(filter.Q, clamp(Number(value.q) || 0.7, 0.05, 20));
+                applyLfo(lfo, Number(value.rate) || 0.3, cutoff * 0.5 * clamp(Number(value.depth) || 0, 0, 1), value.shape || 'sine');
+            },
+            dispose() { [input, output, filter, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeReverbUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), dry = makeGain(ac, 1), wet = makeGain(ac, 0), sum = makeGain(ac, 1);
+        input.connect(dry); dry.connect(output); sum.connect(wet); wet.connect(output);
+        const delays = [], filters = [], fbs = [];
+        for (let i = 0; i < 4; i += 1) {
+            const delay = ac.createDelay(1), filter = ac.createBiquadFilter(), fb = makeGain(ac, 0);
+            filter.type = 'lowpass'; filter.frequency.value = 5000;
+            input.connect(delay); delay.connect(filter); filter.connect(fb); fb.connect(delay);
+            filter.connect(sum);
+            delays.push(delay); filters.push(filter); fbs.push(fb);
+        }
+        const lfo = connectLfo(ac, delays[0].delayTime, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const decay = clamp(Number(value.decay) || 0.6, 0, 1);
+                const size = clamp(Number(value.size) || 0.5, 0, 1);
+                delays.forEach((delay, i) => set(delay.delayTime, clamp((0.019 + i * 0.011) * (0.5 + size * 1.7), 0.005, 0.9)));
+                fbs.forEach(fb => set(fb.gain, on ? clamp(0.18 + decay * 0.7, 0, 0.92) : 0));
+                filters.forEach(f => set(f.frequency, 1600 + size * 5000));
+                set(dry.gain, on ? 1 - 0.45 * clamp(Number(value.mix) || 0, 0, 1) : 1);
+                set(wet.gain, on ? clamp(Number(value.mix == null ? 0.35 : value.mix), 0, 1) : 0);
+                applyLfo(lfo, Number(value.lfoRate) || 0.2, on && value.lfoRate ? 0.001 : 0, value.lfoShape);
+            },
+            dispose() { [input, output, dry, wet, sum, ...delays, ...filters, ...fbs, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makePannerUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), dry = makeGain(ac, 1), wet = makeGain(ac, 0), panner = makePanner(ac);
+        input.connect(dry); dry.connect(output); input.connect(panner); panner.connect(wet); wet.connect(output);
+        const lfo = connectLfo(ac, panner.pan, 0, 'sine');
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const mix = on ? clamp(Number(value.mix == null ? 0.7 : value.mix), 0, 1) : 0;
+                setPan(panner, clamp(Number(value.pan) || 0, -1, 1));
+                set(dry.gain, 1 - mix);
+                set(wet.gain, mix);
+                applyLfo(lfo, Number(value.rate) || 0.5, on ? clamp(Number(value.depth) || 0.5, 0, 1) : 0, value.shape || 'sine');
+            },
+            dispose() { [input, output, dry, wet, panner, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeRingModUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), dry = makeGain(ac, 1), mod = makeGain(ac, 0), wet = makeGain(ac, 0), carrier = ac.createOscillator(), lfo = connectLfo(ac, carrier.frequency, 0, 'sine');
+        carrier.type = 'sine'; carrier.frequency.value = 220;
+        input.connect(dry); dry.connect(output); input.connect(mod); mod.connect(wet); wet.connect(output);
+        carrier.connect(mod.gain);
+        try { carrier.start(0); } catch (error) { }
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const mix = on ? clamp(Number(value.mix == null ? 0.8 : value.mix), 0, 1) : 0;
+                set(carrier.frequency, clamp(Number(value.freq) || 220, 10, 8000));
+                set(dry.gain, on ? 1 - mix * 0.7 : 1);
+                set(wet.gain, mix);
+                applyLfo(lfo, Number(value.lfoRate) || 0.5, on ? clamp(Number(value.modDepth) || 0.2, 0, 1) * (Number(value.freq) || 220) : 0, value.lfoShape || 'sine');
+            },
+            dispose() { [input, output, dry, mod, wet, carrier, lfo.osc].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeVoxUnit = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1), dry = makeGain(ac, 1), wet = makeGain(ac, 0), sum = makeGain(ac, 1);
+        input.connect(dry); dry.connect(output); input.connect(sum); sum.connect(wet); wet.connect(output);
+        const filters = [], lfos = [];
+        for (let i = 0; i < 3; i += 1) {
+            const filter = ac.createBiquadFilter(); filter.type = 'bandpass'; filter.Q.value = 6 + i * 2;
+            input.connect(filter); filter.connect(sum);
+            filters.push(filter);
+            const lfo = connectLfo(ac, filter.frequency, 0, 'sine');
+            lfos.push(lfo);
+        }
+        return {
+            input, output,
+            apply(v) {
+                const value = v || {};
+                const on = value.on !== false;
+                const x = clamp(Number(value.x == null ? 0.5 : value.x), 0, 1), y = clamp(Number(value.y == null ? 0.5 : value.y), 0, 1);
+                const vowels = [[700, 1220, 2600], [400, 1700, 2600], [300, 870, 2250], [500, 1000, 2700], [325, 700, 2530]];
+                const lower = vowels[Math.min(vowels.length - 1, Math.floor(x * vowels.length))];
+                const upper = vowels[Math.min(vowels.length - 1, Math.ceil(x * vowels.length))];
+                const blend = x * vowels.length - Math.floor(x * vowels.length);
+                const shift = 0.72 + y * 0.6;
+                filters.forEach((filter, i) => {
+                    set(filter.frequency, ((lower[i] || 600) * (1 - blend) + (upper[i] || 600) * blend) * shift);
+                    applyLfo(lfos[i], Number(value.lfoRate) || 0.2, (i === 1 ? 1 : 0) * (Number(value.lfoRate) ? 80 : 0), value.lfoShape || 'sine');
+                });
+                set(dry.gain, on ? 1 : 1);
+                set(wet.gain, on ? clamp(Number(value.mix == null ? 0.7 : value.mix), 0, 1) : 0);
+            },
+            dispose() { [input, output, dry, wet, sum, ...filters, ...lfos.map(l => l.osc)].forEach(n => { try { n.disconnect(); } catch (error) { } }); }
+        };
+    };
+    const makeGmSlot = (ac, kind) => {
+        const units = {};
+        const unit = (name) => {
+            if (!units[name]) {
+                if (name === 'dist') units[name] = makeDistUnit(ac);
+                else if (name === 'flanger') units[name] = makeFlangerUnit(ac);
+                else if (name === 'phaser') units[name] = makePhaserUnit(ac);
+                else if (name === 'lpf' || name === 'hpf') units[name] = makeFilterUnit(ac, name);
+                else if (name === 'delay') units[name] = makeDelayUnit(ac);
+                else if (name === 'reverb') units[name] = makeReverbUnit(ac);
+                else if (name === 'panner') units[name] = makePannerUnit(ac);
+                else if (name === 'ringmod') units[name] = makeRingModUnit(ac);
+                else if (name === 'voxfilter') units[name] = makeVoxUnit(ac);
+                else units[name] = makeDistUnit(ac);
+            }
+            return units[name];
+        };
+        const fx = unit(kind);
+        return {
+            input: fx.input, output: fx.output,
+            apply(p, prefix, bpm) {
+                const get = key => p[prefix + key];
+                const amount = Number(get('Amount')) / 100;
+                const x = Number(get('X')) / 100, y = Number(get('Y')) / 100;
+                const lfoRate = (bpm / 60) / parseDiv(get('LfoRate') || '1/4');
+                const lfoShape = get('LfoShape') || 'sine';
+                if (kind === 'dist') fx.apply({drive: amount * 100, tone: 400 + y * 15000, mix: 1, decim: 0, on: true, lfoRate, lfoShape});
+                else if (kind === 'flanger') fx.apply({delay: 0.001 + x * 0.008, depth: 0.0005 + amount * 0.004, rate: lfoRate, feedback: y * 0.7, mix: 1, on: true, shape: lfoShape});
+                else if (kind === 'phaser') fx.apply({freq: 100 + x * 3000, width: y, rate: lfoRate, feedback: 0.15 + y * 0.6, mix: amount, on: true, shape: lfoShape});
+                else if (kind === 'lpf' || kind === 'hpf') fx.apply({cutoff: 20 * Math.pow(1000, x), q: 0.5 + y * 12, depth: amount, rate: lfoRate, shape: lfoShape});
+                else if (kind === 'delay') fx.apply({time: 0.03 + x * 0.7, fdbk: y * 0.85, filter: 1000 + y * 8000, mix: amount, on: true, lfoRate, lfoShape});
+                else if (kind === 'reverb') fx.apply({decay: y, size: x, mix: amount, on: true, lfoRate, lfoShape});
+                else if (kind === 'panner') fx.apply({pan: x * 2 - 1, depth: y, rate: lfoRate, mix: amount, shape: lfoShape});
+                else if (kind === 'ringmod') fx.apply({freq: 40 + x * 4000, mix: amount, modDepth: y, lfoRate, lfoShape});
+                else if (kind === 'voxfilter') fx.apply({x, y, mix: amount, lfoRate, lfoShape});
+            },
+            dispose() { Object.keys(units).forEach(name => units[name].dispose && units[name].dispose()); }
+        };
+    };
+    const chainSignature = source => {
+        if (!source) return '';
+        const p = source.params || {};
+        if (source.kind === 'gm') return 'gm:' + [1, 2, 3].map(i => p['fx' + i + 'On'] ? p['fx' + i + 'Kind'] : '-').join('|');
+        return '';
+    };
+    const arpChordIntervals = value => {
+        const name = String(value || '').toLowerCase();
+        if (!name || name === '(none)' || name.indexOf('scale') >= 0 || name.indexOf('auto') === 0) return [0];
+        if (name.indexOf('sus2') >= 0) return [0, 2, 7];
+        if (name.indexOf('sus4') >= 0) return [0, 5, 7];
+        if (name.indexOf('aug') >= 0) return [0, 4, 8];
+        if (name.indexOf('dim') >= 0 || name.indexOf('b5') >= 0) return [0, 3, 6];
+        if (name.indexOf('minor') >= 0 || /^m(?!aj)/.test(name)) return [0, 3, 7];
+        if (name.indexOf('major') >= 0 || /^maj/.test(name) || /^[679]|^add/.test(name)) return [0, 4, 7];
+        return [0];
+    };
+    const scheduleArp = (ac, dest, track, source, note, when, bpm, state, engine, voiceFn, config) => {
+        const p = source.params || {};
+        const mode = String(p[config.mode] || 'off');
+        if (!mode || mode === 'off') return false;
+        const stepBeats = Math.max(0.01, parseDiv(p.arpRate || '1/8'));
+        const timeScale = p.arpTime != null ? clamp(0.5 + Number(p.arpTime) / 100, 0.5, 1.5) : 1;
+        const stepSec = stepBeats * 60 / bpm * timeScale;
+        const durSec = Math.max(0.02, (note.dur || 0.5) * 60 / bpm);
+        const total = clamp(Math.floor(durSec / stepSec), 1, 32);
+        const range = Math.max(0, Number(p.arpRange) || 0);
+        const intervals = config.chordKey ? arpChordIntervals(p[config.chordKey]) : [0];
+        const octaves = Math.max(0, Math.round(range));
+        let offsets = [];
+        for (let oct = 0; oct <= octaves; oct += 1) intervals.forEach(interval => offsets.push(oct * 12 + interval));
+        offsets = Array.from(new Set(offsets)).sort((a, b) => a - b);
+        if (!offsets.length) offsets = [0];
+        let sequence = offsets.slice();
+        if (mode === 'down') sequence = offsets.slice().reverse();
+        else if (mode === 'updown' || mode === 'updown2') {
+            const down = offsets.slice(0, -1).reverse();
+            sequence = offsets.concat(down);
+            if (mode === 'updown2') sequence = sequence.concat(down.slice().reverse());
+        } else if (mode === 'random') sequence = offsets.slice();
+        if (config.repeatKey) {
+            const repeat = clamp(Math.round(Number(p[config.repeatKey]) || 1), 1, 16);
+            let expanded = [];
+            for (let r = 0; r < repeat; r += 1) expanded = expanded.concat(sequence);
+            sequence = expanded;
+        }
+        const gate = config.gateKey ? clamp((Number(p[config.gateKey]) || 80) / 100, 0.05, 1) : 0.75;
+        for (let step = 0; step < total; step += 1) {
+            const offset = mode === 'random' ? offsets[Math.floor(Math.random() * offsets.length)] : sequence[step % sequence.length];
+            const cloneParams = Object.assign({}, p);
+            cloneParams[config.mode] = 'off';
+            cloneParams.levelVolume = clamp((Number(p.levelVolume == null ? (p.outputLevel == null ? 80 : p.outputLevel) : p.levelVolume)) * 0.85, 0, 100);
+            const clone = {kind: source.kind, preset: source.preset, on: true, params: cloneParams};
+            const arpNote = {pitch: clamp(note.pitch + offset, 0, 127), dur: stepBeats * gate, vel: (note.vel == null ? 0.8 : note.vel) * 0.9};
+            voiceFn(ac, dest, track, clone, arpNote, when + step * stepSec, bpm, null, stepBeats * gate, engine);
+        }
+        return true;
+    };
+    const scheduleThreeOscEchoes = (ac, dest, track, source, note, when, bpm, engine) => {
+        const p = source.params || {};
+        const count = clamp(Math.round(Number(p.echoCount) || 0), 0, 16);
+        if (!count) return;
+        const feedback = clamp(Number(p.echoFeedback) || 0, 0, 100) / 100;
+        const time = Math.max(0.01, Number(p.echoTime) || 0.25);
+        for (let i = 1; i <= count; i += 1) {
+            const gain = Math.pow(feedback, i);
+            if (gain < 0.002) continue;
+            const cloneParams = Object.assign({}, p);
+            cloneParams.arpDirection = 'off';
+            cloneParams.levelVolume = clamp((Number(p.levelVolume == null ? 80 : p.levelVolume)) * gain, 0, 100);
+            cloneParams.cutoff = Number(p.echoCutoff) || 18000;
+            cloneParams.resonance = Number(p.echoResonance) || 0.7;
+            const panOffset = Number(p.echoPan) || 0;
+            const ping = p.echoPingPong ? (i % 2 ? 1 : -1) : 1;
+            cloneParams.levelPan = clamp((Number(p.levelPan) || 0) + panOffset * ping, -100, 100);
+            const echoNote = {pitch: clamp(note.pitch + Math.round(Number(p.echoPitch) || 0) * i, 0, 127), dur: note.dur, vel: (note.vel == null ? 0.8 : note.vel)};
+            voiceThreeOsc(ac, dest, track, {kind: 'threeosc', preset: source.preset, on: true, params: cloneParams}, echoNote, when + i * time, bpm, null, note.dur, engine);
+            if (p.echoFatMode) {
+                const fatParams = Object.assign({}, cloneParams);
+                fatParams.levelVolume = clamp(cloneParams.levelVolume * 0.55, 0, 100);
+                fatParams.levelPan = clamp(-cloneParams.levelPan, -100, 100);
+                const fatNote = {pitch: clamp(echoNote.pitch + 7, 0, 127), dur: note.dur, vel: echoNote.vel};
+                voiceThreeOsc(ac, dest, track, {kind: 'threeosc', preset: source.preset, on: true, params: fatParams}, fatNote, when + i * time, bpm, null, note.dur, engine);
+            }
+        }
+    };
+    const voice = (ac, dest, track, source, note, when, bpm, state, durBeats, engine) => {
+        if (!source || source.on === false) return null;
+        if (source.kind === 'supersaw') {
+            if (scheduleArp(ac, dest, track, source, note, when, bpm, state, engine, voiceSuperSaw, {mode: 'arpMode'})) return null;
+            return voiceSuperSaw(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+        }
+        if (source.kind === 'threeosc') {
+            if (scheduleArp(ac, dest, track, source, note, when, bpm, state, engine, voiceThreeOsc, {mode: 'arpDirection', gateKey: 'arpGate', timeKey: 'arpTime', chordKey: 'arpChord', repeatKey: 'arpRepeat'})) return null;
+            const voiceValue = voiceThreeOsc(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+            scheduleThreeOscEchoes(ac, dest, track, source, note, when, bpm, engine);
+            return voiceValue;
+        }
+        if (source.kind === 'dw') return voiceDW(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+        if (source.kind === 'gm') return voiceGMSynth(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+        if (source.kind === 'mini') return voiceMiniSynth(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+        if (source.kind === 'tb') return voiceTransistorBass(ac, dest, track, source, note, when, bpm, state, durBeats, engine);
+        return null;
+    };
+    const buildChain = (ac, source, bpm) => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        const disposeList = [];
+        const units = [];
+        const connectUnits = () => {
+            let tail = input;
+            units.forEach(unit => { tail.connect(unit.input); tail = unit.output; disposeList.push(unit); });
+            tail.connect(output);
+        };
+        if (source && source.kind === 'supersaw') {
+            const dist = makeDistUnit(ac);
+            const gain = makeGain(ac, 1);
+            const delay = makeDelayUnit(ac);
+            input.connect(dist.input); dist.output.connect(gain); gain.connect(delay.input); delay.output.connect(output);
+            disposeList.push(dist, delay, gain);
+            return {
+                input, output,
+                apply(src, tempo) {
+                    const p = src.params || {};
+                    const distortion = Number(p.distortion) || 0;
+                    dist.apply({drive: distortion, tone: 18000, mix: 1, decim: 0, on: distortion > 0, lfoRate: 0});
+                    set(gain.gain, clamp(Number(p.gain == null ? 100 : p.gain) / 100, 0, 2));
+                    const dmix = clamp(Number(p.delayMix) || 0, 0, 100) / 100;
+                    delay.apply({time: parseDiv(p.delayTime) * 60 / (tempo || 120), fdbk: Number(p.delayFdbk) / 100, filter: 300 + Number(p.delayFilter) / 100 * 17000, mix: dmix, on: dmix > 0, lfoRate: 0});
+                },
+                dispose() { disposeList.forEach(n => { try { n.dispose ? n.dispose() : n.disconnect(); } catch (error) { } }); try { input.disconnect(); } catch (error) { } try { output.disconnect(); } catch (error) { } }
+            };
+        }
+        if (source && source.kind === 'gm') {
+            const p = source.params || {};
+            for (let i = 1; i <= 3; i += 1) {
+                if (!p['fx' + i + 'On']) continue;
+                const kind = p['fx' + i + 'Kind'];
+                if (!kind) continue;
+                const slot = makeGmSlot(ac, kind);
+                slot.prefix = 'fx' + i;
+                units.push(slot);
+            }
+            connectUnits();
+            return {
+                input, output,
+                apply(src, tempo) {
+                    const params = src.params || {};
+                    units.forEach(unit => unit.apply(params, unit.prefix, tempo || 120));
+                },
+                dispose() { disposeList.forEach(u => u.dispose && u.dispose()); try { input.disconnect(); } catch (error) { } try { output.disconnect(); } catch (error) { } }
+            };
+        }
+        if (source && source.kind === 'mini') {
+            const dist = makeDistUnit(ac);
+            const delay = makeDelayUnit(ac);
+            const chorus = makeChorusUnit(ac);
+            const phaser = makePhaserUnit(ac);
+            units.push({input: dist.input, output: dist.output, dispose: dist.dispose});
+            units.push({input: delay.input, output: delay.output, dispose: delay.dispose});
+            units.push({input: chorus.input, output: chorus.output, dispose: chorus.dispose});
+            units.push({input: phaser.input, output: phaser.output, dispose: phaser.dispose});
+            connectUnits();
+            return {
+                input, output,
+                apply(src, tempo) {
+                    const p = src.params || {};
+                    dist.apply({drive: p.distDrive, tone: 18000, mix: 1, decim: (Number(p.distDecim) || 0) / 100, on: !!p.distOn, lfoRate: 0});
+                    delay.apply({time: p.delayTime, fdbk: (Number(p.delayFdbk) || 0) / 100, filter: 300 + (Number(p.delayFlt) || 0) / 100 * 17000, mix: (Number(p.delayMix) || 0) / 100, on: !!p.delayOn, lfoRate: 0});
+                    chorus.apply({rate: p.chorusRate, depth: p.chorusDepth, mix: (Number(p.chorusMix) || 0) / 100, on: !!p.chorusOn});
+                    phaser.apply({freq: 80 + (Number(p.phaserFreq) || 0) * 30, width: (Number(p.phaserWidth) || 0) / 100, rate: 0.05 + (Number(p.phaserSpeed) || 0) * 0.08, feedback: (Number(p.phaserFdbk) || 0) / 100 * 0.8, mix: (Number(p.phaserMix) || 0) / 100, on: !!p.phaserOn, shape: 'sine'});
+                },
+                dispose() { disposeList.forEach(u => u.dispose && u.dispose()); try { input.disconnect(); } catch (error) { } try { output.disconnect(); } catch (error) { } }
+            };
+        }
+        input.connect(output);
+        return {
+            input, output,
+            apply() { },
+            dispose() { try { input.disconnect(); output.disconnect(); } catch (error) { } }
+        };
+    };
+    return {voice, buildChain, chainSignature};
+})();
+
+
 /* GMW · 音频引擎：合成器、鼓机、混音总线、播放调度、离线渲染 */
 const Engine = (() => {
     const audioPlaybackRate = (clip, bpm) => Model.audioPlaybackRate(clip, bpm);
@@ -2546,662 +18157,6 @@ const Engine = (() => {
 
 
 
-    const clampFreq = value => Core.clamp(Number(value) || 1000, 20, 20000);
-
-    const makeDriveCurve = () => {
-        const size = 1024;
-        const curve = new Float32Array(size);
-        const norm = Math.tanh(2);
-        for (let i = 0; i < size; i += 1) {
-            const x = (i * 2) / (size - 1) - 1;
-            curve[i] = Math.tanh(x * 2) / norm;
-        }
-        return curve;
-    };
-
-    const makeReverbIR = (ac, size, damp) => {
-        const seconds = Core.clamp(Number(size) || 1.8, 0.2, 5);
-        const frames = Math.max(64, Math.floor(ac.sampleRate * seconds));
-        const buffer = ac.createBuffer(2, frames, ac.sampleRate);
-        const d = Core.clamp(Number(damp) || 0, 0, 0.95);
-        let seed = 7919;
-        for (let channel = 0; channel < 2; channel += 1) {
-            const data = buffer.getChannelData(channel);
-            let last = 0;
-            for (let i = 0; i < frames; i += 1) {
-                seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-                const noise = (seed / 0x3fffffff) - 1;
-                const env = Math.pow(1 - i / frames, 2.4);
-                last = last * d + noise * (1 - d);
-                data[i] = last * env;
-            }
-        }
-        return buffer;
-    };
-
-    let fxClock = null;
-    const buildFxModule = (ac, fx, bpm) => {
-        const params = fx.params || {};
-        const tempo = Number(bpm) || 120;
-        const dryWet = (input, wetNode, mixGetter) => {
-            const output = ac.createGain();
-            const wet = ac.createGain();
-            const dry = ac.createGain();
-            input.connect(dry);
-            dry.connect(output);
-            wetNode.connect(wet);
-            wet.connect(output);
-            const applyMix = mix => {
-                wet.gain.setTargetAtTime(mix, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                dry.gain.setTargetAtTime(1 - mix * 0.35, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-            };
-            applyMix(mixGetter(params));
-            return {output, applyMix};
-        };
-
-        if (Object.prototype.hasOwnProperty.call(Model.FX_TYPES[fx.type], 'instruments')) {
-            const spec = Model.FX_TYPES[fx.type];
-            const nodes = [], controls = [];
-            const node = n => { nodes.push(n); return n; };
-            const gain = (value = 1) => { const n = node(ac.createGain()); n.gain.value = value; return n; };
-            const filter = (type, freq, q = 0.707) => {
-                const n = node(ac.createBiquadFilter());
-                n.type = type; n.frequency.value = Math.min(freq, ac.sampleRate * 0.49); n.Q.value = q;
-                return n;
-            };
-            const link = (...chain) => chain.slice(1).forEach((n, i) => chain[i].connect(n));
-            const bind = (param, get) => controls.push([param, get]);
-            const tune = (n, key) => bind(n.frequency, p => Math.min(ac.sampleRate * 0.49, p[key]));
-            const input = gain(), output = gain();
-            const parallel = (tail, additive = false) => {
-                const wet = gain(0), dry = gain();
-                link(input, dry, output); link(tail, wet, output);
-                bind(wet.gain, p => p.mix); bind(dry.gain, p => additive ? 1 : 1 - p.mix);
-            };
-            let lfo;
-            switch (fx.type) {
-                case 'roomSketch': {
-                    const tone = filter('lowpass', 5800, -3);
-                    input.connect(tone); tune(tone, 'tone');
-                    const reflections = gain();
-                    for (const [ms, pan, level] of [[7,-0.64,0.32],[13,0.55,0.26],[23,0.24,0.18],[37,-0.35,0.14],[53,0.8,0.09]]) {
-                        const tap = node(ac.createDelay(0.3));
-                        const pos = ac.createStereoPanner ? node(ac.createStereoPanner()) : gain();
-                        if (pos.pan) bind(pos.pan, p => pan * p.spread);
-                        bind(tap.delayTime, p => p.pre + ms * (0.5 + p.spread * 1.5) / 1000);
-                        link(tone, tap, gain(level), pos, reflections);
-                    }
-                    parallel(reflections, true); break;
-                }
-                case 'tapeMotion': {
-                    const tape = node(ac.createDelay(0.02)); tape.delayTime.value = 0.006;
-                    for (const [rate, amount] of [['slow','wow'], ['fast','flutter']]) {
-                        const osc = node(ac.createOscillator()), scale = gain(0);
-                        bind(osc.frequency, p => p[rate]); bind(scale.gain, p => p[amount]);
-                        link(osc, scale, tape.delayTime); osc.start();
-                    }
-                    input.connect(tape); parallel(tape); break;
-                }
-                case 'focusEQ': {
-                    const peak = filter('peaking', 2400);
-                    link(input, peak, output); tune(peak, 'freq');
-                    bind(peak.Q, p => p.q); bind(peak.gain, p => p.gain); break;
-                }
-                case 'tiltEQ': {
-                    const low = filter('lowshelf', 900), high = filter('highshelf', 900);
-                    link(input, low, high, output); tune(low, 'freq'); tune(high, 'freq');
-                    bind(low.gain, p => -p.tilt); bind(high.gain, p => p.tilt); break;
-                }
-                case 'cleanBand': {
-                    const low = filter('highpass', 65), high = filter('lowpass', 15500);
-                    link(input, low, high, output); tune(low, 'low'); tune(high, 'high'); break;
-                }
-                case 'tapeEcho': {
-                    const echo = node(ac.createDelay(4)), tone = filter('lowpass', 3600, -3), feedback = gain(0);
-                    link(input, echo, tone, feedback, echo); parallel(tone, true);
-                    bind(echo.delayTime, (p, speed) => Math.min(3.99, p.beats * 60 / speed));
-                    bind(feedback.gain, p => p.feedback); tune(tone, 'tone'); break;
-                }
-                case 'wander':
-                case 'drift': {
-                    lfo = node(ac.createOscillator()); const depth = gain(0);
-                    bind(lfo.frequency, p => p.rate); bind(depth.gain, p => p.depth);
-                    if (fx.type === 'wander') {
-                        if (!ac.createStereoPanner) { input.connect(output); break; }
-                        const pan = node(ac.createStereoPanner()); link(input, pan, output); link(lfo, depth, pan.pan);
-                    } else {
-                        const delay = node(ac.createDelay(0.03)); delay.delayTime.value = 0.009;
-                        link(lfo, depth, delay.delayTime); input.connect(delay); parallel(delay);
-                    }
-                    lfo.start(); break;
-                }
-                case 'cabinet':
-                case 'bassGlow': {
-                    const guitar = fx.type === 'cabinet';
-                    const cut = filter(guitar ? 'highpass' : 'lowpass', guitar ? 80 : 160);
-                    const pre = gain(), shaper = node(ac.createWaveShaper());
-                    shaper.curve = makeDriveCurve(); shaper.oversample = '2x';
-                    const colour = filter(guitar ? 'peaking' : 'highpass', 200);
-                    const top = filter('lowpass', guitar ? 4400 : 1800), post = gain(guitar ? 0.42 : 0.28);
-                    link(input, cut, pre, shaper, colour, top, post); parallel(post, !guitar);
-                    bind(pre.gain, p => p.drive);
-                    if (guitar) { colour.gain.value = 4; tune(colour, 'body'); tune(top, 'tone'); }
-                    else { tune(cut, 'freq'); tune(colour, 'freq'); }
-                    break;
-                }
-                case 'drumCrush': {
-                    const comp = node(ac.createDynamicsCompressor()), makeup = gain(2.5);
-                    comp.ratio.value = 8; comp.knee.value = 5;
-                    link(input, comp, makeup); parallel(makeup);
-                    for (const key of ['threshold','attack','release']) bind(comp[key], p => p[key]);
-                    break;
-                }
-                case 'pianoBody': {
-                    const body = filter('peaking', 260, 1.3), hammer = filter('peaking', 3200, 0.9);
-                    link(input, body, hammer, output); tune(body, 'freq');
-                    bind(body.gain, p => p.body); bind(hammer.gain, p => p.hammer); break;
-                }
-            }
-            let initial = true;
-            const apply = (raw, speed) => {
-                const p = {};
-                for (const {key, min, max} of spec.knobs) {
-                    p[key] = Number.isFinite(raw?.[key]) ? Core.clamp(raw[key], min, max) : spec.params[key];
-                }
-                for (const [param, get] of controls) {
-                    const value = get(p, Core.clamp(Number(speed) || tempo, 20, 400));
-                    if (initial) param.value = value;
-                    else param.setTargetAtTime(value, fxClock ?? ac.currentTime, 0.015);
-                }
-                initial = false;
-            };
-            apply(params, tempo);
-            return {input, output, apply, dispose() {
-                nodes.forEach(n => { if (n.stop) { try { n.stop(); } catch {} } n.disconnect(); });
-            }};
-        }
-
-        switch (fx.type) {
-            case 'filter': {
-                const count = Core.clamp(Math.round((params.slope || 12) / 12) || 1, 1, 4);
-                const filters = [];
-                for (let i = 0; i < count; i += 1) {
-                    const node = ac.createBiquadFilter();
-                    if (i > 0) filters[i - 1].connect(node);
-                    filters.push(node);
-                }
-                const apply = p => {
-                    const mode = p.mode === 'bandpass' ? 'bandpass' : p.mode === 'highpass' ? 'highpass' : 'lowpass';
-                    filters.forEach(node => {
-                        node.type = mode;
-                        node.frequency.setTargetAtTime(clampFreq(p.freq), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                        node.Q.setTargetAtTime(Core.clamp(Number(p.q) || 0.7, 0.0001, 30), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    });
-                };
-                apply(params);
-                return {
-                    input: filters[0], output: filters[filters.length - 1], apply,
-                    dispose() { filters.forEach(node => { try { node.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'comb': {
-                const input = ac.createGain();
-                const delay = ac.createDelay(0.1);
-                const feedback = ac.createGain();
-                input.connect(delay);
-                delay.connect(feedback);
-                feedback.connect(delay);
-                const {output, applyMix} = dryWet(input, delay, p => Core.clamp(Number(p.mix) || 0, 0, 1));
-                const apply = p => {
-                    delay.delayTime.setTargetAtTime(Core.clamp(Number(p.time) || 0.008, 0.001, 0.05), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    feedback.gain.setTargetAtTime(Core.clamp(Number(p.feedback) || 0, 0, 0.9), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    applyMix(Core.clamp(Number(p.mix) || 0, 0, 1));
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() { [input, delay, feedback, output].forEach(n => { try { n.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'eq8': {
-                const freqs = [60, 150, 400, 1000, 2500, 6000, 12000, 16000];
-                const keys = ['b60', 'b150', 'b400', 'b1k', 'b25k', 'b6k', 'b12k', 'b16k'];
-                const filters = freqs.map(freq => {
-                    const node = ac.createBiquadFilter();
-                    node.type = 'peaking';
-                    node.frequency.value = freq;
-                    node.Q.value = 1.2;
-                    return node;
-                });
-                filters.forEach((node, i) => { if (i > 0) filters[i - 1].connect(node); });
-                const apply = p => {
-                    filters.forEach((node, i) => {
-                        node.gain.setTargetAtTime(Core.clamp(Number(p[keys[i]]) || 0, -12, 12), (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    });
-                };
-                apply(params);
-                return {
-                    input: filters[0], output: filters[filters.length - 1], apply,
-                    dispose() { filters.forEach(n => { try { n.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'comp': {
-                const comp = ac.createDynamicsCompressor();
-                const makeup = ac.createGain();
-                comp.connect(makeup);
-                const apply = p => {
-                    comp.threshold.setTargetAtTime(Core.clamp(Number(p.threshold) || -18, -60, 0), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    comp.ratio.setTargetAtTime(Core.clamp(Number(p.ratio) || 4, 1, 20), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    comp.attack.setTargetAtTime(Core.clamp(Number(p.attack) || 0.01, 0.001, 0.5), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    comp.release.setTargetAtTime(Core.clamp(Number(p.release) || 0.2, 0.02, 1), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    comp.knee.setTargetAtTime(6, (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    makeup.gain.setTargetAtTime(Math.pow(10, (Number(p.gain) || 0) / 20), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                };
-                apply(params);
-                return {
-                    input: comp, output: makeup, apply,
-                    dispose() { try { comp.disconnect(); makeup.disconnect(); } catch (e) { } }
-                };
-            }
-
-            case 'limiter': {
-                const comp = ac.createDynamicsCompressor();
-                comp.ratio.value = 20;
-                comp.knee.value = 0;
-                comp.attack.value = 0.002;
-                const makeup = ac.createGain();
-                comp.connect(makeup);
-                const apply = p => {
-                    comp.threshold.setTargetAtTime(Core.clamp(Number(p.threshold) || -2, -60, 0), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    comp.release.setTargetAtTime(Core.clamp(Number(p.release) || 0.12, 0.01, 1), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                    makeup.gain.setTargetAtTime(Math.pow(10, (Number(p.gain) || 0) / 20), (fxClock == null ? ac.currentTime : fxClock), 0.02);
-                };
-                apply(params);
-                return {
-                    input: comp, output: makeup, apply,
-                    dispose() { try { comp.disconnect(); makeup.disconnect(); } catch (e) { } }
-                };
-            }
-
-            case 'multiband': {
-                const input = ac.createGain();
-                const output = ac.createGain();
-                const bands = [
-                    {key: 'low', filters: [['lowpass', 220]]},
-                    {key: 'mid', filters: [['lowpass', 2200], ['highpass', 220]]},
-                    {key: 'high', filters: [['highpass', 2200]]}
-                ];
-                const built = bands.map(band => {
-                    let tail = input;
-                    band.filters.forEach(pair => {
-                        const filter = ac.createBiquadFilter();
-                        filter.type = pair[0];
-                        filter.frequency.value = pair[1];
-                        filter.Q.value = 0.7;
-                        tail.connect(filter);
-                        tail = filter;
-                    });
-                    const comp = ac.createDynamicsCompressor();
-                    comp.ratio.value = 3;
-                    comp.knee.value = 6;
-                    comp.attack.value = 0.006;
-                    comp.release.value = 0.18;
-                    const gain = ac.createGain();
-                    tail.connect(comp);
-                    comp.connect(gain);
-                    gain.connect(output);
-                    return {comp, gain};
-                });
-                const apply = p => {
-                    built.forEach((band, i) => {
-                        const key = bands[i].key;
-                        band.comp.threshold.setTargetAtTime(Core.clamp(Number(p[key]) || -18, -60, 0), (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                        band.comp.ratio.setTargetAtTime(Core.clamp(Number(p.ratio) || 3, 1, 20), (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    });
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() { built.forEach(b => { try { b.comp.disconnect(); b.gain.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'drive': {
-                const input = ac.createGain();
-                const pre = ac.createGain();
-                const shaper = ac.createWaveShaper();
-                shaper.curve = makeDriveCurve();
-                shaper.oversample = '2x';
-                const tone = ac.createBiquadFilter();
-                tone.type = 'lowpass';
-                const post = ac.createGain();
-                post.gain.value = 0.6;
-                input.connect(pre);
-                pre.connect(shaper);
-                shaper.connect(tone);
-                tone.connect(post);
-                const {output, applyMix} = dryWet(input, post, p => Core.clamp(Number(p.mix) == null ? 0.7 : Number(p.mix), 0, 1));
-                const apply = p => {
-                    pre.gain.setTargetAtTime(Core.clamp(Number(p.drive) || 1, 1, 40), (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    tone.frequency.setTargetAtTime(clampFreq(p.tone), (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    applyMix(Core.clamp(Number(p.mix) == null ? 0.7 : Number(p.mix), 0, 1));
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() { [input, pre, shaper, tone, post, output].forEach(n => { try { n.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'chorus':
-            case 'flanger': {
-                const isFlanger = fx.type === 'flanger';
-                const input = ac.createGain();
-                const delay = ac.createDelay(0.1);
-                const feedback = ac.createGain();
-                const lfo = ac.createOscillator();
-                const lfoGain = ac.createGain();
-                lfo.type = 'sine';
-                input.connect(delay);
-                delay.connect(feedback);
-                feedback.connect(delay);
-                lfo.connect(lfoGain);
-                lfoGain.connect(delay.delayTime);
-                lfo.start();
-                const {output, applyMix} = dryWet(input, delay, p => Core.clamp(Number(p.mix) == null ? 0.35 : Number(p.mix), 0, 1));
-                const apply = (p, tempoNow) => {
-                    const rate = Core.clamp(Number(p.rate) || 0.4, 0.02, 8);
-                    const depth = Core.clamp(Number(p.depth) || 0.002, 0.0002, 0.02);
-                    lfo.frequency.setTargetAtTime(rate, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    lfoGain.gain.setTargetAtTime(depth, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    delay.delayTime.setTargetAtTime(isFlanger ? 0.005 : 0.02, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    feedback.gain.setTargetAtTime(isFlanger ? Core.clamp(Number(p.feedback) || 0, 0, 0.9) : 0.12, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    applyMix(Core.clamp(Number(p.mix) == null ? 0.35 : Number(p.mix), 0, 1));
-                    void tempoNow;
-                };
-                apply(params, tempo);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        try { lfo.stop(); } catch (e) { }
-                        [input, delay, feedback, lfo, lfoGain, output].forEach(n => { try { n.disconnect(); } catch (e) { } });
-                    }
-                };
-            }
-
-            case 'phaser': {
-                const input = ac.createGain();
-                const output = ac.createGain();
-                const dry = ac.createGain();
-                const wet = ac.createGain();
-                const filters = [0, 1, 2, 3].map(() => {
-                    const node = ac.createBiquadFilter();
-                    node.type = 'allpass';
-                    node.frequency.value = 600;
-                    node.Q.value = 0.7;
-                    return node;
-                });
-                filters.forEach((node, i) => { if (i > 0) filters[i - 1].connect(node); });
-                const feedback = ac.createGain();
-                filters[filters.length - 1].connect(feedback);
-                feedback.connect(filters[0]);
-                input.connect(filters[0]);
-                input.connect(dry);
-                dry.connect(output);
-                filters[filters.length - 1].connect(wet);
-                wet.connect(output);
-                const lfo = ac.createOscillator();
-                const lfoGain = ac.createGain();
-                lfo.type = 'sine';
-                lfo.connect(lfoGain);
-                filters.forEach(node => lfoGain.connect(node.frequency));
-                lfo.start();
-                const apply = p => {
-                    const rate = Core.clamp(Number(p.rate) || 0.4, 0.02, 6);
-                    const depth = Core.clamp(Number(p.depth) == null ? 0.7 : Number(p.depth), 0, 1);
-                    const mix = Core.clamp(Number(p.mix) == null ? 0.5 : Number(p.mix), 0, 1);
-                    lfo.frequency.setTargetAtTime(rate, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    lfoGain.gain.setTargetAtTime(300 + depth * 900, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    filters.forEach(node => node.frequency.setTargetAtTime(700, (fxClock == null ? ac.currentTime : fxClock), 0.05));
-                    feedback.gain.setTargetAtTime(Core.clamp(Number(p.feedback) || 0, 0, 0.85), (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    wet.gain.setTargetAtTime(mix, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    dry.gain.setTargetAtTime(1 - mix * 0.4, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        try { lfo.stop(); } catch (e) { }
-                        [input, output, dry, wet, feedback, lfo, lfoGain].forEach(n => { try { n.disconnect(); } catch (e) { } });
-                        filters.forEach(n => { try { n.disconnect(); } catch (e) { } });
-                    }
-                };
-            }
-
-            case 'tremolo': {
-                const input = ac.createGain();
-                const output = ac.createGain();
-                const vca = ac.createGain();
-                const lfo = ac.createOscillator();
-                const lfoGain = ac.createGain();
-                lfo.type = 'sine';
-                input.connect(vca);
-                vca.connect(output);
-                lfo.connect(lfoGain);
-                lfoGain.connect(vca.gain);
-                lfo.start();
-                const apply = p => {
-                    const rate = Core.clamp(Number(p.rate) || 5, 0.1, 20);
-                    const depth = Core.clamp(Number(p.depth) == null ? 0.6 : Number(p.depth), 0, 1);
-                    lfo.frequency.setTargetAtTime(rate, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    lfoGain.gain.setTargetAtTime(depth * 0.5, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    vca.gain.setTargetAtTime(1 - depth * 0.5, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        try { lfo.stop(); } catch (e) { }
-                        [input, output, vca, lfo, lfoGain].forEach(n => { try { n.disconnect(); } catch (e) { } });
-                    }
-                };
-            }
-
-            case 'gate':
-            case 'pump': {
-                const input = ac.createGain();
-                const output = ac.createGain();
-                const vca = ac.createGain();
-                const lfo = ac.createOscillator();
-                const lfoGain = ac.createGain();
-                lfo.type = fx.type === 'gate' ? 'square' : 'sine';
-                input.connect(vca);
-                vca.connect(output);
-                lfo.connect(lfoGain);
-                lfoGain.connect(vca.gain);
-                lfo.start();
-                const apply = (p, tempoNow) => {
-                    const tempoUsed = Number(tempoNow) || 120;
-                    const div = Core.clamp(Number(p.div) || 0.25, 0.0625, 4);
-                    const depth = Core.clamp(Number(p.depth) == null ? 0.6 : Number(p.depth), 0, 1);
-                    lfo.frequency.setTargetAtTime((tempoUsed / 60) / div, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    lfoGain.gain.setTargetAtTime(depth * 0.5, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    vca.gain.setTargetAtTime(1 - depth * 0.5, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                };
-                apply(params, tempo);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        try { lfo.stop(); } catch (e) { }
-                        [input, output, vca, lfo, lfoGain].forEach(n => { try { n.disconnect(); } catch (e) { } });
-                    }
-                };
-            }
-
-            case 'pingpong': {
-                const input = ac.createGain();
-                const output = ac.createGain();
-                const splitter = ac.createChannelSplitter(2);
-                const merger = ac.createChannelMerger(2);
-                const delayL = ac.createDelay(2);
-                const delayR = ac.createDelay(2);
-                const fbL = ac.createGain();
-                const fbR = ac.createGain();
-                const wet = ac.createGain();
-                const dry = ac.createGain();
-                input.connect(splitter);
-                splitter.connect(delayL, 0);
-                splitter.connect(delayR, 1);
-                delayL.connect(fbL);
-                fbL.connect(delayR);
-                delayR.connect(fbR);
-                fbR.connect(delayL);
-                delayL.connect(merger, 0, 0);
-                delayR.connect(merger, 0, 1);
-                merger.connect(wet);
-                wet.connect(output);
-                input.connect(dry);
-                dry.connect(output);
-                const apply = p => {
-                    const time = Core.clamp(Number(p.time) || 0.25, 0.02, 1.5);
-                    const fb = Core.clamp(Number(p.feedback) || 0, 0, 0.85);
-                    const mix = Core.clamp(Number(p.mix) == null ? 0.3 : Number(p.mix), 0, 1);
-                    delayL.delayTime.setTargetAtTime(time, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    delayR.delayTime.setTargetAtTime(time, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    fbL.gain.setTargetAtTime(fb, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    fbR.gain.setTargetAtTime(fb, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    wet.gain.setTargetAtTime(mix, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    dry.gain.setTargetAtTime(1 - mix * 0.35, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        [input, output, splitter, merger, delayL, delayR, fbL, fbR, wet, dry].forEach(n => {
-                            try { n.disconnect(); } catch (e) { }
-                        });
-                    }
-                };
-            }
-
-            case 'width': {
-                const input = ac.createGain();
-                const splitter = ac.createChannelSplitter(2);
-                const merger = ac.createChannelMerger(2);
-                const mid = ac.createGain();
-                const side = ac.createGain();
-                const lToMid = ac.createGain();
-                const rToMid = ac.createGain();
-                const lToSide = ac.createGain();
-                const rToSide = ac.createGain();
-                const sideL = ac.createGain();
-                const sideR = ac.createGain();
-                lToMid.gain.value = 0.5;
-                rToMid.gain.value = 0.5;
-                lToSide.gain.value = 0.5;
-                rToSide.gain.value = -0.5;
-                input.connect(splitter);
-                splitter.connect(lToMid, 0);
-                splitter.connect(rToMid, 1);
-                splitter.connect(lToSide, 0);
-                splitter.connect(rToSide, 1);
-                lToMid.connect(mid);
-                rToMid.connect(mid);
-                lToSide.connect(side);
-                rToSide.connect(side);
-                mid.connect(merger, 0, 0);
-                mid.connect(merger, 0, 1);
-                side.connect(sideL);
-                side.connect(sideR);
-                sideL.connect(merger, 0, 0);
-                sideR.connect(merger, 0, 1);
-                const apply = p => {
-                    const width = Core.clamp(Number(p.width) == null ? 1.2 : Number(p.width), 0, 2.5);
-                    sideL.gain.setTargetAtTime(0.5 * width, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    sideR.gain.setTargetAtTime(-0.5 * width, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                };
-                apply(params);
-                return {
-                    input, output: merger, apply,
-                    dispose() {
-                        [input, splitter, merger, mid, side, lToMid, rToMid, lToSide, rToSide, sideL, sideR].forEach(n => {
-                            try { n.disconnect(); } catch (e) { }
-                        });
-                    }
-                };
-            }
-
-            case 'reverb': {
-                const input = ac.createGain();
-                const convolver = ac.createConvolver();
-                const wet = ac.createGain();
-                const dry = ac.createGain();
-                const output = ac.createGain();
-                let lastSize = 0;
-                let lastDamp = -1;
-                input.connect(dry);
-                dry.connect(output);
-                input.connect(convolver);
-                convolver.connect(wet);
-                wet.connect(output);
-                const apply = p => {
-                    const size = Core.clamp(Number(p.size) || 1.8, 0.25, 4.5);
-                    const damp = Core.clamp(Number(p.damp) || 0, 0, 1);
-                    const mix = Core.clamp(Number(p.mix) == null ? 0.3 : Number(p.mix), 0, 1);
-                    if (Math.abs(size - lastSize) > 0.15 || Math.abs(damp - lastDamp) > 0.08) {
-                        lastSize = size;
-                        lastDamp = damp;
-                        try { convolver.buffer = makeReverbIR(ac, size, damp); } catch (e) { }
-                    }
-                    wet.gain.setTargetAtTime(mix, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                    dry.gain.setTargetAtTime(1 - mix * 0.45, (fxClock == null ? ac.currentTime : fxClock), 0.03);
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() { [input, convolver, wet, dry, output].forEach(n => { try { n.disconnect(); } catch (e) { } }); }
-                };
-            }
-
-            case 'delay':
-            default: {
-                const input = ac.createGain();
-                const dry = ac.createGain();
-                const wet = ac.createGain();
-                const delay = ac.createDelay(2);
-                const feedback = ac.createGain();
-                const output = ac.createGain();
-                input.connect(dry);
-                dry.connect(output);
-                input.connect(delay);
-                delay.connect(feedback);
-                feedback.connect(delay);
-                delay.connect(wet);
-                wet.connect(output);
-                const apply = p => {
-                    const mix = Core.clamp(Number(p.mix) == null ? 0.22 : Number(p.mix), 0, 1);
-                    delay.delayTime.setTargetAtTime(Core.clamp(Number(p.time) || 0.3, 0.01, 2), (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    feedback.gain.setTargetAtTime(Core.clamp(Number(p.feedback) || 0.3, 0, 0.9), (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    wet.gain.setTargetAtTime(mix, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                    dry.gain.setTargetAtTime(1 - mix * 0.5, (fxClock == null ? ac.currentTime : fxClock), 0.05);
-                };
-                apply(params);
-                return {
-                    input, output, apply,
-                    dispose() {
-                        [input, dry, wet, delay, feedback, output].forEach(n => { try { n.disconnect(); } catch (e) { } });
-                    }
-                };
-            }
-        }
-    };
-
-    const enabledFx = (list, track) => (list || []).filter(fx => fx && fx.type !== 'source' && fx.on !== false && Model.acceptsFx(fx.type, track));
-    const fxSignature = list => JSON.stringify(list.map(fx => [fx.id, fx.type, fx.type === 'filter' ? fx.params?.slope : null]));
-
     const buildTrackChain = (ac, track, master, sendTarget, bpm, bypassFx) => {
         const gain = ac.createGain();
         const panner = ac.createStereoPanner ? ac.createStereoPanner() : ac.createPanner();
@@ -3216,10 +18171,8 @@ const Engine = (() => {
         const high = ac.createBiquadFilter();
         high.type = 'highshelf';
         high.frequency.value = 3500;
-        const sourceFx = Model.hasSource(track) ? track.fx[0] : null;
-        const sourceNode = ac.createGain();
-        sourceNode.gain.value = 1;
-        if (sourceFx) sourceNode.connect(gain);
+        const sourceChain = SourceDSP.buildChain(ac, track.source, bpm);
+        sourceChain.output.connect(gain);
         gain.connect(panner);
         panner.connect(low);
         low.connect(mid);
@@ -3227,14 +18180,17 @@ const Engine = (() => {
 
         let tail = high;
         const modules = [];
-        if (sourceFx) modules.push({fx: sourceFx, input: sourceNode, output: sourceNode,
-            apply() {}, dispose() { try { sourceNode.disconnect(); } catch {} }});
-        if (!bypassFx) enabledFx(track.fx, track).forEach(fx => {
-            const module = buildFxModule(ac, fx, bpm);
-            tail.connect(module.input);
-            tail = module.output;
-            modules.push({fx, apply: module.apply, dispose: module.dispose});
-        });
+        if (!bypassFx) {
+            (track.fx || []).forEach(fx => {
+                if (!fx || fx.on === false || !Model.acceptsFx(fx.type)) return;
+                const module = EffectDSP.build(ac, fx, bpm);
+                if (!module) return;
+                module.fx = fx;
+                tail.connect(module.input);
+                tail = module.output;
+                modules.push(module);
+            });
+        }
 
         const send = ac.createGain();
         const analyser = ac.createAnalyser();
@@ -3244,7 +18200,7 @@ const Engine = (() => {
         send.connect(sendTarget);
         const route = ac.createGain();
         analyser.connect(route);
-        return {gain, sourceInput: sourceFx ? sourceNode : null, panner, low, mid, high, send, analyser, route, modules};
+        return {gain, sourceInput: sourceChain.input, sourceChain, panner, low, mid, high, send, analyser, route, modules};
     };
 
     const instOf = id => INSTRUMENTS[id] || INSTRUMENTS.piano;
@@ -3510,6 +18466,8 @@ const Engine = (() => {
             this.activeSources = [];
             this.buffers = new Map();
             this.masterVolume = 0.85;
+            this.masterModules = [];
+            this.masterSig = '';
         }
 
         ensure() {
@@ -3541,8 +18499,6 @@ const Engine = (() => {
             comp.connect(analyser);
             analyser.connect(ac.destination);
             this.analyser = analyser;
-            this.masterFx = [];
-            this.masterSig = '';
 
             this.reverb = ac.createConvolver();
             this.reverb.buffer = makeImpulse(ac);
@@ -3595,7 +18551,6 @@ const Engine = (() => {
         async loadSamples(project) {
             const ids = [];
             project.tracks.forEach(track => {
-                if (!Model.hasSource(track)) return;
                 (track.audio || []).forEach(clip => {
                     if (clip.sampleId && ids.indexOf(clip.sampleId) < 0) ids.push(clip.sampleId);
                 });
@@ -3623,12 +18578,11 @@ const Engine = (() => {
         }
 
         scheduleAudioUnsafe(track, clip, when, graph, maxDuration) {
-            if (!Model.hasSource(track)) return;
             const buffer = this.buffers.get(clip.sampleId);
             if (!buffer) return;
             const ac = graph ? graph.ac : this.ac;
             const dest = this.busFor(track, graph);
-            if (!dest) return;
+            if (!dest || !dest.sourceInput) return;
             const beatSeconds = 60 / (this.currentBpm || 120);
             const offset = Math.max(0, clip.offset || 0);
             const rate = audioPlaybackRate(clip, this.currentBpm);
@@ -3669,26 +18623,27 @@ const Engine = (() => {
         syncMaster(project) {
             const ac = this.ensure();
             this.setMasterVolume(project.master.vol ?? 0.85);
-            const list = enabledFx(project.master.fx, null);
-            const sig = fxSignature(list);
-            if (sig !== this.masterSig) {
-                try { this.masterPanner.disconnect(); } catch (e) { }
-                (this.masterFx || []).forEach(module => module.dispose && module.dispose());
-                this.masterFx = [];
-                list.forEach(fx => {
-                    if (fx.on === false) return;
-                    const module = buildFxModule(ac, fx, project.bpm);
-                    this.masterFx.push({fx, input: module.input, output: module.output, apply: module.apply, dispose: module.dispose});
-                });
+            const fxList = (project.master.fx || []).filter(fx => fx && fx.on !== false && Model.acceptsFx(fx.type));
+            const sig = fxList.map(fx => fx.id + ':' + fx.type).join(',');
+            if (sig !== (this.masterSig || '')) {
+                try { this.masterPanner.disconnect(); } catch (error) { }
+                (this.masterModules || []).forEach(module => module.dispose && module.dispose());
+                this.masterModules = [];
                 let tail = this.masterPanner;
-                this.masterFx.forEach(module => {
+                fxList.forEach(fx => {
+                    const module = EffectDSP.build(ac, fx, project.bpm);
+                    if (!module) return;
+                    module.fx = fx;
                     tail.connect(module.input);
                     tail = module.output;
+                    this.masterModules.push(module);
                 });
                 tail.connect(this.masterComp);
                 this.masterSig = sig;
             }
-            this.masterFx.forEach((module, i) => { module.fx = list[i]; module.apply(module.fx.params, project.bpm); });
+            (this.masterModules || []).forEach(module => {
+                if (module.apply) module.apply(module.fx.params, project.bpm);
+            });
             const pan = Core.clamp(Number(project.master && project.master.pan) || 0, -1, 1);
             if (this.masterPanner && this.masterPanner.pan) this.masterPanner.pan.setTargetAtTime(pan, ac.currentTime, 0.02);
         }
@@ -3708,11 +18663,13 @@ const Engine = (() => {
                 alive.add(track.id);
                 let bus = this.buses.get(track.id);
                 const bypassFx = anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
-                const list = bypassFx ? [] : enabledFx(track.fx, track);
-                const source = Model.hasSource(track) ? track.fx[0].id : 'none';
-                const sig = source + '|' + fxSignature(list) + (bypassFx ? '|bypass' : '');
+                const source = track.source || {kind: 'legacy', preset: track.inst, on: true, params: {}};
+                const effects = bypassFx ? [] : (track.fx || []).filter(fx => fx && fx.on !== false && Model.acceptsFx(fx.type));
+                const internalSig = typeof SourceDSP.chainSignature === 'function' ? SourceDSP.chainSignature(source) : '';
+                const sig = (bypassFx ? 'bypass:' : '') + source.kind + '|' + (source.preset || '') + '|' + internalSig + '|' + effects.map(fx => fx.id + ':' + fx.type).join(',');
                 if (bus && bus.sig !== sig) {
                     try { bus.gain.disconnect(); bus.route.disconnect(); bus.send.disconnect(); bus.analyser.disconnect(); } catch (e) { }
+                    if (bus.sourceChain && bus.sourceChain.dispose) bus.sourceChain.dispose();
                     bus.modules.forEach(module => module.dispose && module.dispose());
                     this.buses.delete(track.id);
                     bus = null;
@@ -3722,6 +18679,8 @@ const Engine = (() => {
                     bus.sig = sig;
                     this.buses.set(track.id, bus);
                 }
+                if (bus.sourceChain && bus.sourceChain.apply) bus.sourceChain.apply(source, project.bpm);
+                bus.modules.forEach(module => { if (module.apply) module.apply(module.fx.params, project.bpm); });
                 const audible = !track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id)));
                 const target = audible && !disconnected.has(track.id) && routeOutput.has(track.id) ? track.vol : 0;
                 bus.gain.gain.setTargetAtTime(target, ac.currentTime, 0.02);
@@ -3731,12 +18690,6 @@ const Engine = (() => {
                 bus.mid.gain.setTargetAtTime(track.eq.mid || 0, ac.currentTime, 0.03);
                 bus.high.gain.setTargetAtTime(track.eq.high || 0, ac.currentTime, 0.03);
                 bus.send.gain.setTargetAtTime(track.sendOn === false ? 0 : (track.send == null ? 0.1 : track.send), ac.currentTime, 0.03);
-                bus.modules.forEach(module => {
-                    if (module.fx?.type === 'source') return;
-                    const current = track.fx.find(fx => fx.id === module.fx.id);
-                    if (current) module.fx = current;
-                    module.apply(module.fx.params, project.bpm);
-                });
             });
             project.tracks.forEach(track => {
                 const bus = this.buses.get(track.id);
@@ -3768,13 +18721,19 @@ const Engine = (() => {
                     bus.aux.set(send.targetId, sendGain);
                 });
             });
+            this.applyTransportIfPlaying();
             Array.from(this.buses.keys()).forEach(id => {
                 if (alive.has(id)) return;
                 const bus = this.buses.get(id);
                 try { bus.gain.disconnect(); } catch (e) { }
+                if (bus.sourceChain && bus.sourceChain.dispose) bus.sourceChain.dispose();
                 bus.modules.forEach(module => module.dispose && module.dispose());
                 this.buses.delete(id);
             });
+        }
+
+        applyTransportIfPlaying() {
+            if (this.playing) this.applyTransport();
         }
 
         busFor(track, graph) {
@@ -3783,10 +18742,19 @@ const Engine = (() => {
         }
 
         voice(track, note, when, graph) {
-            if (!Model.hasSource(track)) return;
             const ac = graph ? graph.ac : this.ac;
             const dest = this.busFor(track, graph);
-            if (!dest) return;
+            if (!dest || !dest.sourceInput) return;
+            const source = track.source || (typeof Model.createSource === 'function' ? Model.createSource('dw', 'default') : null);
+            if (source && source.kind && source.kind !== 'legacy' && typeof SourceDSP !== 'undefined') {
+                const state = graph ? (graph.sourceStates || (graph.sourceStates = {})) : (this.sourceStates || (this.sourceStates = {}));
+                try {
+                    SourceDSP.voice(ac, dest.sourceInput, track, source, note, when, this.currentBpm || 120, state, note.dur, this);
+                } catch (error) {
+                    if (typeof console !== 'undefined') console.warn('[GMW] 音源发音失败', error);
+                }
+                return;
+            }
             const inst = instFor(track);
             const shift = Math.round(Number(track.tone && track.tone.transpose) || 0);
             const pitch = Core.clamp(note.pitch + shift, 0, 127);
@@ -3828,7 +18796,6 @@ const Engine = (() => {
         }
 
         audition(track, pitch, vel) {
-            if (!Model.hasSource(track)) return;
             const ac = this.ensure();
             this.resume();
             const beat = 0.5;
@@ -3853,6 +18820,7 @@ const Engine = (() => {
             this.loop = region;
             this.anchorTime = start;
             this.anchorBeat = !region.on && fromBeat >= this.totalBeats ? 0 : Math.max(0, fromBeat);
+            this.applyTransport();
             this.scheduledBeat = this.anchorBeat;
             this.playing = true;
             this.metronome = !!opts.metronome;
@@ -3864,12 +18832,29 @@ const Engine = (() => {
             return true;
         }
 
+        prepare() {
+            const ac = this.ensure();
+            return (typeof EffectDSP !== 'undefined' && EffectDSP.prepare) ? EffectDSP.prepare(ac) : Promise.resolve(false);
+        }
+
+        applyTransport() {
+            const transport = {
+                anchorTime: this.anchorTime || 0,
+                anchorBeat: this.anchorBeat || 0,
+                bpm: this.currentBpm || 120
+            };
+            this.buses.forEach(bus => {
+                if (bus.sourceChain && bus.sourceChain.setTransport) bus.sourceChain.setTransport(transport);
+                (bus.modules || []).forEach(module => { if (module.setTransport) module.setTransport(transport); });
+            });
+            (this.masterModules || []).forEach(module => { if (module.setTransport) module.setTransport(transport); });
+        }
+
         applyAutomation(beat) {
             const project = this.project;
             if (!project || !this.ac) return;
             const anySolo = project.tracks.some(t => t.solo);
             const soloEffects = anySolo ? soloEffectIds(project) : new Set();
-            const fxUpdates = new Map();
             project.tracks.forEach(track => {
                 if (!track.automation || !track.automation.length) return;
                 const bus = this.buses.get(track.id);
@@ -3885,11 +18870,6 @@ const Engine = (() => {
                         else if (auto.target === 'pan' && bus.panner && bus.panner.pan) bus.panner.pan.setTargetAtTime(fallback, this.ac.currentTime, 0.03);
                         else if (auto.target === 'send') bus.send.gain.setTargetAtTime(fallback, this.ac.currentTime, 0.03);
                         else if (auto.target === 'volume' && Model.trackType(track) === 'effect') bus.gain.gain.setTargetAtTime(audible ? fallback : 0, this.ac.currentTime, 0.03);
-                        else if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
-                            const parts = auto.target.split(':');
-                            const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
-                            if (module && module.apply) { let params = fxUpdates.get(module); if (!params) { params = Object.assign({}, module.fx.params); fxUpdates.set(module, params); } params[parts[2]] = fallback; }
-                        }
                         return;
                     }
                     if (auto.target === 'vol') {
@@ -3900,19 +18880,8 @@ const Engine = (() => {
                         bus.send.gain.setTargetAtTime(value, this.ac.currentTime, 0.03);
                     } else if (auto.target === 'volume' && Model.trackType(track) === 'effect') {
                         bus.gain.gain.setTargetAtTime(audible ? value : 0, this.ac.currentTime, 0.03);
-                    } else if (typeof auto.target === 'string' && auto.target.indexOf('fx:') === 0) {
-                        const parts = auto.target.split(':');
-                        const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
-                        if (module && module.apply) {
-                            let params = fxUpdates.get(module);
-                            if (!params) { params = Object.assign({}, module.fx.params); fxUpdates.set(module, params); }
-                            params[parts[2]] = value;
-                        }
                     }
                 });
-            });
-            fxUpdates.forEach((params, module) => {
-                if (module && module.apply) module.apply(params, project.bpm);
             });
         }
 
@@ -3981,7 +18950,6 @@ const Engine = (() => {
             const regionLen = Math.max(0.25, regionEnd - regionStart);
 
             project.tracks.forEach(track => {
-                if (!Model.hasSource(track)) return;
                 track.notes.forEach(note => {
                     if (note.start < regionStart || note.start >= regionEnd) return;
                     if (!this.loop.on) {
@@ -4005,7 +18973,6 @@ const Engine = (() => {
             });
 
             project.tracks.forEach(track => {
-                if (!Model.hasSource(track)) return;
                 const pieces = [];
                 (track.audio || []).forEach(clip => {
                     Model.audioLoopPieces(project, track, clip).forEach(piece => pieces.push(piece));
@@ -4094,7 +19061,7 @@ const Engine = (() => {
             });
         }
 
-        render(project, options) {
+        async render(project, options) {
             const opts = options || {};
             const sampleRate = Core.clamp(Number(opts.sampleRate) || 44100, 8000, 96000);
             const bpm = project.bpm;
@@ -4107,6 +19074,7 @@ const Engine = (() => {
             const Ctor = typeof window !== 'undefined' && (window.OfflineAudioContext || window.webkitOfflineAudioContext);
             if (!Ctor) return Promise.reject(new Error('这个浏览器不支持离线渲染'));
             const ac = new Ctor(2, Math.ceil(seconds * sampleRate), sampleRate);
+            if (typeof EffectDSP !== 'undefined' && EffectDSP.prepare) await EffectDSP.prepare(ac);
             const noise = makeNoise(ac, 2);
             const master = ac.createGain();
             master.gain.value = project.master.vol == null ? 0.85 : project.master.vol;
@@ -4123,13 +19091,17 @@ const Engine = (() => {
                 master.connect(masterPan);
                 masterTail = masterPan;
             }
-            enabledFx(project.master.fx, null).forEach(fx => {
-                if (opts.masterFx === false) return;
-                if (fx.on === false) return;
-                const module = buildFxModule(ac, fx, bpm);
+            const masterModules = [];
+            (project.master.fx || []).forEach(fx => {
+                if (!fx || fx.on === false || !Model.acceptsFx(fx.type)) return;
+                const module = EffectDSP.build(ac, fx, bpm);
+                if (!module) return;
+                module.fx = fx;
                 masterTail.connect(module.input);
                 masterTail = module.output;
+                masterModules.push(module);
             });
+            masterModules.forEach(module => module.apply && module.apply(module.fx.params, bpm));
             masterTail.connect(comp);
             comp.connect(ac.destination);
             const reverb = ac.createConvolver();
@@ -4147,7 +19119,7 @@ const Engine = (() => {
             const routeOutput = routeHasOutput(routePlan);
             const renderList = renderTracks(project, opts.onlyTrackId);
             const anySoloTrack = project.tracks.some(t => t.solo);
-            const audibleList = renderList.filter(track => Model.hasSource(track) && (opts.onlyTrackId
+            const audibleList = renderList.filter(track => (opts.onlyTrackId
                 ? track.id === opts.onlyTrackId && !track.mute
                 : (!track.mute && (!anySoloTrack || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))))));
             const automationList = renderList;
@@ -4155,6 +19127,8 @@ const Engine = (() => {
             renderList.forEach(track => {
                 const bypassFx = !opts.onlyTrackId && anySolo && Model.trackType(track) === 'effect' && !track.solo && soloEffects.has(track.id);
                 const bus = buildTrackChain(ac, track, master, send, bpm, bypassFx);
+                if (bus.sourceChain && bus.sourceChain.apply) bus.sourceChain.apply(track.source, bpm);
+                bus.modules.forEach(module => { if (module.apply) module.apply(module.fx.params, bpm); });
                 const audible = opts.onlyTrackId ? !track.mute : (!track.mute && (!anySolo || track.solo || (Model.trackType(track) === 'effect' && soloEffects.has(track.id))));
                 bus.gain.gain.value = audible && !disconnected.has(track.id) && routeOutput.has(track.id) ? track.vol : 0;
                 if (bus.panner.pan) bus.panner.pan.value = track.pan || 0;
@@ -4189,8 +19163,13 @@ const Engine = (() => {
             });
 
             const beatTime = beat => Core.beatToTime(beat - fromBeat, bpm);
+            const transport = {anchorTime: 0, anchorBeat: fromBeat, bpm};
+            graph.buses.forEach(bus => {
+                if (bus.sourceChain && bus.sourceChain.setTransport) bus.sourceChain.setTransport(transport);
+                (bus.modules || []).forEach(module => { if (module.setTransport) module.setTransport(transport); });
+            });
+            masterModules.forEach(module => { if (module.setTransport) module.setTransport(transport); });
             const step = Math.max(0.25, (toBeat - fromBeat) / 2048);
-            const fxEvents = new Map();
             automationList.forEach(track => {
                 const bus = graph.buses.get(track.id);
                 if (!bus) return;
@@ -4223,47 +19202,8 @@ const Engine = (() => {
                         });
                         return;
                     }
-                    if (typeof auto.target !== 'string' || auto.target.indexOf('fx:') !== 0) return;
-                    const parts = auto.target.split(':');
-                    const module = bus.modules.filter(item => item.fx && item.fx.id === parts[1])[0];
-                    if (!module || !module.apply) return;
-                    const fallback = Number.isFinite(auto.def) ? auto.def : module.fx.params[parts[2]];
-                    const queue = (beat, value) => {
-                        const time = beatTime(beat);
-                        let times = fxEvents.get(module);
-                        if (!times) {
-                            times = new Map();
-                            fxEvents.set(module, times);
-                        }
-                        let params = times.get(time);
-                        if (!params) {
-                            params = {};
-                            times.set(time, params);
-                        }
-                        params[parts[2]] = value;
-                    };
-                    segments.forEach(({start, end, active}) => {
-                        if (!active) {
-                            queue(start, fallback);
-                            return;
-                        }
-                        const beats = new Set([start]);
-                        points.forEach(point => { if (point.beat > start && point.beat < end) beats.add(point.beat); });
-                        for (let beat = start + step; beat < end; beat += step) beats.add(beat);
-                        if (end === toBeat) beats.add(end);
-                        Array.from(beats).sort((a, b) => a - b).forEach(beat => queue(beat, valueAt(beat)));
-                    });
                 });
             });
-            fxEvents.forEach((times, module) => {
-                const current = Object.assign({}, module.fx.params);
-                Array.from(times.keys()).sort((a, b) => a - b).forEach(time => {
-                    Object.assign(current, times.get(time));
-                    fxClock = time;
-                    module.apply(Object.assign({}, current), bpm);
-                });
-            });
-            fxClock = null;
 
             const overlap = item => {
                 const start = Math.max(item.start, fromBeat);
@@ -4298,6 +19238,12 @@ const Engine = (() => {
 
         dispose() {
             this.stop(true);
+            (this.masterModules || []).forEach(module => { if (module.dispose) module.dispose(); });
+            this.masterModules = [];
+            this.buses.forEach(bus => {
+                if (bus.sourceChain && bus.sourceChain.dispose) bus.sourceChain.dispose();
+                (bus.modules || []).forEach(module => { if (module.dispose) module.dispose(); });
+            });
             if (this.ac && this.ac.close) {
                 try { this.ac.close(); } catch (e) { }
             }
@@ -7814,16 +22760,19 @@ const Panels = (() => {
             return node;
         }
         if (!track.fx) track.fx = Model.defaultFx();
+        if (!track.source) track.source = Model.createSource('dw', 'default');
 
-        const isKit = Engine.instOf(track.inst).kind === 'kit';
         const fxOnly = Model.trackType(track) === 'effect' || Model.trackType(track) === 'audio';
         node.append(el('div', {class: 'gmw-drawer-head'}, [
             el('span', {class: 'gmw-dot', style: 'background:' + track.color}),
             el('b', {text: track.name}),
             el('span', {class: 'gmw-grow'}),
-            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? '效果轨 · AUX' : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : Engine.instOf(track.inst).name})
+            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? '效果轨 · AUX' : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : sourceDisplayName(track.source)})
         ]));
 
+        if (Model.trackType(track) !== 'effect') {
+            node.append(el('div', {class: 'gmw-drawer-sub', text: '音源'}), buildSourceCard(ui, track));
+        }
         appendChain(node, ui, track, track);
 
         if (!Array.isArray(track.fx)) track.fx = [];
@@ -7937,213 +22886,316 @@ const Panels = (() => {
         return node;
     };
 
-    const changeSource = (ui, track, enabled) => {
-        const owner = ui.state.project.tracks.find(item => item.id === track.channelId) || track;
-        if (!Model.setSource(owner, enabled)) {
-            ui.flash('音源之外最多 8 个效果模块');
-            return false;
-        }
+    const moduleUi = ui => {
+        if (!ui._moduleUi) ui._moduleUi = {};
+        return ui._moduleUi;
+    };
+    const fmtNumber = (control, value) => {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return String(value);
+        const step = Number(control.step) || 0.01;
+        const decimals = step >= 1 ? 0 : Math.min(3, Math.max(1, String(step).split('.')[1]?.length || 1));
+        return n.toFixed(decimals) + (control.unit || '');
+    };
+    const sourceDisplayName = source => {
+        if (!source) return '多采样音源';
+        if (source.kind === 'legacy') return 'MEP 内置 · ' + (Engine.instOf(source.preset).name || source.preset);
+        const spec = Model.SOURCE_TYPES[source.kind];
+        return spec ? spec.name : '多采样音源';
+    };
+    const applySourceSwitch = (ui, track, source, label) => {
+        track.source = source;
+        if (source.kind === 'legacy') track.inst = source.preset;
         ui.commit();
-        ui.refreshAll();
-        ui.renderFx();
-        return true;
+        ui.liveMix();
+        if (ui.drawers.fx) ui.renderFx();
+        ui.flash((label || '音源') + '已切换');
     };
-
-    const appendChain = (node, ui, owner, track) => {
-        if (!Array.isArray(owner.fx)) owner.fx = [];
-        const chain = el('div', {class: 'gmw-fx-chain'});
-        for (const fx of owner.fx) {
-            if (fx.type === 'source') {
-                if (!track || Model.trackType(track) === 'effect') continue;
-                chain.append(buildSourceModule(ui, owner, track, fx));
-            } else if (Model.acceptsFx(fx.type, track)) chain.append(buildFxModule(ui, owner.fx, fx, track));
-            else chain.append(el('div', {class: 'gmw-fx bypassed'}, [
-                el('span', {text: (Model.FX_TYPES[fx.type]?.name || '未知效果') + ' · 不适用，已旁通'}),
-                el('button', {text: '移除', onclick: () => {
-                    const index = owner.fx.indexOf(fx);
-                    if (index < 0) return;
-                    owner.fx.splice(index, 1); ui.commit(); ui.liveMix(); ui.renderFx();
-                }})
-            ]));
-        }
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain, modulePicker(ui, owner, track));
+    const defaultParamsFor = spec => Model.normalizeParams(spec, {});
+    const resetParams = (ui, target, spec, label) => {
+        const defaults = defaultParamsFor(spec);
+        if (target.params) Object.assign(target.params, defaults);
+        else target.params = defaults;
+        ui.commit();
+        ui.liveMix();
+        if (ui.drawers.fx) ui.renderFx();
+        ui.flash((label || '模块') + '已重置为默认值');
     };
-
-    const buildSourceModule = (ui, owner, track, source) => {
-        const audio = Model.trackType(track) === 'audio';
-        const isKit = !audio && Engine.instOf(track.inst).kind === 'kit';
-        const header = el('div', {class: 'gmw-fx-head'}, [
-            el('button', {class: 'gmw-mini' + (source.on === false ? '' : ' on'),
-                title: source.on === false ? '启用音源' : '旁通音源', html: '<span class="gmw-ico power"></span>',
-                onclick: () => { source.on = source.on === false; ui.commit(); ui.liveMix(); ui.refreshAll(); ui.renderFx(); }}),
-            el('b', {text: '音源 · ' + (audio ? '音频片段播放器' : Engine.instOf(track.inst).name)}), el('span', {class: 'gmw-grow'}),
-            el('button', {class: 'gmw-mini', title: '删除音源', html: '<span class="gmw-ico close"></span>',
-                onclick: () => changeSource(ui, track, false)})
-        ]);
-        const body = el('div', {class: 'gmw-fx-body'});
-        if (!audio) {
-            const tabs = [['tone', '音色'], ['filter', '滤波'], ['env', '包络']];
-            ui.fxTab = tabs.some(([id]) => id === ui.fxTab) ? ui.fxTab : 'tone';
-            body.append(el('div', {class: 'gmw-tabs'}, tabs.map(([id, label]) => el('button', {
-                class: ui.fxTab === id ? 'on' : '', text: label,
-                onclick: () => { ui.fxTab = id; ui.renderFx(); }
-            }))));
-            const instrument = Engine.instFor(track), env = instrument.env || {}, filter = instrument.filter || {};
-            const setTone = (key, value) => { track.tone = track.tone || {}; track.tone[key] = value; ui.liveMix(); };
-            if (ui.fxTab === 'tone') {
-                const select = el('select', {onchange: event => {
-                    track.inst = event.target.value; ui.commit(); ui.refreshAll(); ui.renderFx(); ui.audition(track, 60);
+    const openSourceTypeMenu = (ui, anchor, track) => {
+        ui.showMenu(anchor, Object.keys(Model.SOURCE_TYPES).map(id => ({
+            label: Model.SOURCE_TYPES[id].name,
+            action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
+        })));
+    };
+    const openPresetMenu = (ui, anchor, spec, owner, target, isSource, track) => {
+        const items = [
+            {label: 'My Files', action: () => ui.flash('My Files 导入暂未提供')},
+            {label: 'Default', action: () => {
+                if (isSource) {
+                    if (target.kind === 'legacy' || target.kind === 'dw') applySourceSwitch(ui, track, Model.createSource('dw', 'default'), '多采样音源');
+                    else resetParams(ui, target, spec, spec.name);
+                } else resetParams(ui, target, spec, spec.name);
+            }}
+        ];
+        if ((spec.presets || []).length) items.push({sep: true});
+        (spec.presets || []).forEach(preset => {
+            if (!preset || !preset.name) return;
+            items.push({label: preset.name, action: () => {
+                const defaults = defaultParamsFor(spec);
+                Object.assign(defaults, preset.params || {});
+                target.params = defaults;
+                if (isSource && target.kind === 'legacy') {
+                    target.kind = 'dw';
+                    target.preset = 'default';
+                }
+                ui.commit();
+                ui.liveMix();
+                if (ui.drawers.fx) ui.renderFx();
+            }});
+        });
+        if (isSource && (target.kind === 'dw' || target.kind === 'legacy')) {
+            items.push({sep: true});
+            Object.keys(Engine.INSTRUMENTS).forEach(id => {
+                const inst = Engine.instOf(id);
+                items.push({label: 'MEP 内置 · ' + inst.name, action: () => {
+                    applySourceSwitch(ui, track, {kind: 'legacy', preset: id, on: true, params: {}}, inst.name);
                 }});
-                const groups = {};
-                Object.keys(Engine.INSTRUMENTS).forEach(id => {
-                    const item = Engine.INSTRUMENTS[id];
-                    if (!groups[item.group]) groups[item.group] = el('optgroup', {label: item.group});
-                    groups[item.group].append(option(id, item.name, track.inst === id));
-                });
-                Object.values(groups).forEach(group => select.append(group));
-                body.append(el('div', {class: 'gmw-row'}, [el('label', {text: '乐器'}), select]));
-                if (!isKit) body.append(el('div', {class: 'gmw-knob-row'}, [knob(ui, {
-                    label: '移调', min: -24, max: 24, step: 1, value: Number(track.tone?.transpose) || 0,
-                    format: v => (v > 0 ? '+' : '') + Math.round(v) + ' 半音', onInput: v => setTone('transpose', Math.round(v))
-                })]));
-            } else if (ui.fxTab === 'filter' && !isKit) {
-                body.append(el('div', {class: 'gmw-knob-row'}, [
-                    knob(ui, {label: '截止', min: 80, max: 18000, step: 10, value: track.tone?.cutoff ?? filter.freq ?? 3000,
-                        format: Widgets.fmtFreq, onInput: v => setTone('cutoff', v)}),
-                    knob(ui, {label: '共振', min: 0.1, max: 24, step: 0.1, value: track.tone?.resonance ?? filter.q ?? 0.7,
-                        format: v => v.toFixed(1), onInput: v => setTone('resonance', v)})
-                ]));
-            } else if (ui.fxTab === 'env' && !isKit) {
-                body.append(el('div', {class: 'gmw-knob-row'}, [
-                    knob(ui, {label: '起音', min: 0.002, max: 2, step: 0.002, value: track.tone?.attack ?? env.a ?? 0.01, format: v => v.toFixed(2) + 's', onInput: v => setTone('attack', v)}),
-                    knob(ui, {label: '衰减', min: 0.01, max: 3, step: 0.01, value: track.tone?.decay ?? env.d ?? 0.2, format: v => v.toFixed(2) + 's', onInput: v => setTone('decay', v)}),
-                    knob(ui, {label: '延音', min: 0, max: 1, step: 0.01, value: track.tone?.sustain ?? env.s ?? 0.6, format: v => Math.round(v * 100) + '%', onInput: v => setTone('sustain', v)}),
-                    knob(ui, {label: '释放', min: 0.02, max: 4, step: 0.01, value: track.tone?.release ?? env.r ?? 0.3, format: v => v.toFixed(2) + 's', onInput: v => setTone('release', v)})
-                ]));
-            } else body.append(el('div', {class: 'gmw-hint', text: '当前鼓组由鼓垫参数控制。'}));
+            });
         }
-        return el('div', {class: 'gmw-fx gmw-source' + (source.on === false ? ' bypassed' : '')}, [header, body]);
+        ui.showMenu(anchor, items);
     };
-
+    const drawCurve = (canvas, signal) => {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = 320, h = 90;
+        canvas.width = w; canvas.height = h;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(0,0,0,.12)';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,.12)';
+        ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+        ctx.strokeStyle = signal && signal.color ? signal.color : 'rgba(100,190,255,.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (signal && signal.type === 'transfer') {
+            for (let i = 0; i <= w; i += 2) {
+                const x = i / w * 2 - 1;
+                const y = Math.tanh(x * (signal.drive || 2)) / 1;
+                const py = h / 2 - y * (h / 2 - 6);
+                if (i === 0) ctx.moveTo(i, py); else ctx.lineTo(i, py);
+            }
+        } else {
+            for (let i = 0; i <= w; i += 2) {
+                const x = i / w * Math.PI * 4;
+                const y = Math.sin(x) * (h / 2 - 10);
+                if (i === 0) ctx.moveTo(i, h / 2 - y); else ctx.lineTo(i, h / 2 - y);
+            }
+        }
+        ctx.stroke();
+    };
+    const renderMeter = (control) => el('div', {class: 'gmw-pdisplay gmw-pmeter'}, [
+        el('span', {class: 'gmw-pdisplay-lbl', text: control.label || '电平'}),
+        el('span', {class: 'gmw-pmeter-bar'}, [el('i')])
+    ]);
+    const renderGraph = (control, spec) => {
+        const canvas = el('canvas', {class: 'gmw-pgraph'});
+        const wrap = el('div', {class: 'gmw-pdisplay'}, [el('span', {class: 'gmw-pdisplay-lbl', text: control.label || '曲线'}), canvas]);
+        try { drawCurve(canvas, spec && (spec.id === 'waveshaper' || spec.id === 'distortion') ? {type: 'transfer', drive: 2} : {}); } catch (error) { }
+        return wrap;
+    };
+    const renderControls = (ui, controls, params, spec, target, isSource, track) => {
+        const holder = el('div', {class: 'gmw-pcontrols'});
+        (controls || []).forEach(control => {
+            if (!control) return;
+            if (control.type === 'group') {
+                const group = el('div', {class: 'gmw-pgroup'}, [el('div', {class: 'gmw-pgroup-title', text: control.label || ''})]);
+                group.append(renderControls(ui, control.controls, params, spec, target, isSource, track));
+                holder.append(group);
+                return;
+            }
+            if (control.type === 'meter') {
+                holder.append(renderMeter(control));
+                return;
+            }
+            if (control.type === 'graph') {
+                holder.append(renderGraph(control, spec));
+                return;
+            }
+            if (!control.key) return;
+            const value = params[control.key] == null ? control.default : params[control.key];
+            if (control.type === 'number') {
+                const valueText = el('span', {class: 'gmw-pval', text: fmtNumber(control, value)});
+                const range = el('input', {
+                    type: 'range', min: String(control.min), max: String(control.max), step: String(control.step || 0.01), value: String(value),
+                    oninput: event => {
+                        const v = Number(event.target.value);
+                        params[control.key] = v;
+                        valueText.textContent = fmtNumber(control, v);
+                        ui.liveMix();
+                    },
+                    onchange: () => ui.commit()
+                });
+                holder.append(el('div', {class: 'gmw-prow'}, [
+                    el('span', {class: 'gmw-plabel', text: control.label}), range, valueText
+                ]));
+                return;
+            }
+            if (control.type === 'bool') {
+                const button = el('button', {
+                    class: 'gmw-pbool' + (value ? ' on' : ''), text: value ? '是' : '否',
+                    onclick: () => {
+                        params[control.key] = !params[control.key];
+                        ui.liveMix();
+                        ui.commit();
+                        if (ui.drawers.fx) ui.renderFx();
+                    }
+                });
+                holder.append(el('div', {class: 'gmw-prow'}, [
+                    el('span', {class: 'gmw-plabel', text: control.label}), button, el('span', {class: 'gmw-pval'})
+                ]));
+                return;
+            }
+            if (control.type === 'choice') {
+                const options = control.options || [];
+                const current = options.filter(option => String(option.value) === String(value))[0] || options[0];
+                const button = el('button', {
+                    class: 'gmw-pchoice', text: current ? current.label : String(value),
+                    onclick: () => {
+                        if (!options.length) return;
+                        const index = options.findIndex(option => String(option.value) === String(value));
+                        const next = options[(index + 1) % options.length];
+                        params[control.key] = next.value;
+                        ui.liveMix();
+                        ui.commit();
+                        if (ui.drawers.fx) ui.renderFx();
+                    }
+                });
+                holder.append(el('div', {class: 'gmw-prow'}, [
+                    el('span', {class: 'gmw-plabel', text: control.label}), button, el('span', {class: 'gmw-pval'})
+                ]));
+                return;
+            }
+        });
+        return holder;
+    };
+    const renderModuleBody = (ui, spec, params, target, isSource, track, key) => {
+        const state = moduleUi(ui);
+        const body = el('div', {class: 'gmw-fx-body'});
+        const pages = spec.pages || [];
+        if (spec.header && spec.header.length) body.append(renderControls(ui, spec.header, params, spec, target, isSource, track));
+        if (!pages.length) return body;
+        let current = state[key + ':page'];
+        if (!current || !pages.some(page => page.id === current)) current = pages[0].id;
+        state[key + ':page'] = current;
+        const page = pages.filter(item => item.id === current)[0] || pages[0];
+        const pageTabs = el('div', {class: 'gmw-module-tabs'});
+        pages.forEach(item => pageTabs.append(el('button', {
+            class: item.id === page.id ? 'on' : '', text: item.label,
+            onclick: () => { state[key + ':page'] = item.id; if (ui.drawers.fx) ui.renderFx(); }
+        })));
+        body.append(pageTabs);
+        if (page.tabs && page.tabs.length) {
+            let currentTab = state[key + ':tab:' + page.id];
+            if (!currentTab || !page.tabs.some(tab => tab.id === currentTab)) {
+                currentTab = page.tabParam && params[page.tabParam] ? params[page.tabParam] : page.tabs[0].id;
+            }
+            if (page.tabParam && !params[page.tabParam]) params[page.tabParam] = currentTab;
+            const tabRow = el('div', {class: 'gmw-module-tabs sub'});
+            page.tabs.forEach(tab => tabRow.append(el('button', {
+                class: tab.id === currentTab ? 'on' : '', text: tab.label,
+                onclick: () => {
+                    state[key + ':tab:' + page.id] = tab.id;
+                    if (page.tabParam) params[page.tabParam] = tab.id;
+                    ui.liveMix();
+                    if (ui.drawers.fx) ui.renderFx();
+                }
+            })));
+            body.append(tabRow);
+            const currentTabDef = page.tabs.filter(tab => tab.id === currentTab)[0] || page.tabs[0];
+            body.append(renderControls(ui, currentTabDef.controls, params, spec, target, isSource, track));
+        } else {
+            body.append(renderControls(ui, page.controls, params, spec, target, isSource, track));
+        }
+        return body;
+    };
+    const buildSourceCard = (ui, track) => {
+        if (!track) return null;
+        const source = track.source || Model.createSource('dw', 'default');
+        track.source = source;
+        const isLegacy = source.kind === 'legacy';
+        const spec = isLegacy ? Model.SOURCE_TYPES.dw : (Model.SOURCE_TYPES[source.kind] || Model.SOURCE_TYPES.dw);
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: '预设', title: '预设与内置乐器'});
+        presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, track, source, true, track));
+        const typeBtn = el('button', {class: 'gmw-source-type', text: sourceDisplayName(source), title: '更换音源模块'});
+        typeBtn.addEventListener('click', () => openSourceTypeMenu(ui, typeBtn, track));
+        const head = el('div', {class: 'gmw-fx-head gmw-source-head'}, [
+            el('span', {class: 'gmw-dot', style: 'background:' + (track.color || 'var(--gmw-accent)')}),
+            typeBtn,
+            el('span', {class: 'gmw-grow'}),
+            presetBtn
+        ]);
+        if (isLegacy) {
+            return el('div', {class: 'gmw-source-card gmw-fx'}, [head, el('div', {class: 'gmw-fx-body'}, [
+                el('div', {class: 'gmw-hint', text: '当前使用 MEP 内置乐器 · ' + (Engine.instOf(source.preset).name || source.preset)})
+            ])]);
+        }
+        return el('div', {class: 'gmw-source-card gmw-fx'}, [head, renderModuleBody(ui, spec, source.params, source, true, track, 'src:' + track.id + ':' + source.kind)]);
+    };
     const buildFxModule = (ui, fxArray, fx, track) => {
-        const spec = Model.FX_TYPES[fx.type] || Model.FX_TYPES.delay;
-        const params = fx.params;
-
+        const spec = Model.FX_TYPES[fx.type];
+        if (!spec) return null;
+        const params = fx.params || (fx.params = defaultParamsFor(spec));
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: '预设', title: '预设'});
+        presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, null, fx, false, track));
         const head = el('div', {class: 'gmw-fx-head'}, [
             el('button', {
                 class: 'gmw-mini' + (fx.on === false ? '' : ' on'),
-                html: '<span class="gmw-ico power"></span>',
-                title: '旁通',
+                html: '<span class="gmw-ico power"></span>', title: '旁通',
                 onclick: event => {
                     fx.on = fx.on === false;
                     event.currentTarget.classList.toggle('on', fx.on !== false);
-                    ui.commit();
-                    ui.liveMix();
-                    ui.renderFx();
+                    ui.commit(); ui.liveMix(); ui.renderFx();
                 }
             }),
             el('b', {text: spec.name}),
             el('span', {class: 'gmw-grow'}),
+            presetBtn,
             el('button', {
                 class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '删除',
                 onclick: () => {
                     const index = fxArray.indexOf(fx);
                     if (index >= 0) fxArray.splice(index, 1);
-                    ui.commit();
-                    ui.liveMix();
-                    ui.renderFx();
+                    ui.commit(); ui.liveMix(); ui.renderFx();
                 }
             })
         ]);
-
-        const body = el('div', {class: 'gmw-fx-body'});
-        const setParam = (key, value) => {
-            params[key] = value;
-            ui.rememberFxParam(track, fx, key);
-            ui.liveMix();
-        };
-
-        (spec.choices || []).forEach(choice => {
-            const options = choice.options || [];
-            if (!options.length) return;
-            if (options.length <= 3) {
-                body.append(el('div', {class: 'gmw-grid3'}, options.map(pair => el('button', {
-                    class: String(params[choice.key]) === String(pair[0]) ? 'on' : '',
-                    text: pair[1],
-                    onclick: () => {
-                        params[choice.key] = pair[0];
-                        ui.rememberFxParam(track, fx, choice.key);
-                        ui.liveMix();
-                        ui.commit();
-                        ui.renderFx();
-                    }
-                }))));
-            } else {
-                const select = el('select', {
-                    onchange: event => {
-                        params[choice.key] = Number(event.target.value);
-                        ui.rememberFxParam(track, fx, choice.key);
-                        ui.liveMix();
-                        ui.commit();
-                    }
-                });
-                options.forEach(pair => select.append(option(pair[0], pair[1], String(params[choice.key]) === String(pair[0]))));
-                body.append(el('div', {class: 'gmw-row'}, [
-                    el('label', {text: choice.label || '模式'}), select
-                ]));
-            }
-        });
-
-        const knobs = (spec.knobs || []).slice();
-        for (let i = 0; i < knobs.length; i += 3) {
-            body.append(el('div', {class: 'gmw-knob-row'}, knobs.slice(i, i + 3).map(item => {
-                const element = knob(ui, {
-                    label: item.label,
-                    min: item.min,
-                    max: item.max,
-                    step: item.step,
-                    value: params[item.key] == null ? item.min : Number(params[item.key]),
-                    format: v => Widgets.fmtValue(item.fmt, v),
-                    onInput: v => setParam(item.key, v)
-                });
-                element.addEventListener('pointerdown', () => ui.rememberFxParam(track, fx, item.key));
-                return element;
-            })));
-        }
-
+        const body = renderModuleBody(ui, spec, params, fx, false, track, 'fx:' + fx.id);
         return el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '')}, [head, body]);
     };
-
+    const appendChain = (node, ui, owner, track) => {
+        if (!Array.isArray(owner.fx)) owner.fx = [];
+        const chain = el('div', {class: 'gmw-fx-chain'});
+        for (const fx of owner.fx) {
+            const card = buildFxModule(ui, owner.fx, fx, track);
+            if (card) chain.append(card);
+        }
+        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain, modulePicker(ui, owner, track));
+    };
     const modulePicker = (ui, owner, track) => el('button', {
         class: 'gmw-add-module',
         html: '<span class="gmw-plus-circle"></span>添加模块',
         onclick: () => {
-            const entries = Object.keys(Model.FX_TYPES).filter(id => id !== 'source' && Model.acceptsFx(id, track)).map(id => ({
-                id,
-                label: Model.FX_TYPES[id].cat + ' · ' + Model.FX_TYPES[id].name
-            }));
-            if (track && Model.trackType(track) !== 'effect' && !Model.hasSource(track)) {
-                const label = Model.trackType(track) === 'audio' ? '音频片段播放器' : Engine.instOf(track.inst).name;
-                entries.unshift({id: 'source', label: '音源 · ' + label});
-            }
+            const entries = Object.keys(Model.FX_TYPES).map(id => ({id, label: Model.FX_TYPES[id].name}));
             ui.openPickList('添加模块', entries, id => {
                 const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
-                if (id === 'source' && current === owner && track && !Model.hasSource(track)) {
-                    changeSource(ui, track, true);
-                    return;
-                }
-                if (id !== 'source' && (current !== owner || !Model.acceptsFx(id, track))) { ui.flash('当前轨道不适用此效果'); return; }
-                const fxArray = owner.fx;
-                const insertCount = fxArray.filter(fx => fx.type !== 'source').length;
-                if (id !== 'source' && insertCount >= 8) { ui.flash('音源之外最多 8 个效果模块'); return; }
-                fxArray.push(Model.createFx(id));
-                ui.commit();
-                ui.liveMix();
-                ui.renderFx();
+                if (current !== owner || !Model.acceptsFx(id)) { ui.flash('当前轨道不适用此效果'); return; }
+                if (!Array.isArray(owner.fx)) owner.fx = [];
+                if (owner.fx.length >= 16) { ui.flash('最多 16 个效果模块'); return; }
+                owner.fx.push(Model.createFx(id));
+                ui.commit(); ui.liveMix(); ui.renderFx();
             });
         }
     });
-
 
     const buildProject = (ui, tab) => {
         const project = ui.state.project;
@@ -9047,6 +24099,28 @@ const UI = (() => {
 .gmw-fx.bypassed { opacity:.5; }
 .gmw-fx-head { display:flex; align-items:center; gap:6px; padding:5px 7px; background:var(--gmw-input); }
 .gmw-fx-body { padding:8px; display:flex; flex-direction:column; gap:7px; }
+.gmw-source-card { border:1px solid var(--gmw-line); border-radius:9px; overflow:hidden; }
+.gmw-source-head { background:var(--gmw-input); }
+.gmw-source-type { flex:1; text-align:left; background:transparent; border:none; color:var(--gmw-text); font-size:12px; padding:2px 4px; }
+.gmw-pcfg { width:auto!important; padding:0 6px!important; }
+.gmw-module-tabs { display:flex; flex-wrap:wrap; gap:4px; }
+.gmw-module-tabs.sub { opacity:.92; }
+.gmw-module-tabs button { font-size:10px; padding:4px 7px; border:1px solid var(--gmw-line); border-radius:6px; background:transparent; color:var(--gmw-dim); }
+.gmw-module-tabs button.on { color:var(--gmw-accent); border-color:var(--gmw-accent); }
+.gmw-pcontrols { display:flex; flex-direction:column; gap:5px; }
+.gmw-pgroup { border-top:1px dashed var(--gmw-line); padding-top:6px; display:flex; flex-direction:column; gap:5px; }
+.gmw-pgroup-title { font-size:10px; color:var(--gmw-dim); }
+.gmw-prow { display:grid; grid-template-columns:minmax(64px,1fr) minmax(0,1.5fr) 54px; align-items:center; gap:6px; font-size:10px; }
+.gmw-prow input[type=range] { width:100%; min-width:0; height:18px; }
+.gmw-plabel { color:var(--gmw-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gmw-pval { text-align:right; color:var(--gmw-dim); font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; }
+.gmw-pbool, .gmw-pchoice { width:100%; min-width:0; font-size:10px; padding:3px 5px; border:1px solid var(--gmw-line); border-radius:5px; background:var(--gmw-btn); color:var(--gmw-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gmw-pbool.on { background:var(--gmw-accent); color:#08121f; }
+.gmw-pdisplay { min-height:32px; border:1px solid var(--gmw-line); border-radius:6px; padding:4px 6px; display:flex; flex-direction:column; gap:3px; background:rgba(0,0,0,.12); }
+.gmw-pdisplay-lbl { font-size:9px; color:var(--gmw-dim); }
+.gmw-pmeter-bar { height:8px; border-radius:4px; background:var(--gmw-line); overflow:hidden; }
+.gmw-pmeter-bar i { display:block; height:100%; width:0%; background:var(--gmw-accent); }
+.gmw-pgraph { width:100%; height:72px; display:block; border-radius:4px; }
 
 .gmw-info { display:flex; flex-direction:column; gap:4px; }
 .gmw-info-row { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--gmw-dim); }
@@ -11206,15 +26280,32 @@ const UI = (() => {
         startPlayback(fromBeat) {
             const request = (this.playRequest || 0) + 1;
             this.playRequest = request;
-            const go = () => {
+            try { this.engine.ensure(); this.engine.resume(); } catch (error) { /* reported below */ }
+            const start = () => {
                 if (request !== this.playRequest) return;
+                try {
+                    this.engine.ensure();
+                    this.engine.resume();
+                } catch (error) {
+                    this.flash('这个浏览器不能播放音频：' + error.message);
+                    return;
+                }
+                const ac = this.engine.ac;
+                if (ac && ac.audioWorklet && !ac.__gmwFxReady && this.engine.prepare) {
+                    this.engine.prepare().then(() => {
+                        if (request === this.playRequest) this.beginPlay(fromBeat);
+                    }).catch(() => {
+                        if (request === this.playRequest) this.beginPlay(fromBeat);
+                    });
+                    return;
+                }
                 this.beginPlay(fromBeat);
             };
             if (this.missingSamples().length) {
-                this.engine.loadSamples(this.state.project).then(go).catch(go);
+                this.engine.loadSamples(this.state.project).then(start).catch(start);
                 return;
             }
-            go();
+            start();
         }
 
         beginPlay(fromBeat) {
@@ -11799,17 +26890,16 @@ const UI = (() => {
 
         rememberFxParam(track, fx, key) {
             if (!track || !fx) return;
-            const type = Model.FX_TYPES[fx.type] || Model.FX_TYPES.delay;
-            const knobs = type.knobs || [];
-            const choices = type.choices || [];
-            const knobSpec = knobs.filter(item => item.key === key)[0];
-            const choiceSpec = choices.filter(item => item.key === key)[0];
-            if (!knobSpec && !choiceSpec) return;
-            const def = fx.params && fx.params[key] != null ? fx.params[key] : (knobSpec ? knobSpec.min : 0);
+            const type = Model.FX_TYPES[fx.type] || {};
+            const spec = (type.params || {})[key];
+            if (!spec) return;
+            const def = fx.params && fx.params[key] != null ? fx.params[key] : spec.default;
             this.lastFxParam = {
                 trackId: track.id, fxId: fx.id, target: 'fx:' + fx.id + ':' + key,
-                name: type.name + ' · ' + (knobSpec ? knobSpec.label : (choiceSpec ? (choiceSpec.label || '模式') : key)),
-                min: knobSpec ? knobSpec.min : 0, max: knobSpec ? knobSpec.max : 1, def
+                name: type.name + ' · ' + (spec.label || key),
+                min: spec.type === 'number' ? spec.min : 0,
+                max: spec.type === 'number' ? spec.max : 1,
+                def
             };
         }
 
@@ -13154,6 +28244,7 @@ const UI = (() => {
             const track = this.state.project.tracks.filter(item => item.id === trackId)[0];
             if (!track) return;
             track.inst = instId;
+            track.source = {kind: 'legacy', preset: instId, on: true, params: {}};
             this.commit();
             this.refreshAll();
             this.audition(track, 60);
