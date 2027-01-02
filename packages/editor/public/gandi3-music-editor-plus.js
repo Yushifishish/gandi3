@@ -14031,6 +14031,81 @@ const ModuleDefs = (() => {
 })();
 
 
+/* GMW · 追加的 MultiFX 多重效果器模块 */
+(() => {
+    const num = (key, label, min, max, step, def, unit) => ({key, label, type: 'number', min, max, step, default: def, unit: unit || ''});
+    const choice = (key, label, options, def) => ({
+        key, label, type: 'choice',
+        options: options.map(item => Array.isArray(item) ? {value: item[0], label: item[1]} : {value: item, label: item}),
+        default: def == null ? (Array.isArray(options[0]) ? options[0][0] : options[0]) : def
+    });
+    const group = (label, controls) => ({type: 'group', label, controls});
+    const page = (id, label, kindValue, controls) => ({id, label, kindParam: 'kind', kindValue, controls});
+    const lfoControls = () => group('低频调制', [
+        choice('lfoRate', 'LFO 速率', [
+            ['1/8', '1/8'], ['1/4', '1/4'], ['3/8', '3/8'], ['1/2', '1/2'], ['3/4', '3/4'],
+            ['beat', '1 拍'], ['2beats', '2 拍'], ['bar', '1 小节'], ['2bars', '2 小节'], ['4bars', '4 小节']
+        ], '1/4'),
+        choice('lfoShape', 'LFO 波形', [['sine', '正弦'], ['saw', '锯齿'], ['square', '方波']], 'sine'),
+        num('lfoAmnt', 'LFO 调制量', 0, 100, 0.1, 0, '%')
+    ]);
+    const pages = [
+        page('delay', '延迟', 'delay', [
+            num('delayFilter', '滤波', 0, 100, 0.1, 50, '%'),
+            num('delayFeedback', '反馈', 0, 100, 0.1, 35, '%'),
+            lfoControls()
+        ]),
+        page('reverb', '混响', 'reverb', [
+            num('reverbFilter', '滤波', 0, 100, 0.1, 50, '%'),
+            num('reverbDecay', '衰减', 0, 100, 0.1, 45, '%'),
+            lfoControls()
+        ]),
+        page('lp', '低通滤波', 'lp', [
+            num('lpResonance', '共振', 0, 100, 0.1, 30, '%'),
+            num('lpFrequency', '频率', 20, 20000, 1, 1000, 'Hz'),
+            lfoControls()
+        ]),
+        page('hp', '高通滤波', 'hp', [
+            num('hpResonance', '共振', 0, 100, 0.1, 30, '%'),
+            num('hpFrequency', '频率', 20, 20000, 1, 1000, 'Hz'),
+            lfoControls()
+        ]),
+        page('flanger', '镶边', 'flanger', [
+            num('flangerFeedback', '反馈', 0, 100, 0.1, 40, '%'),
+            num('flangerFrequency', '频率', 20, 20000, 1, 800, 'Hz'),
+            lfoControls()
+        ]),
+        page('phaser', '移相', 'phaser', [
+            num('phaserFeedback', '反馈', 0, 100, 0.1, 40, '%'),
+            num('phaserFrequency', '频率', 20, 20000, 1, 800, 'Hz'),
+            lfoControls()
+        ]),
+        page('panner', '声像', 'panner', [
+            num('pannerDistance', '距离', 0, 100, 0.1, 50, '%'),
+            num('pannerPanning', '左右声像', -100, 100, 0.1, 0, '%'),
+            lfoControls()
+        ]),
+        page('vox', '人声滤波', 'vox', [
+            num('voxSize', '大小', 0, 100, 0.1, 50, '%'),
+            num('voxVowel', '元音', 0, 100, 0.1, 50, '%'),
+            lfoControls()
+        ])
+    ];
+    const spec = {id: 'multifx', name: '多重效果器', pages, presets: []};
+    const params = {};
+    const add = control => {
+        if (!control) return;
+        if (control.type === 'group') { control.controls.forEach(add); return; }
+        if (['meter', 'graph', 'eqgraph', 'button', 'phasemeter', 'vectorscope', 'notescale'].indexOf(control.type) >= 0 || !control.key) return;
+        params[control.key] = control;
+    };
+    pages.forEach(item => (item.controls || []).forEach(add));
+    spec.params = params;
+    spec.params.kind = choice('kind', '类型', pages.map(item => [item.kindValue, item.label]), 'delay');
+    ModuleDefs.FX_TYPES.multifx = spec;
+})();
+
+
 /* GMW · 音源/效果器分类（供模块选择菜单分组） */
 const ModuleCategories = (() => {
     const FX = [
@@ -14041,7 +14116,8 @@ const ModuleCategories = (() => {
         {id: 'eq', label: '均衡', en: 'EQ'},
         {id: 'filter', label: '滤波', en: 'Filter'},
         {id: 'modulation', label: '调制', en: 'Modulation'},
-        {id: 'stereo', label: '立体声', en: 'Stereo'}
+        {id: 'stereo', label: '立体声', en: 'Stereo'},
+        {id: 'multi', label: '多重效果', en: 'MultiFX'}
     ];
     const SOURCE = [
         {id: 'sampler', label: '采样器', en: 'Sampler'},
@@ -14056,7 +14132,7 @@ const ModuleCategories = (() => {
         eq: 'eq', graphicEq: 'eq',
         filter: 'filter', combFilter: 'filter',
         spacer: 'stereo', spreader: 'stereo', stereoizer: 'stereo',
-        tunedEq: 'eq', chorus: 'modulation'
+        tunedEq: 'eq', chorus: 'modulation', multifx: 'multi'
     };
     const SOURCE_MAP = {dw: 'sampler', supersaw: 'synth', threeosc: 'synth', gm: 'synth', mini: 'synth', tb: 'bass'};
     Object.entries(FX_MAP).forEach(([id, category]) => { if (ModuleDefs.FX_TYPES[id]) ModuleDefs.FX_TYPES[id].category = category; });
@@ -14073,7 +14149,7 @@ const FlmText = (() => {
         autoduck: 'Autoduck', compressor: 'Compressor', distortion: 'Distortion', gate: 'Gate',
         multiband: 'Multiband Compressor', leveller: 'Leveller', waveshaper: 'Waveshaper',
         eq: 'Equalizer (Param EQ)', combFilter: 'Comb Filter', filter: 'Filter', graphicEq: 'Graphic EQ',
-        spacer: 'Spacer', spreader: 'Spreader', stereoizer: 'Stereoizer', tunedEq: 'Tuned EQ', chorus: 'Chorus'
+        spacer: 'Spacer', spreader: 'Spreader', stereoizer: 'Stereoizer', tunedEq: 'Tuned EQ', chorus: 'Chorus', multifx: 'MultiFX'
     };
     const pages = {
         sample: 'Sample', filter: 'Filter', fltEnv: 'Filter Envelope', frqEnv: 'Pitch Envelope', lfo: 'LFO',
@@ -14082,7 +14158,8 @@ const FlmText = (() => {
         misc: 'Misc', eg: 'Envelope', fltEg: 'Filter Envelope', master: 'Master', main: 'Main',
         distortion: 'Distortion', pulseWidth: 'Pulse Width', tune: 'Tune', mixer: 'Mixer', envelope: 'Envelope',
         low: 'Low', mid: 'Mid', high: 'High', shape: 'Shape', amp: 'Amp', eq: 'EQ',
-        band1: 'BAND 1', band2: 'BAND 2', band3: 'BAND 3', band4: 'BAND 4'
+        band1: 'BAND 1', band2: 'BAND 2', band3: 'BAND 3', band4: 'BAND 4',
+        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox'
     };
     const tabs = {
         hertz: 'Hertz', oneShot: 'One Shot', sync: 'Sync', supersaw: 'SuperSaw', supersync: 'Sync',
@@ -14146,7 +14223,8 @@ const FlmText = (() => {
         '24 dB/倍频程': '24 dB/Oct', '48 dB/倍频程': '48 dB/Oct', '96 dB/倍频程': '96 dB/Oct', '频段': 'Bands',
         'L/R 反相': 'L/R Inversion', 'L/R 延迟': 'L/R Delay', 'M/S 反相': 'M/S Inversion', 'M/S 延迟': 'M/S Delay',
         '相位': 'Phase', '输入相位': 'Input Phase', '输出相位': 'Output Phase', '低切旁路': 'Low Bypass',
-        '单声道': 'Mono', '立体声场': 'Stereo Field', '强度': 'Strength', '音色': 'Timbre', '焦点': 'Focus', '频宽': 'BW'
+        '单声道': 'Mono', '立体声场': 'Stereo Field', '强度': 'Strength', '音色': 'Timbre', '焦点': 'Focus', '频宽': 'BW',
+        '距离': 'Distance', '左右声像': 'Panning', '元音': 'Vowel', 'LFO 速率': 'LFO Rate', 'LFO 波形': 'LFO Shape', 'LFO 调制量': 'LFO Amnt'
     };
     const optionLabels = {
         scurve2: 'S-Curve 2', scurve: 'S-Curve', triangle: 'Triangle', updown2: 'Up/Down 2', updown: 'Up/Down',
@@ -14169,7 +14247,9 @@ const FlmText = (() => {
         levels: 'Levels', arp: 'Arp', echo: 'Echo', chorus: 'Chorus', '(none)': 'None',
         left: 'Left', right: 'Right', positive: 'Positive', negative: 'Negative', lowshelf: 'LowShelf', peak: 'Peak', highshelf: 'HiShelf',
         lowpass: 'Low Pass', bandpass: 'Band Pass', highpass: 'High Pass', '24': '24 dB/Oct', '48': '48 dB/Oct', '96': '96 dB/Oct',
-        both: 'Both', mid: 'Mid', side: 'Side', standard: 'Standard', outputMs: 'Output M/S', inputMs: 'Input M/S'
+        both: 'Both', mid: 'Mid', side: 'Side', standard: 'Standard', outputMs: 'Output M/S', inputMs: 'Input M/S',
+        beat: 'beat', '2beats': '2 beats', bar: 'bar', '2bars': '2 bars', '4bars': '4 bars',
+        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox'
     };
     const units = {'半音': ' st', '音分': ' cents'};
     const uiStrings = {
@@ -14409,6 +14489,18 @@ const FlmText = (() => {
         preset('Wide', {strength: 75, timbre: 50, focus: 50, lrDelay: 0, pan: 0}),
         preset('Wide Highs', {strength: 50, timbre: 50, focus: 85, lrDelay: 0, pan: 0}),
         preset('Wide Lows', {strength: 50, timbre: 50, focus: 15, lrDelay: 0, pan: 0})
+    ];
+
+    F.multifx.presets = [
+        preset('Delay Ping Pong', {kind: 'delay', delayFilter: 60, delayFeedback: 55, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 0}),
+        preset('Flanger', {kind: 'flanger', flangerFeedback: 50, flangerFrequency: 800, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 35}),
+        preset('High Pass Filter LFO', {kind: 'hp', hpResonance: 35, hpFrequency: 1500, lfoRate: 'bar', lfoShape: 'sine', lfoAmnt: 30}),
+        preset('Low Pass Filter LFO', {kind: 'lp', lpResonance: 45, lpFrequency: 1200, lfoRate: 'bar', lfoShape: 'sine', lfoAmnt: 35}),
+        preset('Panner Spin', {kind: 'panner', pannerDistance: 40, pannerPanning: 0, lfoRate: '1/2', lfoShape: 'sine', lfoAmnt: 70}),
+        preset('Panner Subtle', {kind: 'panner', pannerDistance: 50, pannerPanning: 0, lfoRate: 'bar', lfoShape: 'sine', lfoAmnt: 20}),
+        preset('Phaser', {kind: 'phaser', phaserFeedback: 45, phaserFrequency: 700, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 40}),
+        preset('Reverb', {kind: 'reverb', reverbFilter: 60, reverbDecay: 60, lfoRate: 'bar', lfoShape: 'sine', lfoAmnt: 10}),
+        preset('Vox Talker', {kind: 'vox', voxSize: 55, voxVowel: 30, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 50})
     ];
 })();
 
@@ -16800,6 +16892,25 @@ const EffectDSP = (() => {
         if (name === 'cross') return v + a * v * (1 - v * v) + b * v * v;
         return Math.tanh(v * (1 + a + b) * 0.8) + b * 0.08;
     };
+    const mfState = () => ({x1: 0, x2: 0});
+    const mfBiquad = (type, freq, q, sr) => {
+        const w0 = 2 * Math.PI * Math.min(Math.max(20, freq), sr * 0.45) / sr;
+        const cw = Math.cos(w0), sw = Math.sin(w0);
+        const alpha = sw / (2 * Math.max(0.1, q));
+        const a0 = 1 + alpha;
+        let b0, b1, b2;
+        if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+        else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
+        else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
+        else { b0 = 1 - alpha; b1 = -2 * cw; b2 = 1 + alpha; }
+        return {b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: -2 * cw / a0, a2: (1 - alpha) / a0};
+    };
+    const mfRun = (state, c, x) => {
+        const y = c.b0 * x + state.x1;
+        state.x1 = c.b1 * x - c.a1 * y + state.x2;
+        state.x2 = c.b2 * x - c.a2 * y;
+        return y;
+    };
     class GMWFxProcessor extends AudioWorkletProcessor {
         constructor(options) {
             super();
@@ -17003,6 +17114,196 @@ const EffectDSP = (() => {
                 state.lfoPhase = phase;
                 state.autoIn = autoIn;
                 state.autoOut = autoOut;
+                return true;
+            }
+            if (this.kind === 'multifx') {
+                const p = this.p || {};
+                const st = this.st;
+                if (!st.multifx) {
+                    const nD = Math.ceil(sr * 1.1) + 8;
+                    const nR = Math.ceil(sr * 0.08) + 8;
+                    const nF = Math.ceil(sr * 0.04) + 8;
+                    const nP = Math.ceil(sr * 0.01) + 8;
+                    st.multifx = {
+                        d: {l: new Float32Array(nD), r: new Float32Array(nD), idx: 0, lpL: 0, lpR: 0},
+                        rev: {l: new Float32Array(nR), r: new Float32Array(nR), idx: 0, lpL: 0, lpR: 0},
+                        fl: {l: new Float32Array(nF), r: new Float32Array(nF), idx: 0},
+                        pan: {l: new Float32Array(nP), r: new Float32Array(nP), idx: 0},
+                        lp: {l: mfState(), r: mfState()},
+                        hp: {l: mfState(), r: mfState()},
+                        phase: {l: [mfState(), mfState(), mfState(), mfState()], r: [mfState(), mfState(), mfState(), mfState()], lastL: 0, lastR: 0},
+                        vox: {l: [mfState(), mfState(), mfState()], r: [mfState(), mfState(), mfState()]}
+                    };
+                }
+                const mf = st.multifx;
+                const kind = p.kind || 'delay';
+                const rateMap = {'1/8': 0.5, '1/4': 1, '3/8': 1.5, '1/2': 2, '3/4': 3, beat: 1, '2beats': 2, bar: 4, '2bars': 8, '4bars': 16};
+                const cycleBeats = rateMap[p.lfoRate] || 1;
+                const amount = clamp(Number(p.lfoAmnt) || 0, 0, 100) / 100;
+                const bpm = this.bpm || 120;
+                const tr = this.transport || {anchorTime: 0, anchorBeat: 0};
+                const time = currentFrame / sr;
+                const beat = (tr.anchorBeat || 0) + ((time - (tr.anchorTime || 0)) * bpm / 60);
+                const phase = ((beat / cycleBeats) % 1 + 1) % 1;
+                let wave = Math.sin(phase * Math.PI * 2);
+                if (p.lfoShape === 'square') wave = phase < 0.5 ? 1 : -1;
+                else if (p.lfoShape === 'saw') wave = phase * 2 - 1;
+                const mod = wave * amount;
+                if (kind === 'delay') {
+                    const d = mf.d; const n = d.l.length;
+                    const delaySamples = Math.max(1, Math.round(clamp(cycleBeats * 60 / bpm, 0.02, 0.8) * sr));
+                    const fb = clamp((Number(p.delayFeedback) || 0) / 100 + mod, 0, 0.92);
+                    const cutoff = 200 * Math.pow(100, clamp(Number(p.delayFilter) || 0, 0, 100) / 100);
+                    const coeff = 1 - Math.exp(-2 * Math.PI * Math.min(cutoff, sr * 0.45) / sr);
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        const idx = d.idx;
+                        const read = (idx - delaySamples + n) % n;
+                        d.lpL += (d.l[read] - d.lpL) * coeff;
+                        d.lpR += (d.r[read] - d.lpR) * coeff;
+                        const wL = d.lpL, wR = d.lpR;
+                        d.l[idx] = l + wR * fb;
+                        d.r[idx] = r + wL * fb;
+                        d.idx = (idx + 1) % n;
+                        outL[i] = l * 0.75 + wR * 0.6;
+                        if (outR !== outL) outR[i] = r * 0.75 + wL * 0.6;
+                    }
+                    return true;
+                }
+                if (kind === 'reverb') {
+                    const d = mf.rev; const n = d.l.length;
+                    const decay = clamp((Number(p.reverbDecay) || 0) / 100 + mod, 0, 1);
+                    const fb = 0.2 + decay * 0.75;
+                    const cutoff = 200 * Math.pow(100, clamp(Number(p.reverbFilter) || 0, 0, 100) / 100);
+                    const coeff = 1 - Math.exp(-2 * Math.PI * Math.min(cutoff, sr * 0.45) / sr);
+                    const tap1 = Math.round(sr * 0.0297), tap2 = Math.round(sr * 0.0371);
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        const idx = d.idx;
+                        const wetL = (d.l[(idx - tap1 + n) % n] + d.l[(idx - tap2 + n) % n]) * 0.5;
+                        const wetR = (d.r[(idx - tap1 + n) % n] + d.r[(idx - tap2 + n) % n]) * 0.5;
+                        d.lpL += (wetL - d.lpL) * coeff;
+                        d.lpR += (wetR - d.lpR) * coeff;
+                        d.l[idx] = l + d.lpL * fb;
+                        d.r[idx] = r + d.lpR * fb;
+                        d.idx = (idx + 1) % n;
+                        outL[i] = l * 0.7 + wetL * 0.55;
+                        if (outR !== outL) outR[i] = r * 0.7 + wetR * 0.55;
+                    }
+                    return true;
+                }
+                if (kind === 'lp' || kind === 'hp') {
+                    const isLp = kind === 'lp';
+                    const res = clamp(Number(isLp ? p.lpResonance : p.hpResonance) || 0, 0, 100);
+                    const freq = clamp(Number(isLp ? p.lpFrequency : p.hpFrequency) || 1000, 20, 20000);
+                    const norm = Math.log(freq / 20) / Math.log(1000);
+                    const eff = clamp(norm + mod, 0, 1);
+                    const c = mfBiquad(isLp ? 'lowpass' : 'highpass', 20 * Math.pow(1000, eff), 0.5 + res / 100 * 12, sr);
+                    const states = isLp ? mf.lp : mf.hp;
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        outL[i] = mfRun(states.l, c, l);
+                        if (outR !== outL) outR[i] = mfRun(states.r, c, r);
+                    }
+                    return true;
+                }
+                if (kind === 'flanger') {
+                    const d = mf.fl; const n = d.l.length;
+                    const fb = clamp((Number(p.flangerFeedback) || 0) / 100, 0, 1) * 0.8;
+                    const freq = clamp(Number(p.flangerFrequency) || 1000, 20, 20000);
+                    const norm = Math.log(freq / 20) / Math.log(1000);
+                    const eff = 20 * Math.pow(1000, clamp(norm + mod, 0, 1));
+                    const delaySamples = Math.max(1, Math.round(clamp(1 / eff, 0.0003, 0.02) * sr));
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        const idx = d.idx;
+                        const read = (idx - delaySamples + n) % n;
+                        const yL = d.l[read], yR = d.r[read];
+                        d.l[idx] = l + yL * fb;
+                        d.r[idx] = r + yR * fb;
+                        d.idx = (idx + 1) % n;
+                        outL[i] = l * 0.65 + yL * 0.65;
+                        if (outR !== outL) outR[i] = r * 0.65 + yR * 0.65;
+                    }
+                    return true;
+                }
+                if (kind === 'phaser') {
+                    const fb = clamp((Number(p.phaserFeedback) || 0) / 100, 0, 1) * 0.75;
+                    const freq = clamp(Number(p.phaserFrequency) || 800, 20, 20000);
+                    const norm = Math.log(freq / 20) / Math.log(1000);
+                    const eff = 20 * Math.pow(1000, clamp(norm + mod, 0, 1));
+                    const c = mfBiquad('allpass', eff, 0.8, sr);
+                    const state = mf.phase;
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        let wl = l + state.lastL * fb;
+                        for (let j = 0; j < 4; j += 1) wl = mfRun(state.l[j], c, wl);
+                        state.lastL = wl;
+                        outL[i] = l * 0.5 + wl * 0.5;
+                        if (outR !== outL) {
+                            let wr = r + state.lastR * fb;
+                            for (let j = 0; j < 4; j += 1) wr = mfRun(state.r[j], c, wr);
+                            state.lastR = wr;
+                            outR[i] = r * 0.5 + wr * 0.5;
+                        }
+                    }
+                    return true;
+                }
+                if (kind === 'panner') {
+                    const d = mf.pan; const n = d.l.length;
+                    const distance = clamp(Number(p.pannerDistance) || 0, 0, 100) / 100;
+                    const panBase = clamp(Number(p.pannerPanning) || 0, -100, 100) / 100;
+                    const pan = clamp(panBase + mod, -1, 1);
+                    const angle = (pan + 1) * Math.PI / 4;
+                    const gainL = Math.cos(angle), gainR = Math.sin(angle);
+                    const delaySamples = Math.round(distance * 0.003 * sr);
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        const idx = d.idx;
+                        d.l[idx] = l; d.r[idx] = r;
+                        let yl = l * gainL, yr = r * gainR;
+                        if (delaySamples > 0) {
+                            const read = (idx - delaySamples + n) % n;
+                            if (pan > 0) yl = d.l[read] * gainL; else if (pan < 0) yr = d.r[read] * gainR;
+                        }
+                        d.idx = (idx + 1) % n;
+                        outL[i] = yl;
+                        if (outR !== outL) outR[i] = yr;
+                    }
+                    return true;
+                }
+                if (kind === 'vox') {
+                    const size = clamp(Number(p.voxSize) || 0, 0, 100) / 100;
+                    const vowel = clamp((Number(p.voxVowel) || 0) / 100 + mod, 0, 1);
+                    const table = [[800, 1150, 2900], [400, 1600, 2700], [350, 1700, 2700], [450, 800, 2830], [325, 700, 2530]];
+                    const position = vowel * 4;
+                    const i0 = Math.floor(position), i1 = Math.min(4, i0 + 1), t = position - i0;
+                    const scale = 0.7 + size * 0.6;
+                    const coeffs = [0, 1, 2].map(index => mfBiquad('bandpass', (table[i0][index] * (1 - t) + table[i1][index] * t) * scale, 6, sr));
+                    const state = mf.vox;
+                    for (let i = 0; i < frames; i += 1) {
+                        const l = inL ? inL[i] : 0;
+                        const r = inR ? inR[i] : 0;
+                        let yl = 0, yr = 0;
+                        for (let j = 0; j < 3; j += 1) {
+                            yl += mfRun(state.l[j], coeffs[j], l);
+                            yr += mfRun(state.r[j], coeffs[j], r);
+                        }
+                        outL[i] = l * 0.15 + yl * 0.8;
+                        if (outR !== outL) outR[i] = r * 0.15 + yr * 0.8;
+                    }
+                    return true;
+                }
+                for (let i = 0; i < frames; i += 1) {
+                    outL[i] = inL ? inL[i] : 0;
+                    if (outR !== outL) outR[i] = inR ? inR[i] : 0;
+                }
                 return true;
             }
             if (this.kind === 'spacer') {
@@ -17550,6 +17851,7 @@ const EffectDSP = (() => {
         if (fx.type === 'tunedEq') return buildTunedEq(ac, fx);
         if (fx.type === 'chorus') return buildChorus(ac, fx);
         if (fx.type === 'spacer') { const spacer = buildWorklet(ac, fx, bpm); return spacer || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'multifx') { const multi = buildWorklet(ac, fx, bpm); return multi || buildFallbackWorklet(ac, fx); }
         const worklet = buildWorklet(ac, fx, bpm);
         return worklet || buildFallbackWorklet(ac, fx);
     };
@@ -23884,7 +24186,7 @@ const Panels = (() => {
         if (source.kind === 'legacy') track.inst = source.preset;
         ui.commit();
         ui.liveMix();
-        if (ui.drawers.fx) ui.renderFx();
+        ui.renderFx();
         ui.flash((label || '音源') + '已切换');
     };
     const defaultParamsFor = spec => Model.normalizeParams(spec, {});
@@ -23894,7 +24196,7 @@ const Panels = (() => {
         else target.params = defaults;
         ui.commit();
         ui.liveMix();
-        if (ui.drawers.fx) ui.renderFx();
+        ui.renderFx();
         ui.flash((label || '模块') + '已重置为默认值');
     };
     const openSourceTypeMenu = (ui, anchor, track) => {
@@ -23946,7 +24248,7 @@ const Panels = (() => {
                 }
                 ui.commit();
                 ui.liveMix();
-                if (ui.drawers.fx) ui.renderFx();
+                ui.renderFx();
             }});
         });
         if (isSource && (target.kind === 'dw' || target.kind === 'legacy')) {
@@ -24143,7 +24445,7 @@ const Panels = (() => {
                         params[control.key] = !params[control.key];
                         ui.liveMix();
                         ui.commit();
-                        if (ui.drawers.fx) ui.renderFx();
+                        ui.renderFx();
                     }
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
@@ -24163,7 +24465,7 @@ const Panels = (() => {
                         params[control.key] = next.value;
                         ui.liveMix();
                         ui.commit();
-                        if (ui.drawers.fx) ui.renderFx();
+                        ui.renderFx();
                     }
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
@@ -24180,6 +24482,11 @@ const Panels = (() => {
         const pages = spec.pages || [];
         if (spec.header && spec.header.length) body.append(renderControls(ui, spec.header, params, spec, target, isSource, track, key));
         if (!pages.length) return body;
+        const kindParam = pages[0] && pages[0].kindParam;
+        if (kindParam) {
+            const activePage = pages.filter(page => page.kindValue === params[kindParam])[0];
+            if (activePage) state[key + ':page'] = activePage.id;
+        }
         let current = state[key + ':page'];
         if (!current || !pages.some(page => page.id === current)) current = pages[0].id;
         state[key + ':page'] = current;
@@ -24187,7 +24494,7 @@ const Panels = (() => {
         const pageTabs = el('div', {class: 'gmw-module-tabs'});
         pages.forEach(item => pageTabs.append(el('button', {
             class: item.id === page.id ? 'on' : '', text: tpage(ui, spec, item),
-            onclick: () => { state[key + ':page'] = item.id; if (ui.drawers.fx) ui.renderFx(); }
+            onclick: () => { state[key + ':page'] = item.id; if (item.kindParam && item.kindValue != null) { params[item.kindParam] = item.kindValue; ui.liveMix(); ui.commit(); } ui.renderFx(); }
         })));
         body.append(pageTabs);
         if (page.tabs && page.tabs.length) {
@@ -24203,7 +24510,7 @@ const Panels = (() => {
                     state[key + ':tab:' + page.id] = tab.id;
                     if (page.tabParam) params[page.tabParam] = tab.id;
                     ui.liveMix();
-                    if (ui.drawers.fx) ui.renderFx();
+                    ui.renderFx();
                 }
             })));
             body.append(tabRow);
