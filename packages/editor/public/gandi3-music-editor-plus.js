@@ -24269,6 +24269,74 @@ const Panels = (() => {
     const toption = (ui, item) => flmOn(ui) ? FlmText.optionLabel(item) : item.label;
     const tunit = (ui, unit) => flmOn(ui) ? FlmText.unit(unit) : (unit || '');
 
+    const chainMeta = new WeakMap();
+    const fxCardsIn = chain => chain ? Array.from(chain.querySelectorAll('.gmw-fx')) : [];
+    const prefersReducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const captureFxRects = chain => {
+        const map = new Map();
+        fxCardsIn(chain).forEach(node => {
+            try { map.set(node, node.getBoundingClientRect()); } catch (error) { }
+        });
+        return map;
+    };
+    const animateFxReflow = (chain, before) => {
+        if (!chain || !before || prefersReducedMotion()) return;
+        fxCardsIn(chain).forEach(node => {
+            const oldRect = before.get(node);
+            if (!oldRect) return;
+            let rect;
+            try { rect = node.getBoundingClientRect(); } catch (error) { return; }
+            const dy = oldRect.top - rect.top;
+            if (Math.abs(dy) < 0.5) return;
+            const shift = 'translateY(' + dy.toFixed(2) + 'px)';
+            if (typeof node.animate === 'function') {
+                try {
+                    node.animate([{transform: shift}, {transform: 'translateY(0px)'}], {duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)'});
+                    return;
+                } catch (error) { }
+            }
+            if (!node.style) return;
+            node.style.transition = 'none';
+            node.style.transform = shift;
+            const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (callback => setTimeout(callback, 0));
+            raf(() => {
+                node.style.transition = 'transform 180ms cubic-bezier(.2,.8,.2,1)';
+                node.style.transform = '';
+                setTimeout(() => { if (node.style) node.style.transition = ''; }, 220);
+            });
+        });
+    };
+    const chainFromNode = node => {
+        if (!node || !node.closest) return null;
+        const direct = node.closest('.gmw-fx-chain');
+        if (direct) return direct;
+        const body = node.closest('.gmw-drawer-body');
+        if (body) {
+            const chain = body.querySelector('.gmw-fx-chain');
+            if (chain) return chain;
+        }
+        const part = node.closest('.gmw-part');
+        if (part) {
+            const chain = part.querySelector('.gmw-fx-chain');
+            if (chain) return chain;
+        }
+        return null;
+    };
+    const findFxDropChain = event => {
+        if (!event) return null;
+        const direct = chainFromNode(event.target);
+        if (direct) return direct;
+        const x = Number(event.clientX), y = Number(event.clientY);
+        if (typeof document !== 'undefined' && typeof document.elementFromPoint === 'function' && Number.isFinite(x) && Number.isFinite(y)) {
+            try {
+                const hit = document.elementFromPoint(x, y);
+                const chain = chainFromNode(hit);
+                if (chain) return chain;
+            } catch (error) { }
+        }
+        return null;
+    };
+
     const pad2 = n => (n < 10 ? '0' : '') + n;
     const fmtDate = ts => {
         if (!ts) return '—';
@@ -24551,16 +24619,76 @@ const Panels = (() => {
             document.removeEventListener('pointerup', onUp, true);
             document.removeEventListener('pointercancel', onUp, true);
             document.removeEventListener('touchmove', onTouchMove, false);
+            if (session && session.dropTarget) session.dropTarget.classList.remove('gmw-fx-drop-target');
             card.classList.remove('dragging');
             document.body.classList.remove('gmw-dragging');
             session = null;
         };
-        const finish = () => {
+        const setDropTarget = next => {
+            if (!session || session.dropTarget === next) return;
+            if (session.dropTarget) session.dropTarget.classList.remove('gmw-fx-drop-target');
+            session.dropTarget = next;
+            if (next) next.classList.add('gmw-fx-drop-target');
+        };
+        const restoreSourceOrder = () => {
+            const byId = new Map(fxCardsIn(chain).map(node => [node.dataset.fxId, node]));
+            fxArray.forEach(item => {
+                const node = byId.get(item.id);
+                if (node) chain.appendChild(node);
+            });
+        };
+        const copyToChain = targetChain => {
+            const target = chainMeta.get(targetChain);
+            const source = chainMeta.get(chain);
+            if (!target || !target.owner || !source || target.owner === source.owner) return false;
+            if (!Array.isArray(target.owner.fx)) target.owner.fx = [];
+            if (target.owner.fx.length >= 16) {
+                if (target.ui && target.ui.flash) target.ui.flash('最多 16 个效果模块');
+                return false;
+            }
+            const copy = Model.createFx(fx.type, fx.params || {});
+            if (!copy) return false;
+            copy.on = fx.on !== false;
+            target.owner.fx.push(copy);
+            if (target.ui) {
+                target.ui.commit();
+                target.ui.liveMix();
+                target.ui.renderFx();
+                if (target.ui.root) {
+                    const node = target.ui.root.querySelector('.gmw-fx[data-fx-id="' + copy.id + '"]');
+                    if (node && typeof node.animate === 'function') {
+                        try {
+                            node.animate([{opacity: 0, transform: 'translateY(-8px)'}, {opacity: 1, transform: 'translateY(0px)'}], {duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)'});
+                        } catch (error) { }
+                    }
+                    if (node && node.scrollIntoView) {
+                        try { node.scrollIntoView({block: 'nearest', behavior: 'smooth'}); } catch (error) { }
+                    }
+                }
+            }
+            return true;
+        };
+        const finish = event => {
             if (!session) return;
             const wasDragging = session.dragging;
+            let targetChain = session.targetChain;
+            const source = chainMeta.get(chain);
+            const sourceWasReordered = session.reordered;
+            if (!targetChain && event) {
+                const found = findFxDropChain(event);
+                if (found && found !== chain) targetChain = found;
+            }
             cleanup();
             if (!wasDragging) return;
-            const order = Array.from(chain.querySelectorAll('.gmw-fx')).map(node => node.dataset.fxId).filter(Boolean);
+            if (targetChain && targetChain !== chain) {
+                if (sourceWasReordered) {
+                    restoreSourceOrder();
+                    if (source && source.ui && source.ui.renderFx) source.ui.renderFx();
+                }
+                copyToChain(targetChain);
+                return;
+            }
+            const order = fxCardsIn(chain).map(node => node.dataset.fxId).filter(Boolean);
             const map = new Map(fxArray.map(item => [item.id, item]));
             const reordered = order.map(id => map.get(id)).filter(Boolean);
             if (reordered.length !== fxArray.length) return;
@@ -24582,36 +24710,55 @@ const Panels = (() => {
                 return;
             }
             if (event.cancelable) event.preventDefault();
+            const target = findFxDropChain(event);
+            if (target && target !== chain) {
+                setDropTarget(target);
+                session.targetChain = target;
+                const targetDrawer = target.closest('.gmw-drawer-body');
+                if (targetDrawer) {
+                    const rect = targetDrawer.getBoundingClientRect();
+                    if (event.clientY < rect.top + 40) targetDrawer.scrollTop -= 10;
+                    else if (event.clientY > rect.bottom - 40) targetDrawer.scrollTop += 10;
+                }
+                return;
+            }
+            setDropTarget(null);
+            session.targetChain = null;
             const drawer = card.closest('.gmw-drawer-body');
             if (drawer) {
                 const rect = drawer.getBoundingClientRect();
                 if (event.clientY < rect.top + 40) drawer.scrollTop -= 10;
                 else if (event.clientY > rect.bottom - 40) drawer.scrollTop += 10;
             }
-            const others = Array.from(chain.querySelectorAll('.gmw-fx')).filter(node => node !== card);
+            const others = fxCardsIn(chain).filter(node => node !== card);
             let before = null;
             others.forEach(other => {
                 if (before) return;
                 const rect = other.getBoundingClientRect();
                 if (event.clientY < rect.top + rect.height / 2) before = other;
             });
-            if (before) {
-                if (card.nextElementSibling !== before) chain.insertBefore(card, before);
-            } else if (chain.lastElementChild !== card) {
-                chain.appendChild(card);
-            }
+            const changed = before ? card.nextElementSibling !== before : chain.lastElementChild !== card;
+            if (!changed) return;
+            const beforeRects = captureFxRects(chain);
+            if (before) chain.insertBefore(card, before);
+            else chain.appendChild(card);
+            animateFxReflow(chain, beforeRects);
+            session.reordered = true;
         };
-        const onUp = () => finish();
+        const onUp = event => finish(event);
         const onTouchMove = event => {
             if (session && session.dragging && event.cancelable) event.preventDefault();
         };
         const onDown = event => {
-            if (!card.classList.contains('collapsed')) return;
             if (event.button != null && event.button !== 0) return;
             if (event.target && event.target.closest && event.target.closest('button, input, select, textarea, a')) return;
+            if (!card.classList.contains('collapsed')) {
+                const header = event.target && event.target.closest ? event.target.closest('.gmw-fx-head') : null;
+                if (!header) return;
+            }
             startX = event.clientX;
             startY = event.clientY;
-            session = {dragging: false, pointerId: event.pointerId};
+            session = {dragging: false, pointerId: event.pointerId, targetChain: null, dropTarget: null, reordered: false};
             timer = setTimeout(() => {
                 if (!session) return;
                 session.dragging = true;
@@ -25158,7 +25305,7 @@ const Panels = (() => {
         const head = el('div', {class: 'gmw-fx-head'}, [
             collapseButton(ui, key),
             el('button', {
-                class: 'gmw-mini' + (fx.on === false ? '' : ' on'),
+                class: 'gmw-mini gmw-fx-power' + (fx.on === false ? '' : ' on'),
                 html: '<span class="gmw-ico power"></span>', title: tui(ui, '旁通'),
                 onclick: event => {
                     fx.on = fx.on === false;
@@ -25187,6 +25334,7 @@ const Panels = (() => {
     const appendChain = (node, ui, owner, track) => {
         if (!Array.isArray(owner.fx)) owner.fx = [];
         const chain = el('div', {class: 'gmw-fx-chain'});
+        chainMeta.set(chain, {ui, owner, track});
         for (const fx of owner.fx) {
             const card = buildFxModule(ui, owner.fx, fx, track, chain);
             if (card) chain.append(card);
@@ -25964,6 +26112,9 @@ const UI = (() => {
 .gmw-ico.chev-l::before { left:4px; transform:rotate(45deg); }
 .gmw-ico.chev-r::before { right:4px; transform:rotate(-135deg); }
 .gmw-mini.on { background:var(--gmw-accent)!important; color:#08121f!important; }
+.gmw-mini.gmw-fx-power { width:22px; height:22px; border:1px solid transparent!important; border-radius:6px; background:transparent!important; color:var(--gmw-dim)!important; opacity:.72; }
+.gmw-mini.gmw-fx-power.on { background:transparent!important; color:var(--gmw-text)!important; opacity:1; }
+.gmw-mini.gmw-fx-power:hover { background:rgba(255,255,255,.06)!important; color:var(--gmw-text)!important; opacity:1; }
 .gmw-strip-detail input[type=range] { flex:1 1 auto; min-width:0; height:14px; }
 .gmw-strip-detail .gmw-mix-pan { flex:0 0 78px; }
 .gmw-strip-detail input[type=range].gmw-strip-vol { flex:1 1 auto; min-width:150px; }
@@ -26126,7 +26277,7 @@ const UI = (() => {
 .gmw-fx-chain { display:flex; flex-direction:column; gap:6px; }
 .gmw-fx { border:1px solid var(--gmw-line); border-radius:9px; overflow:hidden; }
 .gmw-fx.bypassed { opacity:.5; }
-.gmw-fx-head { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--gmw-input); }
+.gmw-fx-head { display:flex; align-items:center; gap:6px; padding:6px 8px; background:var(--gmw-input); cursor:grab; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .gmw-fx-body { padding:8px 9px 9px; display:flex; flex-direction:column; gap:7px; }
 .gmw-source-card { border:1px solid var(--gmw-line); border-radius:9px; overflow:hidden; }
 .gmw-source-head { background:var(--gmw-input); padding:6px 8px; }
@@ -26151,7 +26302,9 @@ const UI = (() => {
 .gmw-collapse { width:22px!important; min-width:22px; height:24px; padding:0!important; display:inline-flex; align-items:center; justify-content:center; flex:none; font-size:11px; color:var(--gmw-dim); }
 .gmw-fx.collapsed .gmw-fx-head { cursor:grab; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 .gmw-fx.collapsed .gmw-fx-head:active { cursor:grabbing; }
-.gmw-fx.dragging { border-color:var(--gmw-accent); box-shadow:0 4px 14px rgba(0,0,0,.32); }
+.gmw-fx.dragging { border-color:var(--gmw-accent); box-shadow:0 4px 14px rgba(0,0,0,.32); opacity:.88; }
+.gmw-fx-chain { transition: background .15s ease, box-shadow .15s ease; }
+.gmw-fx-chain.gmw-fx-drop-target { background:rgba(255,255,255,.04); box-shadow:0 0 0 1px var(--gmw-line) inset; border-radius:8px; }
 .gmw-dragging, .gmw-dragging * { -webkit-user-select:none!important; user-select:none!important; }
 .gmw-pdisplay { min-height:32px; border:1px solid var(--gmw-line); border-radius:6px; padding:4px 6px; display:flex; flex-direction:column; gap:3px; background:rgba(0,0,0,.12); }
 .gmw-pdisplay-lbl { font-size:9px; color:var(--gmw-dim); }
