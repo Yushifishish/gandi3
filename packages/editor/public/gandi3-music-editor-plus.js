@@ -14106,6 +14106,132 @@ const ModuleDefs = (() => {
 })();
 
 
+/* GMW · 追加的 5 个效果器模块（Phaser / Pitcher / Tremolo / Tuner / Wow & Flutter） */
+(() => {
+    const num = (key, label, min, max, step, def, unit) => ({key, label, type: 'number', min, max, step, default: def, unit: unit || ''});
+    const choice = (key, label, options, def) => ({
+        key, label, type: 'choice',
+        options: options.map(item => Array.isArray(item) ? {value: item[0], label: item[1]} : {value: item, label: item}),
+        default: def == null ? (Array.isArray(options[0]) ? options[0][0] : options[0]) : def
+    });
+    const toggle = (key, label, def) => ({key, label, type: 'bool', default: !!def});
+    const page = (id, label, controls) => ({id, label, controls});
+    const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const collect = spec => {
+        const params = {};
+        const add = control => {
+            if (!control) return;
+            if (control.type === 'group') { control.controls.forEach(add); return; }
+            if (['meter', 'graph', 'eqgraph', 'button', 'phasemeter', 'vectorscope', 'notescale', 'wavecurve', 'tunerdisplay', 'notebuttons', 'notetoggles'].indexOf(control.type) >= 0 || !control.key) return;
+            params[control.key] = control;
+        };
+        (spec.header || []).forEach(add);
+        (spec.pages || []).forEach(item => {
+            (item.controls || []).forEach(add);
+            (item.tabs || []).forEach(tab => (tab.controls || []).forEach(add));
+        });
+        spec.params = params;
+    };
+
+    const phaser = {
+        id: 'phaser', name: '移相器',
+        pages: [page('main', '主', [
+            choice('lfoRate', 'LFO 速率', [
+                ['1/4', '1/4'], ['3/8', '3/8'], ['1/2', '1/2'], ['3/4', '3/4'],
+                ['1/1', '1/1'], ['2/1', '2/1'], ['4/1', '4/1'], ['8/1', '8/1'], ['16/1', '16/1'],
+                ['1Bar', '1 小节'], ['2Bars', '2 小节'], ['4Bars', '4 小节'], ['8Bars', '8 小节'], ['16Bars', '16 小节']
+            ], '1/2'),
+            choice('lfoShape', 'LFO 波形', [['sine', '正弦'], ['saw', '锯齿'], ['sqr', '方波']], 'sine'),
+            toggle('sync', '同步', false),
+            num('lfoAmnt', 'LFO 调制深度', 0, 100, 0.1, 50, '%'),
+            num('fdbk', '反馈量', 0, 100, 0.1, 50, '%'),
+            num('freq', '移相频率', 20, 20000, 1, 800, 'Hz'),
+            num('strPhase', '起始相位', 0, 100, 0.1, 0, '%'),
+            num('mix', '混合', 0, 100, 0.1, 50, '%')
+        ])],
+        presets: []
+    };
+
+    const pitcher = {
+        id: 'pitcher', name: '音高修正器',
+        hideDefaultPreset: true,
+        header: [toggle('bypassSnapping', '旁通吸附', false)],
+        pages: [
+            page('basic', '基础', [
+                {type: 'notebuttons', label: '音名'},
+                num('speed', '速度', 0, 100, 0.1, 50, '%'),
+                num('pitch', '音高', -12, 12, 1, 0, 'st'),
+                num('fineTune', '微调量', -50, 50, 0.1, 0, 'cent'),
+                choice('scale', '音阶', [['minor', '小调'], ['major', '大调'], ['pentatonic', '五声音阶'], ['chromatic', '半音阶'], ['single', '单音']], 'chromatic'),
+                choice('key', '调性', notes.map(note => [note, note]), 'C'),
+                toggle('fMode', '共振峰模式', false),
+                num('fShift', '共振峰偏移', 0, 100, 0.1, 0, '%')
+            ]),
+            page('advanced', '高级', [
+                {type: 'notetoggles', label: '音名旁路'},
+                choice('pitchRef', '音高参考', [['leftChannel', '左声道'], ['leftRight', '左+右'], ['rightChannel', '右声道']], 'leftRight'),
+                num('baseFreq', '基准频率', 400, 480, 0.1, 440, 'Hz'),
+                num('stability', '稳定度', 0, 100, 0.1, 50, '%'),
+                num('mix', '混合', 0, 100, 0.1, 100, '%')
+            ])
+        ],
+        presets: []
+    };
+
+    const tremolo = {
+        id: 'tremolo', name: '颤音',
+        pages: [page('main', '主', [
+            num('shape', '形状', 0, 100, 0.1, 50, '%'),
+            num('rate', '速率', 0, 100, 0.1, 30, '%'),
+            toggle('sync', '同步', false),
+            {type: 'wavecurve', label: '波形曲线', mode: 'tremolo'},
+            num('smooth', '平滑度', 0, 100, 0.1, 50, '%'),
+            num('skew', '偏斜', 0, 100, 0.1, 50, '%'),
+            num('width', '宽度', 0, 100, 0.1, 50, '%'),
+            num('phase', '相位', 0, 100, 0.1, 0, '%'),
+            num('stereo', '立体声', 0, 100, 0.1, 0, '%')
+        ])],
+        presets: []
+    };
+
+    const tuner = {
+        id: 'tuner', name: '调音器',
+        hideDefaultPreset: true,
+        pages: [page('main', '主', [
+            choice('mode', '模式', [['steady', '稳定'], ['reactive', '灵敏']], 'steady'),
+            choice('visual', '显示方式', [['basic', '基础'], ['strobe', '频闪'], ['orbit', '轨道']], 'basic'),
+            num('reference', '参考音高', 400, 480, 0.1, 440, 'Hz'),
+            {type: 'tunerdisplay', label: '调音显示'}
+        ])],
+        presets: []
+    };
+
+    const wowflutter = {
+        id: 'wowflutter', name: '抖晃',
+        pages: [page('main', '主', [
+            num('wowRate', '抖晃速率', 0, 100, 0.1, 30, '%'),
+            num('flutterRate', '颤动速率', 0, 100, 0.1, 50, '%'),
+            toggle('sync', '同步', false),
+            num('randomRate', '随机速率', 0, 100, 0.1, 20, '%'),
+            {type: 'wavecurve', label: '抖动曲线', mode: 'wow'},
+            num('wowAmount', '抖晃量', 0, 100, 0.1, 30, '%'),
+            num('flutterAmount', '颤动量', 0, 100, 0.1, 30, '%'),
+            num('randomAmount', '随机量', 0, 100, 0.1, 20, '%')
+        ])],
+        presets: []
+    };
+
+    [phaser, pitcher, tremolo, tuner, wowflutter].forEach(spec => {
+        collect(spec);
+        ModuleDefs.FX_TYPES[spec.id] = spec;
+    });
+    for (let i = 0; i < notes.length; i += 1) {
+        ModuleDefs.FX_TYPES.pitcher.params['sel' + i] = {key: 'sel' + i, label: notes[i], type: 'bool', default: true};
+        ModuleDefs.FX_TYPES.pitcher.params['byp' + i] = {key: 'byp' + i, label: notes[i] + ' BYP', type: 'bool', default: false};
+    }
+})();
+
+
 /* GMW · 音源/效果器分类（供模块选择菜单分组） */
 const ModuleCategories = (() => {
     const FX = [
@@ -14117,7 +14243,8 @@ const ModuleCategories = (() => {
         {id: 'filter', label: '滤波', en: 'Filter'},
         {id: 'modulation', label: '调制', en: 'Modulation'},
         {id: 'stereo', label: '立体声', en: 'Stereo'},
-        {id: 'multi', label: '多重效果', en: 'MultiFX'}
+        {id: 'multi', label: '多重效果', en: 'MultiFX'},
+        {id: 'pitch', label: '音高', en: 'Pitch'}
     ];
     const SOURCE = [
         {id: 'sampler', label: '采样器', en: 'Sampler'},
@@ -14132,7 +14259,8 @@ const ModuleCategories = (() => {
         eq: 'eq', graphicEq: 'eq',
         filter: 'filter', combFilter: 'filter',
         spacer: 'stereo', spreader: 'stereo', stereoizer: 'stereo',
-        tunedEq: 'eq', chorus: 'modulation', multifx: 'multi'
+        tunedEq: 'eq', chorus: 'modulation', multifx: 'multi',
+        phaser: 'modulation', pitcher: 'pitch', tremolo: 'modulation', tuner: 'pitch', wowflutter: 'modulation'
     };
     const SOURCE_MAP = {dw: 'sampler', supersaw: 'synth', threeosc: 'synth', gm: 'synth', mini: 'synth', tb: 'bass'};
     Object.entries(FX_MAP).forEach(([id, category]) => { if (ModuleDefs.FX_TYPES[id]) ModuleDefs.FX_TYPES[id].category = category; });
@@ -14149,7 +14277,8 @@ const FlmText = (() => {
         autoduck: 'Autoduck', compressor: 'Compressor', distortion: 'Distortion', gate: 'Gate',
         multiband: 'Multiband Compressor', leveller: 'Leveller', waveshaper: 'Waveshaper',
         eq: 'Equalizer (Param EQ)', combFilter: 'Comb Filter', filter: 'Filter', graphicEq: 'Graphic EQ',
-        spacer: 'Spacer', spreader: 'Spreader', stereoizer: 'Stereoizer', tunedEq: 'Tuned EQ', chorus: 'Chorus', multifx: 'MultiFX'
+        spacer: 'Spacer', spreader: 'Spreader', stereoizer: 'Stereoizer', tunedEq: 'Tuned EQ', chorus: 'Chorus', multifx: 'MultiFX',
+        phaser: 'Phaser', pitcher: 'Pitcher', tremolo: 'Tremolo', tuner: 'Tuner', wowflutter: 'Wow & Flutter'
     };
     const pages = {
         sample: 'Sample', filter: 'Filter', fltEnv: 'Filter Envelope', frqEnv: 'Pitch Envelope', lfo: 'LFO',
@@ -14159,7 +14288,8 @@ const FlmText = (() => {
         distortion: 'Distortion', pulseWidth: 'Pulse Width', tune: 'Tune', mixer: 'Mixer', envelope: 'Envelope',
         low: 'Low', mid: 'Mid', high: 'High', shape: 'Shape', amp: 'Amp', eq: 'EQ',
         band1: 'BAND 1', band2: 'BAND 2', band3: 'BAND 3', band4: 'BAND 4',
-        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox'
+        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox',
+        basic: 'Basic', advanced: 'Advanced'
     };
     const tabs = {
         hertz: 'Hertz', oneShot: 'One Shot', sync: 'Sync', supersaw: 'SuperSaw', supersync: 'Sync',
@@ -14224,7 +14354,14 @@ const FlmText = (() => {
         'L/R 反相': 'L/R Inversion', 'L/R 延迟': 'L/R Delay', 'M/S 反相': 'M/S Inversion', 'M/S 延迟': 'M/S Delay',
         '相位': 'Phase', '输入相位': 'Input Phase', '输出相位': 'Output Phase', '低切旁路': 'Low Bypass',
         '单声道': 'Mono', '立体声场': 'Stereo Field', '强度': 'Strength', '音色': 'Timbre', '焦点': 'Focus', '频宽': 'BW',
-        '距离': 'Distance', '左右声像': 'Panning', '元音': 'Vowel', 'LFO 速率': 'LFO Rate', 'LFO 波形': 'LFO Shape', 'LFO 调制量': 'LFO Amnt'
+        '距离': 'Distance', '左右声像': 'Panning', '元音': 'Vowel', 'LFO 速率': 'LFO Rate', 'LFO 波形': 'LFO Shape', 'LFO 调制量': 'LFO Amnt',
+        '同步': 'Sync', '移相频率': 'Freq', '反馈量': 'FDBK', '起始相位': 'Str. Phase', 'LFO 调制深度': 'LFO Amnt.',
+        '旁通吸附': 'Bypass snapping', '音阶': 'Scale', '调性': 'Key', '共振峰模式': 'F-Mode', '共振峰偏移': 'F-Shift',
+        '音高参考': 'Pitch reference', '基准频率': 'Base Freq', '稳定度': 'Stability', '微调量': 'Fine Tune', '音名旁路': 'BYP',
+        '平滑度': 'Smooth', '偏斜': 'Skew', '显示方式': 'Visual', '参考音高': 'Reference',
+        '抖晃速率': 'Wow Rate', '颤动速率': 'Flutter Rate', '随机速率': 'Random Rate',
+        '抖晃量': 'Wow Amount', '颤动量': 'Flutter Amount', '随机量': 'Random Amount', '抖动曲线': 'Wow & Flutter',
+        '调音显示': 'Tuner Display'
     };
     const optionLabels = {
         scurve2: 'S-Curve 2', scurve: 'S-Curve', triangle: 'Triangle', updown2: 'Up/Down 2', updown: 'Up/Down',
@@ -14249,7 +14386,12 @@ const FlmText = (() => {
         lowpass: 'Low Pass', bandpass: 'Band Pass', highpass: 'High Pass', '24': '24 dB/Oct', '48': '48 dB/Oct', '96': '96 dB/Oct',
         both: 'Both', mid: 'Mid', side: 'Side', standard: 'Standard', outputMs: 'Output M/S', inputMs: 'Input M/S',
         beat: 'beat', '2beats': '2 beats', bar: 'bar', '2bars': '2 bars', '4bars': '4 bars',
-        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox'
+        delay: 'Delay', reverb: 'Reverb', lp: 'LP Filter', hp: 'HP Filter', flanger: 'Flanger', phaser: 'Phaser', panner: 'Panner', vox: 'Vox',
+        basic: 'Basic', advanced: 'Advanced',
+        sqr: 'Sqr', minor: 'Minor', major: 'Major', pentatonic: 'Pentatonic', chromatic: 'Chromatic', single: 'Single',
+        leftChannel: 'Left channel', leftRight: 'Left + Right', rightChannel: 'Right channel',
+        steady: 'Steady', reactive: 'Reactive', strobe: 'Strobe', orbit: 'Orbit',
+        '1Bar': '1 Bar', '2Bars': '2 Bars', '4Bars': '4 Bars', '8Bars': '8 Bars', '16Bars': '16 Bars'
     };
     const units = {'半音': ' st', '音分': ' cents'};
     const uiStrings = {
@@ -14261,7 +14403,7 @@ const FlmText = (() => {
         '效果轨 · AUX': 'FX Track · AUX', 'Audio Clip Track': 'Audio Clip Track', '音源': 'Source',
         '多采样音源': 'DW Sampler', '主音量': 'Master Volume', '音量': 'Volume', '声像': 'Pan',
         'MASTER · 混响': 'MASTER · Reverb',
-        'FX · 混音': 'FX · Mixer', '是': 'Yes', '否': 'No', '电平': 'Level', '曲线': 'Curve'
+        'FX · 混音': 'FX · Mixer', '是': 'Yes', '否': 'No', '电平': 'Level', '曲线': 'Curve', '等待输入': 'Waiting for input'
     };
     const exact = (map, key) => (key != null && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined);
     return {
@@ -14501,6 +14643,41 @@ const FlmText = (() => {
         preset('Phaser', {kind: 'phaser', phaserFeedback: 45, phaserFrequency: 700, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 40}),
         preset('Reverb', {kind: 'reverb', reverbFilter: 60, reverbDecay: 60, lfoRate: 'bar', lfoShape: 'sine', lfoAmnt: 10}),
         preset('Vox Talker', {kind: 'vox', voxSize: 55, voxVowel: 30, lfoRate: '1/4', lfoShape: 'sine', lfoAmnt: 50})
+    ];
+
+    F.phaser.presets = [
+        preset('Beat', {lfoRate: '1/4', lfoShape: 'sine', sync: true, lfoAmnt: 55, fdbk: 55, freq: 800, strPhase: 0, mix: 60}),
+        preset('Bottle', {lfoRate: '1/2', lfoShape: 'saw', sync: true, lfoAmnt: 70, fdbk: 75, freq: 1200, strPhase: 90, mix: 60}),
+        preset('Classic', {lfoRate: '1/2', lfoShape: 'sine', sync: true, lfoAmnt: 50, fdbk: 50, freq: 600, strPhase: 0, mix: 60}),
+        preset('Subtle', {lfoRate: '1Bar', lfoShape: 'sine', sync: true, lfoAmnt: 25, fdbk: 30, freq: 800, strPhase: 0, mix: 40})
+    ];
+
+    F.tremolo.presets = [
+        preset('Ducking', {shape: 0, rate: 20, sync: false, smooth: 10, skew: 50, width: 50, phase: 0, stereo: 0}),
+        preset('Four Bar Fade In', {shape: 50, rate: 40, sync: true, smooth: 80, skew: 50, width: 80, phase: 0, stereo: 0}),
+        preset('Gater', {shape: 0, rate: 55, sync: true, smooth: 0, skew: 50, width: 30, phase: 0, stereo: 0}),
+        preset('Simple Fast', {shape: 50, rate: 80, sync: false, smooth: 20, skew: 50, width: 50, phase: 0, stereo: 0}),
+        preset('Simple Stereo', {shape: 50, rate: 50, sync: false, smooth: 20, skew: 50, width: 50, phase: 0, stereo: 60}),
+        preset('Sync Offset', {shape: 50, rate: 40, sync: true, smooth: 20, skew: 50, width: 50, phase: 25, stereo: 0}),
+        preset('Sync Pulse', {shape: 85, rate: 40, sync: true, smooth: 0, skew: 50, width: 20, phase: 0, stereo: 0}),
+        preset('Sync Ramp', {shape: 50, rate: 40, sync: true, smooth: 50, skew: 20, width: 50, phase: 0, stereo: 0}),
+        preset('Wobble Glitch', {shape: 70, rate: 75, sync: false, smooth: 5, skew: 35, width: 40, phase: 10, stereo: 70})
+    ];
+
+    F.wowflutter.presets = [
+        preset('Broken', {wowRate: 60, flutterRate: 70, sync: false, randomRate: 80, wowAmount: 70, flutterAmount: 60, randomAmount: 70}),
+        preset('Chorus', {wowRate: 30, flutterRate: 40, sync: false, randomRate: 20, wowAmount: 45, flutterAmount: 35, randomAmount: 20}),
+        preset('Double Wobble', {wowRate: 50, flutterRate: 55, sync: false, randomRate: 30, wowAmount: 70, flutterAmount: 50, randomAmount: 30}),
+        preset('Faulty Motor', {wowRate: 20, flutterRate: 80, sync: false, randomRate: 90, wowAmount: 40, flutterAmount: 60, randomAmount: 80}),
+        preset('Flanger', {wowRate: 10, flutterRate: 75, sync: false, randomRate: 0, wowAmount: 20, flutterAmount: 70, randomAmount: 0}),
+        preset('No Wobble', {wowRate: 30, flutterRate: 50, sync: false, randomRate: 20, wowAmount: 0, flutterAmount: 0, randomAmount: 0}),
+        preset('Rotary', {wowRate: 70, flutterRate: 40, sync: false, randomRate: 10, wowAmount: 55, flutterAmount: 30, randomAmount: 0}),
+        preset('Scratching', {wowRate: 80, flutterRate: 60, sync: false, randomRate: 100, wowAmount: 90, flutterAmount: 50, randomAmount: 85}),
+        preset('Simple Wobble', {wowRate: 35, flutterRate: 45, sync: false, randomRate: 10, wowAmount: 50, flutterAmount: 30, randomAmount: 0}),
+        preset('Spring', {wowRate: 55, flutterRate: 65, sync: false, randomRate: 25, wowAmount: 60, flutterAmount: 45, randomAmount: 20}),
+        preset('Subtle Fast', {wowRate: 30, flutterRate: 85, sync: false, randomRate: 15, wowAmount: 25, flutterAmount: 35, randomAmount: 10}),
+        preset('Underwater', {wowRate: 25, flutterRate: 25, sync: false, randomRate: 15, wowAmount: 80, flutterAmount: 30, randomAmount: 15}),
+        preset('Very Random', {wowRate: 50, flutterRate: 50, sync: false, randomRate: 100, wowAmount: 50, flutterAmount: 50, randomAmount: 100})
     ];
 })();
 
@@ -16893,17 +17070,21 @@ const EffectDSP = (() => {
         return Math.tanh(v * (1 + a + b) * 0.8) + b * 0.08;
     };
     const mfState = () => ({x1: 0, x2: 0});
-    const mfBiquad = (type, freq, q, sr) => {
+    const mfBiquad = (type, freq, q, sr, gainDb) => {
         const w0 = 2 * Math.PI * Math.min(Math.max(20, freq), sr * 0.45) / sr;
         const cw = Math.cos(w0), sw = Math.sin(w0);
         const alpha = sw / (2 * Math.max(0.1, q));
-        const a0 = 1 + alpha;
+        let a0 = 1 + alpha, a1 = -2 * cw, a2 = 1 - alpha;
         let b0, b1, b2;
         if (type === 'lowpass') { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
         else if (type === 'highpass') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; }
         else if (type === 'bandpass') { b0 = alpha; b1 = 0; b2 = -alpha; }
-        else { b0 = 1 - alpha; b1 = -2 * cw; b2 = 1 + alpha; }
-        return {b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: -2 * cw / a0, a2: (1 - alpha) / a0};
+        else if (type === 'peaking') {
+            const A = Math.pow(10, (Number(gainDb) || 0) / 40);
+            b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A;
+            a0 = 1 + alpha / A; a1 = -2 * cw; a2 = 1 - alpha / A;
+        } else { b0 = 1 - alpha; b1 = -2 * cw; b2 = 1 + alpha; }
+        return {b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0};
     };
     const mfRun = (state, c, x) => {
         const y = c.b0 * x + state.x1;
@@ -17303,6 +17484,275 @@ const EffectDSP = (() => {
                 for (let i = 0; i < frames; i += 1) {
                     outL[i] = inL ? inL[i] : 0;
                     if (outR !== outL) outR[i] = inR ? inR[i] : 0;
+                }
+                return true;
+            }
+            if (this.kind === 'pitcher') {
+                const p = this.p || {};
+                const st = this.st;
+                const keyNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+                if (!st.pitcher) {
+                    const size = 4096;
+                    st.pitcher = {
+                        n: size, l: new Float32Array(size), r: new Float32Array(size), idx: 0, delay: 0,
+                        hist: new Float32Array(1024), detectCount: 0,
+                        ratio: 1, targetRatio: 1, hasPitch: false, lastTarget: null,
+                        formL: mfState(), formR: mfState()
+                    };
+                }
+                const ps = st.pitcher;
+                const N = ps.n;
+                const bypassAll = !!p.bypassSnapping;
+                const pitch = clamp(Number(p.pitch) || 0, -12, 12);
+                const fine = clamp(Number(p.fineTune) || 0, -50, 50);
+                const speed = clamp(Number(p.speed) || 0, 0, 100) / 100;
+                const stability = clamp(Number(p.stability) || 0, 0, 100) / 100;
+                const mix = clamp(Number(p.mix) == null ? 100 : Number(p.mix), 0, 100) / 100;
+                const scale = p.scale || 'chromatic';
+                const keyIndex = Math.max(0, keyNames.indexOf(p.key || 'C'));
+                const baseFreq = clamp(Number(p.baseFreq) || 440, 400, 480);
+                const pitchRef = p.pitchRef || 'leftRight';
+                const speedTime = 0.004 + (1 - speed) * 0.15;
+                const ratioAlpha = 1 - Math.exp(-1 / (Math.max(0.002, speedTime) * sr));
+                const fMode = !!p.fMode;
+                const fShift = clamp(Number(p.fShift) || 0, 0, 100);
+                const formCoef = fMode ? mfBiquad('peaking', 800 + fShift * 6, 1.2, sr, (fShift - 50) / 50 * 6) : null;
+                const hist = ps.hist;
+                hist.copyWithin(0, frames);
+                for (let i = 0; i < frames; i += 1) {
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    hist[hist.length - frames + i] = pitchRef === 'leftChannel' ? l : pitchRef === 'rightChannel' ? r : (l + r) * 0.5;
+                }
+                if (bypassAll) {
+                    ps.targetRatio = Math.pow(2, (pitch + fine / 100) / 12);
+                    ps.lastTarget = null;
+                } else {
+                    ps.detectCount += frames;
+                    if (ps.detectCount >= 1024) {
+                        ps.detectCount = 0;
+                        const s = hist;
+                        const len = s.length;
+                        let energy = 0;
+                        for (let i = 0; i < len; i += 1) energy += s[i] * s[i];
+                        let best = 0, bestLag = 0;
+                        if (energy > 1e-6) {
+                            const minLag = Math.max(2, Math.floor(sr / 1800));
+                            const maxLag = Math.min(len - 2, Math.floor(sr / 50));
+                            for (let lag = minLag; lag <= maxLag; lag += 1) {
+                                let sum = 0;
+                                const upto = len - lag;
+                                for (let i = 0; i < upto; i += 1) sum += s[i] * s[i + lag];
+                                if (sum > best) { best = sum; bestLag = lag; }
+                            }
+                        }
+                        if (bestLag > 0 && best > energy * 0.25) {
+                            const freq = sr / bestLag;
+                            const detected = 69 + 12 * Math.log2(freq / baseFreq);
+                            ps.hasPitch = true;
+                            const nearest = Math.round(detected);
+                            const nearestPc = ((nearest % 12) + 12) % 12;
+                            const byp = p['byp' + nearestPc] === true;
+                            let targetMidi = null;
+                            if (!byp) {
+                                const scaleMap = {minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11], pentatonic: [0, 2, 4, 7, 9], chromatic: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], single: [0]};
+                                const intervals = scaleMap[scale] || scaleMap.chromatic;
+                                const allowed = new Array(12).fill(false);
+                                intervals.forEach(interval => { allowed[(keyIndex + interval) % 12] = true; });
+                                let anySelected = false;
+                                for (let n = 0; n < 12; n += 1) if (p['sel' + n] !== false) anySelected = true;
+                                if (anySelected) {
+                                    for (let n = 0; n < 12; n += 1) if (p['sel' + n] === false) allowed[n] = false;
+                                }
+                                let found = null, foundDist = 1e9;
+                                const center = Math.round(detected);
+                                for (let offset = -6; offset <= 6; offset += 1) {
+                                    const candidate = center + offset;
+                                    const candidatePc = ((candidate % 12) + 12) % 12;
+                                    if (!allowed[candidatePc]) continue;
+                                    const dist = Math.abs(candidate - detected);
+                                    if (dist < foundDist) { foundDist = dist; found = candidate; }
+                                }
+                                if (found != null) targetMidi = found;
+                            }
+                            if (targetMidi != null) {
+                                if (ps.lastTarget != null && Math.abs(targetMidi - ps.lastTarget) < 0.5 + stability * 0.4) targetMidi = ps.lastTarget;
+                                ps.lastTarget = targetMidi;
+                                ps.targetRatio = Math.pow(2, (targetMidi + pitch + fine / 100 - detected) / 12);
+                            } else {
+                                ps.lastTarget = null;
+                                ps.targetRatio = Math.pow(2, (pitch + fine / 100) / 12);
+                            }
+                        } else {
+                            ps.hasPitch = false;
+                            ps.targetRatio = Math.pow(2, (pitch + fine / 100) / 12);
+                        }
+                    }
+                }
+                const readInterp = (buf, pos) => {
+                    const i0 = Math.floor(pos) % N;
+                    const i1 = (i0 + 1) % N;
+                    const frac = pos - Math.floor(pos);
+                    return buf[i0] * (1 - frac) + buf[i1] * frac;
+                };
+                for (let i = 0; i < frames; i += 1) {
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    ps.ratio += (ps.targetRatio - ps.ratio) * ratioAlpha;
+                    ps.idx = (ps.idx + 1) % N;
+                    ps.l[ps.idx] = l; ps.r[ps.idx] = r;
+                    let wetL, wetR;
+                    if (Math.abs(ps.ratio - 1) < 0.002) {
+                        wetL = l; wetR = r;
+                    } else {
+                        ps.delay += 1 - ps.ratio;
+                        if (ps.delay >= N) ps.delay -= N;
+                        if (ps.delay < 0) ps.delay += N;
+                        const p1 = ps.delay;
+                        let p2 = p1 + N / 2;
+                        if (p2 >= N) p2 -= N;
+                        const w1 = 1 - Math.abs(2 * p1 / N - 1);
+                        const w2 = 1 - w1;
+                        wetL = readInterp(ps.l, (ps.idx - p1 + N) % N) * w1 + readInterp(ps.l, (ps.idx - p2 + N) % N) * w2;
+                        wetR = readInterp(ps.r, (ps.idx - p1 + N) % N) * w1 + readInterp(ps.r, (ps.idx - p2 + N) % N) * w2;
+                    }
+                    if (formCoef) {
+                        wetL = mfRun(ps.formL, formCoef, wetL);
+                        wetR = mfRun(ps.formR, formCoef, wetR);
+                    }
+                    outL[i] = l * (1 - mix) + wetL * mix;
+                    if (outR !== outL) outR[i] = r * (1 - mix) + wetR * mix;
+                }
+                return true;
+            }
+            if (this.kind === 'phaser') {
+                const p = this.p || {};
+                const st = this.st;
+                if (!st.phaser) {
+                    st.phaser = {l: [mfState(), mfState(), mfState(), mfState()], r: [mfState(), mfState(), mfState(), mfState()], lastL: 0, lastR: 0};
+                }
+                const state = st.phaser;
+                const rateMap = {'1/4': 1, '3/8': 1.5, '1/2': 2, '3/4': 3, '1/1': 4, '2/1': 8, '4/1': 16, '8/1': 32, '16/1': 64, '1Bar': 4, '2Bars': 8, '4Bars': 16, '8Bars': 32, '16Bars': 64};
+                const cycle = rateMap[p.lfoRate] || 2;
+                const bpm = this.bpm || 120;
+                const tr = this.transport || {anchorTime: 0, anchorBeat: 0};
+                const time = currentFrame / sr;
+                const beat = (tr.anchorBeat || 0) + ((time - (tr.anchorTime || 0)) * bpm / 60);
+                const phase = p.sync ? ((beat / cycle) % 1 + 1) % 1 : ((time * 2 / cycle) % 1 + 1) % 1;
+                const u = (phase + clamp(Number(p.strPhase) || 0, 0, 100) / 100) % 1;
+                let wave = Math.sin(u * Math.PI * 2);
+                if (p.lfoShape === 'saw') wave = u * 2 - 1;
+                else if (p.lfoShape === 'sqr') wave = u < 0.5 ? 1 : -1;
+                const amount = clamp(Number(p.lfoAmnt) || 0, 0, 100) / 100;
+                const base = clamp(Number(p.freq) || 800, 20, 20000);
+                const frequency = clamp(base * Math.pow(2, wave * amount * 2), 20, 20000);
+                const coefficient = mfBiquad('allpass', frequency, 0.8, sr);
+                const feedback = clamp(Number(p.fdbk) || 0, 0, 100) / 100 * 0.85;
+                const mix = clamp(Number(p.mix) || 0, 0, 100) / 100;
+                for (let i = 0; i < frames; i += 1) {
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    let wl = l + state.lastL * feedback;
+                    for (let j = 0; j < 4; j += 1) wl = mfRun(state.l[j], coefficient, wl);
+                    state.lastL = wl;
+                    let wr = r + state.lastR * feedback;
+                    for (let j = 0; j < 4; j += 1) wr = mfRun(state.r[j], coefficient, wr);
+                    state.lastR = wr;
+                    outL[i] = l * (1 - mix) + wl * mix;
+                    if (outR !== outL) outR[i] = r * (1 - mix) + wr * mix;
+                }
+                return true;
+            }
+            if (this.kind === 'tremolo') {
+                const p = this.p || {};
+                const st = this.st;
+                if (!st.tremolo) st.tremolo = {phase: 0, lpL: 0.5, lpR: 0.5};
+                const state = st.tremolo;
+                const bpm = this.bpm || 120;
+                const rate = clamp(Number(p.rate) || 0, 0, 100) / 100;
+                let increment;
+                if (p.sync) {
+                    const beats = 16 * Math.pow(0.015625, rate);
+                    increment = (bpm / 60) / (beats * sr);
+                } else {
+                    increment = (0.1 * Math.pow(200, rate)) / sr;
+                }
+                const shape = clamp(Number(p.shape) || 0, 0, 100) / 100;
+                const smooth = clamp(Number(p.smooth) || 0, 0, 100) / 100;
+                const skew = clamp(Number(p.skew) == null ? 50 : Number(p.skew), 0, 100) / 100;
+                const width = clamp(Number(p.width) == null ? 50 : Number(p.width), 0, 100) / 100;
+                const phaseOffset = clamp(Number(p.phase) || 0, 0, 100) / 100;
+                const stereo = clamp(Number(p.stereo) || 0, 0, 100) / 100;
+                const duty = 0.05 + width * 0.9;
+                const smoothCoef = smooth <= 0.001 ? 1 : 1 - Math.exp(-1 / (smooth * 0.04 * sr));
+                const skewAmount = (skew - 0.5) * 2;
+                const warp = value => {
+                    const x = ((value % 1) + 1) % 1;
+                    return skewAmount >= 0 ? Math.pow(x, 1 + skewAmount * 2) : 1 - Math.pow(1 - x, 1 + (-skewAmount) * 2);
+                };
+                for (let i = 0; i < frames; i += 1) {
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    const uL = warp(state.phase + phaseOffset);
+                    const uR = warp(state.phase + phaseOffset + stereo * 0.5);
+                    const squareL = uL < duty ? 1 : 0, squareR = uR < duty ? 1 : 0;
+                    const sineL = 0.5 - 0.5 * Math.cos(uL * Math.PI * 2), sineR = 0.5 - 0.5 * Math.cos(uR * Math.PI * 2);
+                    const pulseL = uL < duty * 0.5 ? 1 : 0, pulseR = uR < duty * 0.5 ? 1 : 0;
+                    const vL = shape < 0.5 ? squareL * (1 - shape * 2) + sineL * shape * 2 : sineL * (1 - (shape - 0.5) * 2) + pulseL * (shape - 0.5) * 2;
+                    const vR = shape < 0.5 ? squareR * (1 - shape * 2) + sineR * shape * 2 : sineR * (1 - (shape - 0.5) * 2) + pulseR * (shape - 0.5) * 2;
+                    state.lpL += (vL - state.lpL) * smoothCoef;
+                    state.lpR += (vR - state.lpR) * smoothCoef;
+                    outL[i] = l * state.lpL;
+                    if (outR !== outL) outR[i] = r * state.lpR;
+                    state.phase = (state.phase + increment) % 1;
+                }
+                return true;
+            }
+            if (this.kind === 'wowflutter') {
+                const p = this.p || {};
+                const st = this.st;
+                if (!st.wowflutter) {
+                    const size = Math.ceil(sr * 0.055) + 8;
+                    st.wowflutter = {
+                        n: size, idx: 0, l: new Float32Array(size), r: new Float32Array(size),
+                        wowPhase: 0, flutterPhase: 0, rndPhase: 0, rndTarget: 0, rndValue: 0, rng: 2463534242
+                    };
+                }
+                const state = st.wowflutter;
+                const bpm = this.bpm || 120;
+                const wowRate = clamp(Number(p.wowRate) || 0, 0, 100) / 100;
+                const flutterRate = clamp(Number(p.flutterRate) || 0, 0, 100) / 100;
+                const randomRate = clamp(Number(p.randomRate) || 0, 0, 100) / 100;
+                const wowAmount = clamp(Number(p.wowAmount) || 0, 0, 100) / 100;
+                const flutterAmount = clamp(Number(p.flutterAmount) || 0, 0, 100) / 100;
+                const randomAmount = clamp(Number(p.randomAmount) || 0, 0, 100) / 100;
+                const wowHz = p.sync ? (bpm / 60) * (0.1 + wowRate * 2) : (0.1 + wowRate * 5.9);
+                const flutterHz = p.sync ? (bpm / 60) * (1 + flutterRate * 8) : (6 + flutterRate * 24);
+                const randomHz = p.sync ? (bpm / 60) * (0.05 + randomRate * 1.5) : (0.1 + randomRate * 6);
+                const rndSmooth = 1 - Math.exp(-1 / (0.006 * sr));
+                for (let i = 0; i < frames; i += 1) {
+                    state.wowPhase = (state.wowPhase + wowHz / sr) % 1;
+                    state.flutterPhase = (state.flutterPhase + flutterHz / sr) % 1;
+                    state.rndPhase += randomHz / sr;
+                    if (state.rndPhase >= 1) {
+                        state.rndPhase -= 1;
+                        state.rng = (state.rng * 1664525 + 1013904223) >>> 0;
+                        state.rndTarget = state.rng / 4294967295 * 2 - 1;
+                    }
+                    state.rndValue += (state.rndTarget - state.rndValue) * rndSmooth;
+                    const wow = Math.sin(state.wowPhase * Math.PI * 2) * wowAmount;
+                    const flutter = Math.sin(state.flutterPhase * Math.PI * 2) * flutterAmount;
+                    const random = state.rndValue * randomAmount * (wowAmount > 0.001 ? 1 : 0);
+                    const delay = clamp(0.02 + wow * 0.005 + flutter * 0.0012 + random * 0.002, 0.001, 0.05);
+                    const readPos = (state.idx - delay * sr + state.n) % state.n;
+                    const i0 = Math.floor(readPos), frac = readPos - i0, i1 = (i0 + 1) % state.n;
+                    const l = inL ? inL[i] : 0;
+                    const r = inR ? inR[i] : 0;
+                    state.l[state.idx] = l;
+                    state.r[state.idx] = r;
+                    outL[i] = state.l[i0] * (1 - frac) + state.l[i1] * frac;
+                    if (outR !== outL) outR[i] = state.r[i0] * (1 - frac) + state.r[i1] * frac;
+                    state.idx = (state.idx + 1) % state.n;
                 }
                 return true;
             }
@@ -17834,6 +18284,11 @@ const EffectDSP = (() => {
             }
         };
     };
+    const buildPassThrough = ac => {
+        const input = makeGain(ac, 1), output = makeGain(ac, 1);
+        input.connect(output);
+        return {input, output, apply() { }, dispose() { [input, output].forEach(node => { try { node.disconnect(); } catch (error) { } }); }};
+    };
     const build = (ac, fx, bpm) => {
         if (!fx) return null;
         if (fx.type === 'reverb' || fx.type === 'reverb2') return buildReverb(ac, fx);
@@ -17852,6 +18307,11 @@ const EffectDSP = (() => {
         if (fx.type === 'chorus') return buildChorus(ac, fx);
         if (fx.type === 'spacer') { const spacer = buildWorklet(ac, fx, bpm); return spacer || buildFallbackWorklet(ac, fx); }
         if (fx.type === 'multifx') { const multi = buildWorklet(ac, fx, bpm); return multi || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'phaser') { const ph = buildWorklet(ac, fx, bpm); return ph || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'pitcher') { const pi = buildWorklet(ac, fx, bpm); return pi || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'tremolo') { const tr = buildWorklet(ac, fx, bpm); return tr || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'wowflutter') { const wf = buildWorklet(ac, fx, bpm); return wf || buildFallbackWorklet(ac, fx); }
+        if (fx.type === 'tuner') return buildPassThrough(ac);
         const worklet = buildWorklet(ac, fx, bpm);
         return worklet || buildFallbackWorklet(ac, fx);
     };
@@ -24291,6 +24751,124 @@ const Panels = (() => {
         }
         ctx.stroke();
     };
+    const waveNotes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const renderWaveCurve = (ui, spec, control, params) => {
+        const canvas = el('canvas', {class: 'gmw-wavecurve'});
+        const wrap = el('div', {class: 'gmw-pdisplay gmw-wavepanel' + (control.mode === 'tremolo' ? ' has-markers' : '')}, [canvas]);
+        if (control.mode === 'tremolo') {
+            wrap.append(el('span', {class: 'gmw-wavemax', text: 'Max'}), el('span', {class: 'gmw-wavemin', text: 'Min'}));
+        } else {
+            wrap.append(el('span', {class: 'gmw-wavelabel', text: tlabel(ui, control.label || '抖动曲线')}));
+        }
+        try {
+            const ctx = canvas.getContext('2d');
+            const w = 320, h = 92;
+            canvas.width = w; canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+            ctx.fillStyle = 'rgba(0,0,0,.12)';
+            ctx.fillRect(0, 0, w, h);
+            ctx.strokeStyle = 'rgba(255,255,255,.10)';
+            ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+            if (control.mode === 'tremolo') {
+                const shape = Math.max(0, Math.min(100, Number(params.shape) || 0)) / 100;
+                const smooth = Math.max(0, Math.min(100, Number(params.smooth) || 0)) / 100;
+                const skew = Math.max(0, Math.min(100, Number(params.skew) == null ? 50 : Number(params.skew))) / 100;
+                const width = Math.max(0, Math.min(100, Number(params.width) == null ? 50 : Number(params.width))) / 100;
+                const phase = Math.max(0, Math.min(100, Number(params.phase) || 0)) / 100;
+                const duty = 0.05 + width * 0.9;
+                ctx.strokeStyle = 'rgba(110,190,255,.9)';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                let smoothed = 0.5;
+                for (let i = 0; i <= w; i += 1) {
+                    let u = (i / w + phase) % 1;
+                    const skewAmount = (skew - 0.5) * 2;
+                    if (skewAmount >= 0) u = Math.pow(u, 1 + skewAmount * 2);
+                    else u = 1 - Math.pow(1 - u, 1 + (-skewAmount) * 2);
+                    const square = u < duty ? 1 : 0;
+                    const sine = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+                    const pulse = u < duty * 0.5 ? 1 : 0;
+                    let value = shape < 0.5 ? square * (1 - shape * 2) + sine * shape * 2 : sine * (1 - (shape - 0.5) * 2) + pulse * (shape - 0.5) * 2;
+                    smoothed += (value - smoothed) * (1 - smooth * 0.92);
+                    const y = h - 8 - smoothed * (h - 16);
+                    if (i === 0) ctx.moveTo(i, y); else ctx.lineTo(i, y);
+                }
+                ctx.stroke();
+            } else {
+                const lines = [
+                    {color: 'rgba(110,190,255,.9)', key: 'wowAmount', rate: 0.15 + (Number(params.wowRate) || 0) / 100 * 0.35, phase: 0},
+                    {color: 'rgba(255,180,100,.85)', key: 'flutterAmount', rate: 3 + (Number(params.flutterRate) || 0) / 100 * 6, phase: 0.2},
+                    {color: 'rgba(180,130,255,.8)', key: 'randomAmount', rate: 0.4 + (Number(params.randomRate) || 0) / 100 * 1.6, phase: 0.6}
+                ];
+                lines.forEach(line => {
+                    const amount = Math.max(0, Math.min(100, Number(params[line.key]) || 0)) / 100;
+                    ctx.strokeStyle = line.color;
+                    ctx.lineWidth = 1.4;
+                    ctx.beginPath();
+                    for (let i = 0; i <= w; i += 1) {
+                        const u = i / w;
+                        let v = Math.sin((u * line.rate + line.phase) * Math.PI * 2);
+                        if (line.key === 'randomAmount') v = Math.sin((u * line.rate + line.phase) * Math.PI * 2) * 0.6 + Math.sin((u * line.rate * 2.7 + line.phase) * Math.PI * 2) * 0.35;
+                        const y = h / 2 - v * amount * (h / 2 - 10);
+                        if (i === 0) ctx.moveTo(i, y); else ctx.lineTo(i, y);
+                    }
+                    ctx.stroke();
+                });
+            }
+        } catch (error) { /* fake canvas */ }
+        return wrap;
+    };
+    const renderTunerDisplay = (ui, control, params) => {
+        const visual = params.visual || 'basic';
+        const wrap = el('div', {class: 'gmw-pdisplay gmw-tuner-display ' + visual});
+        wrap.append(el('div', {class: 'gmw-tuner-readout'}, [
+            el('span', {class: 'gmw-tuner-hz', text: '-- Hz'}),
+            el('span', {class: 'gmw-tuner-cent', text: '-- cent'})
+        ]));
+        wrap.append(el('div', {class: 'gmw-tuner-wait', text: tui(ui, '等待输入')}));
+        wrap.append(el('div', {class: 'gmw-tuner-meter'}, [el('i', {class: 'gmw-tuner-pointer'})]));
+        if (visual === 'strobe') {
+            const dots = el('div', {class: 'gmw-tuner-dots'});
+            for (let i = 0; i < 9; i += 1) dots.append(el('span', {class: i === 4 ? 'on' : ''}));
+            wrap.append(dots);
+        } else if (visual === 'orbit') {
+            const ring = el('div', {class: 'gmw-tuner-orbit'});
+            ['C', 'E', 'G', 'B'].forEach((note, index) => ring.append(el('span', {class: index === 0 ? 'on' : '', text: note})));
+            wrap.append(ring);
+        }
+        return wrap;
+    };
+    const renderNoteButtons = (ui, control, params) => {
+        const holder = el('div', {class: 'gmw-note-section'});
+        if (control.label) holder.append(el('div', {class: 'gmw-pgroup-title', text: tlabel(ui, control.label)}));
+        const row = el('div', {class: 'gmw-note-buttons'});
+        waveNotes.forEach((note, index) => {
+            const key = 'sel' + index;
+            const on = params[key] !== false;
+            row.append(el('button', {
+                class: 'gmw-note-btn' + (on ? ' on' : ''), text: note,
+                onclick: () => { params[key] = !on; ui.liveMix(); ui.commit(); ui.renderFx(); }
+            }));
+        });
+        holder.append(row);
+        return holder;
+    };
+    const renderNoteToggles = (ui, control, params) => {
+        const holder = el('div', {class: 'gmw-note-section'});
+        if (control.label) holder.append(el('div', {class: 'gmw-pgroup-title', text: tlabel(ui, control.label)}));
+        const row = el('div', {class: 'gmw-note-bypass-grid'});
+        waveNotes.forEach((note, index) => {
+            const key = 'byp' + index;
+            const on = params[key] === true;
+            row.append(el('button', {
+                class: 'gmw-note-bypass' + (on ? ' on' : ''),
+                text: note + ' BYP ' + tui(ui, on ? '是' : '否'),
+                onclick: () => { params[key] = !on; ui.liveMix(); ui.commit(); ui.renderFx(); }
+            }));
+        });
+        holder.append(row);
+        return holder;
+    };
     const spacerPhaseValue = (params, key) => {
         const p = params || {};
         const mode = p.mode || 'standard';
@@ -24382,6 +24960,22 @@ const Panels = (() => {
                 holder.append(renderPhaseMeter(ui, control, params));
                 return;
             }
+            if (control.type === 'wavecurve') {
+                holder.append(renderWaveCurve(ui, spec, control, params));
+                return;
+            }
+            if (control.type === 'tunerdisplay') {
+                holder.append(renderTunerDisplay(ui, control, params));
+                return;
+            }
+            if (control.type === 'notebuttons') {
+                holder.append(renderNoteButtons(ui, control, params));
+                return;
+            }
+            if (control.type === 'notetoggles') {
+                holder.append(renderNoteToggles(ui, control, params));
+                return;
+            }
             if (control.type === 'vectorscope') {
                 holder.append(renderVectorscope(ui, control, params));
                 return;
@@ -24431,7 +25025,7 @@ const Panels = (() => {
                         valueText.textContent = fmtNumber(control, v, ui);
                         ui.liveMix();
                     },
-                    onchange: () => { ui.commit(); if (spec && (spec.id === 'spacer' || spec.id === 'spreader')) ui.renderFx(); }
+                    onchange: () => { ui.commit(); if (spec && (spec.id === 'spacer' || spec.id === 'spreader' || spec.id === 'tremolo' || spec.id === 'wowflutter' || spec.id === 'tuner')) ui.renderFx(); }
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
                     el('span', {class: 'gmw-plabel', text: tlabel(ui, control.label)}), range, valueText
@@ -25566,6 +26160,25 @@ const UI = (() => {
 .gmw-pgraph { width:100%; height:72px; display:block; border-radius:4px; }
 .gmw-menu-heading { padding:7px 10px 2px; font-size:10px; font-weight:600; letter-spacing:.04em; color:var(--gmw-dim); text-transform:uppercase; }
 .gmw-eqgraph { width:100%; height:96px; display:block; border-radius:4px; cursor:pointer; }
+.gmw-wavepanel { position:relative; padding:4px 6px 6px; }
+.gmw-wavecurve { width:100%; height:92px; display:block; border-radius:4px; }
+.gmw-wavemax, .gmw-wavemin { position:absolute; right:10px; font-size:9px; color:var(--gmw-dim); pointer-events:none; }
+.gmw-wavemax { top:7px; } .gmw-wavemin { bottom:9px; }
+.gmw-wavelabel { position:absolute; left:10px; top:7px; font-size:9px; color:var(--gmw-dim); }
+.gmw-tuner-display { padding:8px; align-items:stretch; gap:7px; }
+.gmw-tuner-readout { display:flex; justify-content:space-between; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+.gmw-tuner-wait { text-align:center; font-size:11px; color:var(--gmw-dim); }
+.gmw-tuner-meter { position:relative; height:10px; border-radius:5px; background:rgba(255,255,255,.08); }
+.gmw-tuner-pointer { position:absolute; left:50%; top:-3px; width:2px; height:16px; background:var(--gmw-accent); transform:translateX(-50%); }
+.gmw-tuner-dots { display:flex; justify-content:center; gap:5px; }
+.gmw-tuner-dots span { width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,.15); }
+.gmw-tuner-dots span.on { background:var(--gmw-accent); }
+.gmw-tuner-orbit { display:flex; justify-content:center; gap:12px; font-size:10px; color:var(--gmw-dim); }
+.gmw-tuner-orbit span.on { color:var(--gmw-accent); font-weight:700; }
+.gmw-note-section { display:flex; flex-direction:column; gap:4px; }
+.gmw-note-buttons, .gmw-note-bypass-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; }
+.gmw-note-btn, .gmw-note-bypass { min-width:0; padding:5px 2px; border-radius:4px; border:1px solid var(--gmw-line); background:transparent; color:var(--gmw-dim); font-size:10px; }
+.gmw-note-btn.on, .gmw-note-bypass.on { color:#08121f; background:var(--gmw-accent); border-color:transparent; font-weight:700; }
 .gmw-phasebar { display:block; min-width:0; height:8px; border-radius:4px; background:var(--gmw-line); overflow:hidden; }
 .gmw-phasebar i { display:block; height:100%; width:0%; background:var(--gmw-accent); border-radius:4px; }
 .gmw-vectorscope { width:100%; height:150px; display:block; border-radius:4px; }
