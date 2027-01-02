@@ -11,7 +11,7 @@ import {useEffect, useRef, useState} from 'react';
 import {TourSteps} from '@/tour/Tour';
 import type {TourStep} from '@/tour/steps';
 import {tm} from '@/i18n';
-import {getSettings} from '@/settings';
+import {getSettings, onSettingsChanged} from '@/settings';
 import {createFile, currentFiles, readFileById, ROOT_PLACE, writeFileBytesById} from '@/files/gandiFiles';
 import {assetUrl} from '@/embed/assetBase';
 import {uploadSound} from '@/vm/upload';
@@ -109,9 +109,9 @@ const musicGuide = (root: HTMLElement, ui: WorkshopInstance): TourStep[] => {
             }},
         {id: 'tempo', title: tm('调整速度和录音'), body: tm('上下拖动 BPM 改变速度。需要录入演奏时，打开 REC 再弹底部键盘，结束时再点 REC。'), targets: spot('.gmw-transport')},
         {id: 'edit', title: tm('整理乐段'), body: tm('拖动乐段可以移动它。复制后右键或长按空白处粘贴；要切片或合并，打开乐段菜单里的「更多」。'), targets: spot('.gmw-surface')},
-        {id: 'fx', title: tm('给旋律加一点空间'), body: tm('点右侧箭头打开 FX，在「添加模块」里选混响。多窗口模式下，每条轨道都可以有自己的 FX 窗口。'), targets: spot('.gmw-edge-fx')},
+        {id: 'fx', title: tm('给旋律加一点空间'), body: tm('点右侧箭头打开 FX，在「添加模块」里选混响。效果链从上到下依次处理；长按模块标题后，卡片会跟随手指或鼠标移动，松开时按落点调整顺序；拖到另一条轨道的 FX 窗口会复制一份并放在链尾。点电源图标启用或旁通模块。'), targets: spot('.gmw-edge-fx')},
         {id: 'automation', title: tm('让参数跟着音乐变化'), body: tm('先调一下 FX 旋钮，再从轨道菜单新建自动化。进入自动化乐段后，点按加点，拖动绘制曲线，电脑按 Shift 拖动、触屏长按拖动可框选。')},
-        {id: 'windows', title: tm('一边编曲，一边混音'), body: tm('在「设置 → 通用 → 音乐编辑器Plus」选择多窗口模式。播放栏的「⋯」可以拆出钢琴，不同轨道也可以各开一个 FX 窗口。')},
+        {id: 'windows', title: tm('一边编曲，一边混音'), body: tm('在「设置 → 通用 → 音乐编辑器Plus」选择多窗口模式。播放栏的「⋯」可以拆出钢琴，不同轨道也可以各开一个 FX 窗口；FX 窗口之间可以直接拖动复制效果。')},
         {id: 'save', title: tm('把乐曲留在作品里'), body: tm('点击高亮的项目菜单继续。在「工程」里填写曲名并保存。「另存」可导出 ZIP 备份或 WAV 音频。'), targets: spot('.gmw-project-btn'), advanceOnClick: true},
         {id: 'done', title: tm('轮到你了'), body: tm('想从一首完整的歌开始？先保存当前工程，再选「工程 → 模板 → 圣诞夜的小邮车」。在「关于」里可以重看本教程。')}
     ];
@@ -152,6 +152,12 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
     }, [active, ready]);
 
     useEffect(() => {
+        const off = onSettingsChanged(() => {
+            try { uiRef.current?.refreshFxLabels?.(); } catch { /* 插件尚未初始化 */ }
+        });
+        return off;
+    }, []);
+    useEffect(() => {
         if (active) return;
         // 隐藏时停掉 Plus 的播放，并把焦点还给当前标签页。
         try {
@@ -187,7 +193,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                     restoredSamples = cached.samples;
                 } catch { /* 坏草稿退回空白，不继承原文件绑定。 */ }
             }
-            const ui = new gmw.UI.Workshop({inputMode: () => getSettings().musicPlusInput, host: hostRef.current, project: initial});
+            const ui = new gmw.UI.Workshop({inputMode: () => getSettings().musicPlusInput, flmDescriptions: () => getSettings().musicPlusFlmDescriptions, host: hostRef.current, project: initial});
             ui.engine.replaceProjectSamples(restoredSamples);
             uiRef.current = ui;
             fileIdRef.current = restoredFileId;
