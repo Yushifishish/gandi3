@@ -18,7 +18,7 @@ muted.mute = true;
 muted.notes = other.notes = [Model.makeNote(65, 2, 1, 0.8)];
 muted.automation = other.automation = [{target: 'vol', points: [{beat: 2, value: 0}, {beat: 3, value: 1}]}];
 lead.solo = true;
-[lead, muted, other].forEach(track => { track.fx = track.fx.filter(fx => fx.type === 'source'); });
+[lead, muted, other].forEach(track => { track.fx = []; });
 
 const automation = [];
 const sourceStarts = [];
@@ -94,7 +94,7 @@ const stemOtherFx = Model.addTrack(stemProject, {name: 'stem other fx', type: 'e
 stemSource.routeTo = stemFx.id;
 stemSource.sends = [{targetId: stemOtherFx.id, amount: 0.2, on: false}];
 stemSource.notes = [Model.makeNote(60, 0, 1, 0.8)];
-stemSource.fx = stemSource.fx.filter(fx => fx.type === 'source');
+stemSource.fx = [];
 stemFx.fx = [];
 const stemTracks = Engine.renderTracks(stemProject, stemSource.id);
 assert.deepEqual(Array.from(stemTracks, track => track.id), [stemSource.id, stemFx.id]);
@@ -160,60 +160,41 @@ const pcmOff = Model.addTrack(pcmProject, {name: 'pcm off', type: 'effect'});
 pcmSource.routeTo = pcmEffect.id;
 pcmSource.sends = [{targetId: pcmOff.id, amount: 0.2, on: false}];
 pcmSource.audio = [{sampleId: 'pcm sample', start: 0, dur: 1, gain: 1}];
-pcmSource.fx = pcmSource.fx.filter(fx => fx.type === 'source');
+pcmSource.fx = [];
 pcmEffect.fx = [];
 pcmOff.fx = [];
 engine.buffers.set('pcm sample', {duration: 1, numberOfChannels: 1, length: 1000, sampleRate: 1000, getChannelData: () => new Float32Array(1000)});
 engine.currentBpm = 60;
 const pcm = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
 assert.ok(pcm.getChannelData(0)[0] > 0, 'onlyTrackId stem keeps its downstream effect chain and is not silent');
-Model.setSource(pcmSource, false);
-const silentRemovedSource = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
-assert.equal(silentRemovedSource.getChannelData(0)[0], 0, 'removing source makes an audio track offline render silent');
-Model.setSource(pcmSource, true);
-const restoredSource = await engine.render(pcmProject, {fromBeat: 0, toBeat: 1, tail: 0, onlyTrackId: pcmSource.id, sampleRate: 1000});
-assert.ok(restoredSource.getChannelData(0)[0] > 0, 're-adding source restores offline signal flow');
 assert.deepEqual(Array.from(Engine.renderTracks(pcmProject, pcmSource.id), track => track.id), [pcmSource.id, pcmEffect.id], 'disabled sends do not join the stem chain');
 
-// A source is the first FX module and is required by every sound-producing track.
+// New tracks default to the DW sampler; effect modules live in the FX chain.
 const sourceProject = Model.createProject({bpm: 60, bars: 2});
-const sourceTrack = Model.addTrack(sourceProject, {name: 'removable source'});
-assert.equal(sourceTrack.fx[0].type, 'source');
-assert.equal(Model.hasSource(sourceTrack), true);
-assert.equal(sourceTrack.fx.length, 1, 'new tracks do not receive other default effects');
+const sourceTrack = Model.addTrack(sourceProject, {name: 'DW source track'});
+assert.equal(sourceTrack.source.kind, 'dw');
+assert.equal(sourceTrack.fx.length, 0, 'new tracks do not receive default FX modules');
 sourceTrack.notes = [Model.makeNote(60, 0, 1, 0.8)];
 const sourceNotes = [];
 const originalVoice = engine.voice;
 engine.voice = (track, note) => sourceNotes.push(track.id);
 await engine.render(sourceProject, {fromBeat: 0, toBeat: 1, tail: 0, sampleRate: 1000});
 assert.deepEqual(sourceNotes, [sourceTrack.id]);
-Model.setSource(sourceTrack, false);
-assert.equal(sourceTrack.fx.length, 0);
-assert.equal(Model.serialize(sourceProject).includes('\"source\":null'), true, 'removed source state is serialized explicitly');
-assert.equal(Model.deserialize(Model.serialize(sourceProject)).tracks[0].fx.length, 0, 'removed source does not return after reopen');
-sourceNotes.length = 0;
-await engine.render(sourceProject, {fromBeat: 0, toBeat: 1, tail: 0, sampleRate: 1000});
-assert.deepEqual(sourceNotes, [], 'removing source prevents note scheduling in the offline renderer');
-const originalBuffers = engine.buffers;
-engine.buffers.set('removed-source-audio', {duration: 1, numberOfChannels: 1, length: 1000, sampleRate: 1000, getChannelData: () => new Float32Array(1000)});
-sourceTrack.audio = [{sampleId: 'removed-source-audio', start: 0, dur: 1, gain: 1}];
-await engine.render(sourceProject, {fromBeat: 0, toBeat: 1, tail: 0, sampleRate: 1000});
-assert.deepEqual(sourceNotes, [], 'removed source also suppresses audio-clip scheduling');
-Model.setSource(sourceTrack, true);
-assert.equal(sourceTrack.fx[0].type, 'source', 'source can be reinserted at the start of the FX chain');
-sourceTrack.audio = [];
 engine.voice = originalVoice;
-for (const track of sourceProject.tracks) {
-    const saved = Model.serialize(sourceProject);
-    assert.equal(Model.deserialize(saved).tracks[0].fx[0].type, 'source', 'source FX survives project round trip');
-}
-const noSourceLegacy = JSON.parse(Model.serialize(sourceProject));
-noSourceLegacy.project.tracks[0].fx = [];
-noSourceLegacy.project.tracks[0].source = null;
-assert.equal(Model.deserialize(JSON.stringify(noSourceLegacy)).tracks[0].fx.length, 0, 'explicitly removed legacy source stays removed');
-assert.equal(Model.createTrack({type: 'effect'}).fx.length, 0, 'AUX buses do not contain an instrument source');
-assert.equal(Model.createProject().master.fx.length, 0, 'MASTER has no source and no default effects');
-engine.buffers = originalBuffers;
+const roundTrip = Model.deserialize(Model.serialize(sourceProject));
+assert.equal(roundTrip.tracks[0].source.kind, 'dw', 'DW source survives save/load');
+sourceTrack.source = {kind: 'legacy', preset: 'piano', on: true, params: {}};
+sourceTrack.inst = 'piano';
+const legacyTrip = Model.deserialize(Model.serialize(sourceProject));
+assert.equal(legacyTrip.tracks[0].source.kind, 'legacy');
+assert.equal(legacyTrip.tracks[0].source.preset, 'piano', 'MEP built-in instrument selection survives save/load');
+assert.equal(Model.createTrack({type: 'effect'}).fx.length, 0, 'AUX buses do not contain default FX modules');
+assert.equal(Model.createProject().master.fx.length, 0, 'MASTER has no default effects');
+const noSourcePayload = JSON.parse(Model.serialize(sourceProject));
+delete noSourcePayload.project.tracks[0].source;
+const migrated = Model.deserialize(JSON.stringify(noSourcePayload));
+assert.equal(migrated.tracks[0].source.kind, 'legacy', 'legacy project without source falls back to its instrument');
+assert.equal(migrated.tracks[0].source.preset, 'piano');
 
 // Writer/reader round trip, plus bounded failures on truncated files and records.
 const bytes = Uint8Array.from(Midi.write(project));
