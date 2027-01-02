@@ -24607,6 +24607,51 @@ const Panels = (() => {
         });
         return button;
     };
+    const makeFxDragGhost = card => {
+        const rect = card.getBoundingClientRect();
+        const wrapper = el('div', {class: 'gmw gmw-fx-ghost'});
+        const root = card.closest && card.closest('.gmw');
+        if (root && root.style) {
+            ['--gmw-panel', '--gmw-text', '--gmw-dim', '--gmw-line', '--gmw-accent', '--gmw-bg', '--gmw-input', '--gmw-btn', '--gmw-keyboard'].forEach(name => {
+                const value = root.style.getPropertyValue(name);
+                if (value) wrapper.style.setProperty(name, value);
+            });
+        }
+        const clone = card.cloneNode(true);
+        clone.classList.remove('dragging');
+        clone.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+        const sources = card.querySelectorAll('input, select, textarea');
+        const targets = clone.querySelectorAll('input, select, textarea');
+        sources.forEach((source, index) => {
+            const target = targets[index];
+            if (!target) return;
+            try {
+                if (source.tagName === 'INPUT') {
+                    if (source.type === 'checkbox' || source.type === 'radio') target.checked = source.checked;
+                    else target.value = source.value;
+                } else {
+                    target.value = source.value;
+                }
+            } catch (error) { }
+        });
+        const sourceCanvases = card.querySelectorAll('canvas');
+        const targetCanvases = clone.querySelectorAll('canvas');
+        sourceCanvases.forEach((source, index) => {
+            const target = targetCanvases[index];
+            if (!target) return;
+            try {
+                target.width = source.width;
+                target.height = source.height;
+                const ctx = target.getContext('2d');
+                if (ctx) ctx.drawImage(source, 0, 0);
+            } catch (error) { }
+        });
+        wrapper.append(clone);
+        wrapper.style.left = rect.left + 'px';
+        wrapper.style.top = rect.top + 'px';
+        wrapper.style.width = (rect.width || card.offsetWidth || 300) + 'px';
+        return wrapper;
+    };
     const bindCollapsedDrag = (ui, card, fx, fxArray, chain) => {
         let timer = null;
         let session = null;
@@ -24620,6 +24665,9 @@ const Panels = (() => {
             document.removeEventListener('pointercancel', onUp, true);
             document.removeEventListener('touchmove', onTouchMove, false);
             if (session && session.dropTarget) session.dropTarget.classList.remove('gmw-fx-drop-target');
+            if (session && session.ghost) {
+                try { session.ghost.remove(); } catch (error) { }
+            }
             card.classList.remove('dragging');
             document.body.classList.remove('gmw-dragging');
             session = null;
@@ -24703,6 +24751,8 @@ const Panels = (() => {
         const onMove = event => {
             if (!session) return;
             if (event.pointerId != null && session.pointerId != null && event.pointerId !== session.pointerId) return;
+            session.lastX = event.clientX;
+            session.lastY = event.clientY;
             const dx = event.clientX - startX;
             const dy = event.clientY - startY;
             if (!session.dragging) {
@@ -24710,6 +24760,7 @@ const Panels = (() => {
                 return;
             }
             if (event.cancelable) event.preventDefault();
+            if (session.ghost) session.ghost.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0)';
             const target = findFxDropChain(event);
             if (target && target !== chain) {
                 setDropTarget(target);
@@ -24758,10 +24809,13 @@ const Panels = (() => {
             }
             startX = event.clientX;
             startY = event.clientY;
-            session = {dragging: false, pointerId: event.pointerId, targetChain: null, dropTarget: null, reordered: false};
+            session = {dragging: false, pointerId: event.pointerId, targetChain: null, dropTarget: null, reordered: false, ghost: null, lastX: startX, lastY: startY};
             timer = setTimeout(() => {
                 if (!session) return;
                 session.dragging = true;
+                session.ghost = makeFxDragGhost(card);
+                document.body.append(session.ghost);
+                session.ghost.style.transform = 'translate3d(' + (session.lastX - startX) + 'px,' + (session.lastY - startY) + 'px,0)';
                 card.classList.add('dragging');
                 document.body.classList.add('gmw-dragging');
             }, 420);
@@ -26302,7 +26356,10 @@ const UI = (() => {
 .gmw-collapse { width:22px!important; min-width:22px; height:24px; padding:0!important; display:inline-flex; align-items:center; justify-content:center; flex:none; font-size:11px; color:var(--gmw-dim); }
 .gmw-fx.collapsed .gmw-fx-head { cursor:grab; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 .gmw-fx.collapsed .gmw-fx-head:active { cursor:grabbing; }
-.gmw-fx.dragging { border-color:var(--gmw-accent); box-shadow:0 4px 14px rgba(0,0,0,.32); opacity:.88; }
+.gmw-fx.dragging { border-color:var(--gmw-line); border-style:dashed; box-shadow:none; opacity:.28; }
+.gmw-fx-ghost { position:fixed!important; z-index:3000!important; pointer-events:none!important; display:block!important; height:auto!important; min-height:0!important; max-height:none!important; overflow:visible!important; margin:0!important; padding:0!important; background:transparent!important; border:0!important; box-shadow:none!important; transition:none!important; will-change:transform; }
+.gmw-fx-ghost > .gmw-fx { box-shadow:0 12px 32px rgba(0,0,0,.45); opacity:.98; }
+.gmw-fx-ghost button, .gmw-fx-ghost input, .gmw-fx-ghost select { pointer-events:none; }
 .gmw-fx-chain { transition: background .15s ease, box-shadow .15s ease; }
 .gmw-fx-chain.gmw-fx-drop-target { background:rgba(255,255,255,.04); box-shadow:0 0 0 1px var(--gmw-line) inset; border-radius:8px; }
 .gmw-dragging, .gmw-dragging * { -webkit-user-select:none!important; user-select:none!important; }
