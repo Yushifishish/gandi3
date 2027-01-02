@@ -11,7 +11,7 @@ import {useEffect, useRef, useState} from 'react';
 import {TourSteps} from '@/tour/Tour';
 import type {TourStep} from '@/tour/steps';
 import {tm} from '@/i18n';
-import {getSettings} from '@/settings';
+import {getSettings, onSettingsChanged} from '@/settings';
 import {createFile, currentFiles, readFileById, ROOT_PLACE, writeFileBytesById} from '@/files/gandiFiles';
 import {assetUrl} from '@/embed/assetBase';
 import {uploadSound} from '@/vm/upload';
@@ -152,6 +152,12 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
     }, [active, ready]);
 
     useEffect(() => {
+        const off = onSettingsChanged(() => {
+            try { uiRef.current?.refreshFxLabels?.(); } catch { /* 插件尚未初始化 */ }
+        });
+        return off;
+    }, []);
+    useEffect(() => {
         if (active) return;
         // 隐藏时停掉 Plus 的播放，并把焦点还给当前标签页。
         try {
@@ -187,7 +193,7 @@ export default function Gandi3MusicEditorPlus({targetId, active = true, sessionK
                     restoredSamples = cached.samples;
                 } catch { /* 坏草稿退回空白，不继承原文件绑定。 */ }
             }
-            const ui = new gmw.UI.Workshop({inputMode: () => getSettings().musicPlusInput, host: hostRef.current, project: initial});
+            const ui = new gmw.UI.Workshop({inputMode: () => getSettings().musicPlusInput, flmDescriptions: () => getSettings().musicPlusFlmDescriptions, host: hostRef.current, project: initial});
             ui.engine.replaceProjectSamples(restoredSamples);
             uiRef.current = ui;
             fileIdRef.current = restoredFileId;

@@ -13843,6 +13843,134 @@ const ModuleDefs = (() => {
 })();
 
 
+/* GMW · FLM 描述模式：可选的英文界面文案（历史兼容；不影响默认 MEP 文案） */
+const FlmText = (() => {
+    const moduleNames = {
+        dw: 'DW Sampler', supersaw: 'SuperSaw', threeosc: '3x Osc', gm: 'GMSynth', mini: 'MiniSynth', tb: 'Transistor Bass',
+        reverb: 'Reverb', reverb2: 'Reverb 2', tapeDelay: 'Tape Delay', tranceDelay: 'Trance Delay',
+        autoduck: 'Autoduck', compressor: 'Compressor', distortion: 'Distortion', gate: 'Gate',
+        multiband: 'Multiband Compressor', leveller: 'Leveller', waveshaper: 'Waveshaper'
+    };
+    const pages = {
+        sample: 'Sample', filter: 'Filter', fltEnv: 'Filter Envelope', frqEnv: 'Pitch Envelope', lfo: 'LFO',
+        osc: 'Oscillator', level: 'Level', mod: 'Mod', voices: 'Voices', fx: 'Internal FX',
+        pan: 'Pan', vol: 'Volume', cut: 'Cutoff', res: 'Resonance', pitch: 'Pitch', filt: 'Filter',
+        misc: 'Misc', eg: 'Envelope', fltEg: 'Filter Envelope', master: 'Master', main: 'Main',
+        distortion: 'Distortion', pulseWidth: 'Pulse Width', tune: 'Tune', mixer: 'Mixer', envelope: 'Envelope',
+        low: 'Low', mid: 'Mid', high: 'High', shape: 'Shape', amp: 'Amp', eq: 'EQ'
+    };
+    const tabs = {
+        hertz: 'Hertz', oneShot: 'One Shot', sync: 'Sync', supersaw: 'SuperSaw', supersync: 'Sync',
+        '1': '1', '2': '2', '3': '3', lfo: 'LFO', env: 'Envelope', poly: 'Poly', levels: 'Levels',
+        arp: 'Arp', echo: 'Echo', dist: 'Dist', delay: 'Delay', chorus: 'Chorus', phaser: 'Phaser',
+        stereo: 'Stereo', pingpong: 'Ping-Pong', mirror: 'Mirror', all: 'All', low: 'Low', mid: 'Mid', high: 'High'
+    };
+    const pageOverrides = {
+        tranceDelay: {main: 'Mode'},
+        tb: {main: 'Main'}
+    };
+    const labels = {
+        'A 波形': 'Wave A', 'B 微调': 'Fine B', 'B 波形': 'Wave B', 'B 相位': 'Phase B', 'B 音高': 'Pitch B',
+        'HQ': 'HQ', 'X': 'X', 'X 调制': 'X Mod', 'Y': 'Y', 'Y 调制': 'Y Mod',
+        '不对称': 'Asymmetry', '中心频率': 'Center Frequency', '中点': 'Middle', '中频': 'Mid',
+        '中频中心': 'Mid Center', '中频增益': 'Mid Gain', '中频宽度': 'Mid Width', '主': 'Main', '主控': 'Master',
+        '乒乓': 'Ping-Pong', '低切': 'Low Cut', '低频': 'Low', '低频分频': 'Low Crossover',
+        '低频到脉冲宽度': 'LFO to Pulse Width', '低频宽度': 'Low Width', '低频调制': 'LFO', '低频速度': 'LFO Speed',
+        '侧输入': 'Side Input', '保持': 'Hold', '倒放': 'Reverse', '偏移': 'Shift', '偏置': 'Bias',
+        '全局': 'Global', '共振': 'Resonance', '关门曲线': 'Close Curve', '其他': 'Misc', '内部效果': 'Internal FX',
+        '分离度': 'Separation', '分频点': 'Cross', '到共振': 'To Resonance', '到声像': 'To Pan', '到截止': 'To Cutoff',
+        '前置滤波': 'Pre Filter', '副振荡器': 'Sub Osc', '力度': 'Velocity', '力度跟踪': 'Velocity Track',
+        '包络': 'Envelope', '包络调制': 'Env Mod', '包络量': 'Env Amount', '单次': 'One Shot', '单音': 'Mono',
+        '单音模式': 'Mono Mode', '压缩比': 'Ratio', '厚模式': 'Fat Mode', '反相': 'Invert', '反馈': 'Feedback',
+        '右声道': 'Right', '合唱': 'Chorus', '合唱失谐': 'Choir Detune', '合唱立体声': 'Choir Stereo',
+        '同步量': 'Sync', '后级增益': 'Post Gain', '后置均衡': 'Post EQ', '启用': 'Enable', '和弦': 'Chord',
+        '噪声': 'Noise', '回声': 'Echo', '回声数': 'Echo Count', '固定滑音': 'Constant', '均衡': 'EQ',
+        '均衡曲线': 'EQ Curve', '基础形状': 'Shape', '增益': 'Gain', '增益衰减': 'Gain Reduction', '声像': 'Pan',
+        '声部': 'Voices', '声部数': 'Voice Count', '声部模式': 'Voice Mode', '声部间隔': 'Voice Spacing',
+        '复音': 'Poly', '大小': 'Size', '失真': 'Distortion', '失谐': 'Detune', '失谐分布': 'Detune Spread',
+        '宽度': 'Width', '宽度模式': 'Width Mode', '左声道': 'Left', '干声': 'Dry', '干声混合': 'Dry Mix',
+        '干声电平': 'Dry Level', '平衡': 'Balance', '延迟': 'Delay', '延迟反馈': 'Delay Feedback',
+        '延迟时间': 'Delay Time', '延迟混合': 'Delay Mix', '延迟滤波': 'Delay Filter', '延音': 'Sustain',
+        '开门曲线': 'Open Curve', '弯音范围': 'Bend Range', '形状': 'Shape', '循环': 'Loop', '微调': 'Fine',
+        '总电平': 'Master', '总线': 'Master', '截止': 'Cutoff', '房间大小': 'Room Size', '扩散': 'Diffusion',
+        '振荡器': 'Oscillator', '振荡器同步': 'Osc Sync', '振荡器类型': 'Osc Type', '放大': 'Amp', '方向': 'Direction',
+        '早期反射': 'Early Refl', '时值': 'Time', '时间': 'Time', '曲线': 'Curve', '曲线形状': 'Curve Shape',
+        '模式': 'Mode', '波形': 'Waveform', '波形曲线': 'Wave Curve', '深度': 'Depth', '混合': 'Mix',
+        '混响声像': 'Rev Pan', '湿声': 'Wet', '湿声电平': 'Wet Level', '滑音': 'Slide', '滑音开关': 'Porta',
+        '滑音时间': 'Slide Time', '滤波': 'Filter', '滤波包络': 'Filter Envelope', '状态': 'State', '独奏': 'Solo',
+        '琶音': 'Arp', '琶音方向': 'Arp Direction', '琶音范围': 'Arp Range', '琶音速率': 'Arp Rate', '电平': 'Level',
+        '电平表': 'Meter', '目标': 'Destination', '相位': 'Phase', '相位随机': 'Phase Rand', '移相': 'Phaser',
+        '移调': 'Transpose', '立体声': 'Stereo', '立体声扩散': 'Stereo Spread', '类型': 'Type', '粗调': 'Coarse',
+        '翻转': 'Flip', '脉冲宽度': 'Pulse Width', '脉冲模式': 'Pulse Mode', '自动增益': 'Auto Gain',
+        '自动滑音': 'Auto Glide', '自由运行': 'Free Run', '节拍同步': 'Tempo Sync', '范围': 'Range', '衰减': 'Decay',
+        '调制': 'Mod', '调制器': 'Modifier', '调制曲线': 'Mod Curve', '调制波形': 'Mod Waveform',
+        '调制轮目标': 'Mod Wheel Dest', '调制轮量': 'Mod Wheel Amount', '调制速度': 'Mod Speed',
+        '调制速率': 'Mod Rate', '调制量': 'Mod Amount', '调整': 'Adjust', '起音': 'Attack', '输入': 'Input',
+        '输入增益': 'Input Gain', '输入声像': 'Input Pan', '输入电平': 'Input Level', '输出': 'Output',
+        '输出电平': 'Output Level', '连奏': 'Legato', '速度': 'Speed', '速率': 'Rate', '释放': 'Release',
+        '重复': 'Repeat', '重触发': 'Retrig', '重音': 'Accent', '错位': 'Async', '键位跟踪': 'Key Track',
+        '锯齿簇': 'SuperSaw', '镜像': 'Mirror', '门限': 'Gate', '门限长度': 'Gate Length', '闪避量': 'Ducking',
+        '间隔': 'Time', '阈值': 'Threshold', '阻尼': 'Damping', '降比特': 'Bit Crush', '降采样': 'Decimate',
+        '音量': 'Volume', '音高': 'Pitch', '音高包络': 'Pitch Envelope', '预延迟': 'PreDelay', '频段显示': 'Band',
+        '驱动': 'Drive', '驱动前高通': 'Drive HP', '驱动音量': 'Drive Volume', '高切': 'High Cut', '高频': 'High',
+        '高频分频': 'High Crossover', '高频宽度': 'High Width', '高频阻尼': 'High Damp', '齐奏声像': 'Unison Pan',
+        '齐奏声部': 'Unison', '齐奏相位': 'Unison Phase'
+    };
+    const optionLabels = {
+        scurve2: 'S-Curve 2', scurve: 'S-Curve', triangle: 'Triangle', updown2: 'Up/Down 2', updown: 'Up/Down',
+        up: 'Up', down: 'Down', lead: 'Lead', chord: 'Chord', spreadFifth: 'Spread Fifth', voxfilter: 'Vox Filter',
+        lp12: 'LP 12 dB', lp24: 'LP 24 dB', lpx2: 'LP ×2', lp: 'Low Pass', lpf: 'LPF', lfo: 'LFO',
+        lfoRate: 'LFO Rate', lfoAmount: 'LFO Amount', octave: 'Octave', spreadOct: 'Spread Oct',
+        resonance: 'Resonance', off: 'Off', decel2: 'Decel 2', decel: 'Decel', clip: 'Clip', accel2: 'Accel 2',
+        accel: 'Accel', mono: 'Mono', squareSquare: 'Square+Square', sawSaw: 'Saw+Saw', flat: 'Unison',
+        sync: 'Sync', noise: 'Noise', tube: 'Tube', roundedSaw: 'Rounded Saw', pan: 'Pan', panner: 'Panner',
+        poly: 'Poly', superSaw: 'SuperSaw', dist: 'Dist', safe: 'Safe', full: 'Full', bp: 'Band Pass',
+        bs: 'Band Stop', delay: 'Delay', on: 'On', fastlp: 'Fast LP', cutoff: 'Cutoff', fold: 'Fold',
+        osc: 'Oscillator', oscSync: 'Osc Sync', oscMod: 'Osc Mod', squareSaw: 'Square+Saw', square: 'Square',
+        bypass: 'Bypass', soft: 'Soft', deafSaw: 'Deaf Saw', sine: 'Sine', reverb: 'Reverb', filter: 'Filter',
+        svflpx2: 'SVF LP ×2', svflp: 'SVF LP', rm: 'Ring Mod', ringmod: 'Ring Mod', hard: 'Hard',
+        phaser: 'Phaser', pulse: 'Pulse', pulseWidth: 'Pulse Width', modifier: 'Modifier', fm: 'FM',
+        cross: 'Cross', bell: 'Bell', saw: 'Saw', flanger: 'Flanger', random: 'Random', mute: 'Mute',
+        frequency: 'Pitch', pitch: 'Pitch', hp: 'High Pass', hpf: 'HPF', unisonDetune: 'Unison Detune',
+        stereo: 'Stereo', pingpong: 'Ping-Pong', mirror: 'Mirror', all: 'All', low: 'Low', mid: 'Mid', high: 'High',
+        hertz: 'Hertz', oneShot: 'One Shot', supersaw: 'SuperSaw', supersync: 'Sync', env: 'Envelope',
+        levels: 'Levels', arp: 'Arp', echo: 'Echo', chorus: 'Chorus', '(none)': 'None'
+    };
+    const units = {'半音': ' st', '音分': ' cents'};
+    const uiStrings = {
+        '预设': 'Presets', '预设与内置乐器': 'Presets and built-in instruments', '更换音源模块': 'Change source module',
+        '旁通': 'Bypass', '删除': 'Delete', '折叠模块': 'Collapse module', '展开模块': 'Expand module',
+        '添加模块': 'Add Module', '效果链': 'FX Chain', '发送': 'Sends', '添加发送': 'Add Send',
+        '发送开关': 'Send on/off', '发送量': 'Send amount', '移除发送': 'Remove send', '效果轨发送开关': 'Aux send on/off',
+        '当前使用 MEP 内置乐器 · ': 'MEP built-in instrument · ', 'MEP 内置 · ': 'MEP Built-in · ',
+        '效果轨 · AUX': 'FX Track · AUX', 'Audio Clip Track': 'Audio Clip Track', '音源': 'Source',
+        '多采样音源': 'DW Sampler', '主音量': 'Master Volume', '音量': 'Volume', '声像': 'Pan',
+        'MASTER · 混响': 'MASTER · Reverb',
+        'FX · 混音': 'FX · Mixer', '是': 'Yes', '否': 'No', '电平': 'Level', '曲线': 'Curve'
+    };
+    const exact = (map, key) => (key != null && Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined);
+    return {
+        moduleName(id) { return exact(moduleNames, id); },
+        pageLabel(moduleId, page) {
+            const override = pageOverrides[moduleId] && exact(pageOverrides[moduleId], page.id);
+            if (override) return override;
+            return exact(pages, page.id) || exact(labels, page.label) || page.id;
+        },
+        tabLabel(tab) { return exact(tabs, tab.id) || exact(labels, tab.label) || String(tab.id); },
+        label(text) { return exact(labels, text) || text; },
+        optionLabel(option) {
+            const value = String(option && option.value);
+            if (Object.prototype.hasOwnProperty.call(optionLabels, value)) return optionLabels[value];
+            const label = option && option.label;
+            if (label != null && !/[\u4e00-\u9fff]/.test(String(label))) return String(label);
+            return exact(labels, label) || value;
+        },
+        unit(unit) { return exact(units, unit) || unit || ''; },
+        ui(text) { return exact(uiStrings, text) || text; }
+    };
+})();
+
+
 /* GMW · 所有音源/效果器的 MEP 自有预设（不沿用 FL 名称或预设内容） */
 (() => {
     const preset = (name, params) => ({name, params});
@@ -22709,6 +22837,14 @@ const Keyboard = (() => {
 const Panels = (() => {
     const el = Widgets.el;
     const option = Widgets.option;
+    const flmOn = ui => typeof FlmText !== 'undefined' && !!(ui && ui.flmDescriptions && ui.flmDescriptions());
+    const tui = (ui, text) => flmOn(ui) ? FlmText.ui(text) : text;
+    const tlabel = (ui, text) => flmOn(ui) ? FlmText.label(text) : text;
+    const tmodule = (ui, spec, id) => flmOn(ui) ? (FlmText.moduleName(id) || spec.name) : spec.name;
+    const tpage = (ui, spec, page) => flmOn(ui) ? FlmText.pageLabel(spec.id, page) : page.label;
+    const ttab = (ui, tab) => flmOn(ui) ? FlmText.tabLabel(tab) : tab.label;
+    const toption = (ui, item) => flmOn(ui) ? FlmText.optionLabel(item) : item.label;
+    const tunit = (ui, unit) => flmOn(ui) ? FlmText.unit(unit) : (unit || '');
 
     const pad2 = n => (n < 10 ? '0' : '') + n;
     const fmtDate = ts => {
@@ -22747,7 +22883,7 @@ const Panels = (() => {
                 onCommit: () => { ui.commit(); ui.refreshAll(); }
             });
             node.append(section(master ? 'MASTER' : 'AUX · ' + track.name, el('div', {class: 'gmw-row'}, [
-                control('vol', master ? '主音量' : '音量', 0), control('pan', '声像', -1), ...(master ? [meter] : [])
+                control('vol', tui(ui, master ? '主音量' : '音量'), 0), control('pan', tui(ui, '声像'), -1), ...(master ? [meter] : [])
             ]), true));
         }
         if (master) {
@@ -22767,7 +22903,7 @@ const Panels = (() => {
             el('span', {class: 'gmw-dot', style: 'background:' + track.color}),
             el('b', {text: track.name}),
             el('span', {class: 'gmw-grow'}),
-            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? '效果轨 · AUX' : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : ''})
+            el('span', {class: 'gmw-dim', text: Model.trackType(track) === 'effect' ? tui(ui, '效果轨 · AUX') : Model.trackType(track) === 'audio' ? 'Audio Clip Track' : ''})
         ]));
 
         if (Model.trackType(track) !== 'effect') {
@@ -22776,10 +22912,10 @@ const Panels = (() => {
         appendChain(node, ui, track, track);
 
         if (!Array.isArray(track.fx)) track.fx = [];
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '发送'}));
+        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, '发送')}));
         if (track.sendOn !== false) node.append(el('div', {class: 'gmw-send-row'}, [
             el('button', {
-                class: 'gmw-switch on', title: '发送开关',
+                class: 'gmw-switch on', title: tui(ui, '发送开关'),
                 onclick: event => {
                     track.sendOn = track.sendOn === false;
                     event.currentTarget.classList.toggle('on', track.sendOn);
@@ -22788,10 +22924,10 @@ const Panels = (() => {
                 }
             }),
             el('span', {class: 'gmw-ico chev-r'}),
-            el('span', {class: 'gmw-send-name', text: 'MASTER · 混响'}),
+            el('span', {class: 'gmw-send-name', text: tui(ui, 'MASTER · 混响')}),
             el('input', {
                 type: 'range', class: 'gmw-mix-pan', min: '0', max: '100', step: '1',
-                value: String(Math.round(track.send * 100)), title: '发送量',
+                value: String(Math.round(track.send * 100)), title: tui(ui, '发送量'),
                 style: 'width:78px',
                 oninput: event => {
                     track.send = Number(event.target.value) / 100;
@@ -22801,7 +22937,7 @@ const Panels = (() => {
                 onchange: () => ui.commit()
             }),
             el('button', {
-                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '移除发送',
+                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '移除发送'),
                 onclick: () => {
                     track.send = 0;
                     track.sendOn = false;
@@ -22817,7 +22953,7 @@ const Panels = (() => {
             if (!target) return;
             node.append(el('div', {class: 'gmw-send-row'}, [
                 el('button', {
-                    class: 'gmw-switch' + (send.on === false ? '' : ' on'), title: '效果轨发送开关',
+                    class: 'gmw-switch' + (send.on === false ? '' : ' on'), title: tui(ui, '效果轨发送开关'),
                     onclick: event => {
                         send.on = send.on === false;
                         event.currentTarget.classList.toggle('on', send.on !== false);
@@ -22829,7 +22965,7 @@ const Panels = (() => {
                 el('span', {class: 'gmw-send-name', text: target.name}),
                 el('input', {
                     type: 'range', class: 'gmw-mix-pan', min: '0', max: '100', step: '1',
-                    value: String(Math.round((send.amount == null ? 0.2 : send.amount) * 100)), title: '发送量',
+                    value: String(Math.round((send.amount == null ? 0.2 : send.amount) * 100)), title: tui(ui, '发送量'),
                     style: 'width:78px',
                     oninput: event => {
                         send.amount = Number(event.target.value) / 100;
@@ -22838,7 +22974,7 @@ const Panels = (() => {
                     onchange: () => ui.commit()
                 }),
                 el('button', {
-                    class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '移除发送',
+                    class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '移除发送'),
                     onclick: () => {
                         track.sends = track.sends.filter(item => item !== send);
                         ui.commit();
@@ -22850,7 +22986,7 @@ const Panels = (() => {
         });
         node.append(el('button', {
             class: 'gmw-add-module small',
-            html: '<span class="gmw-plus-circle"></span>添加发送',
+            html: '<span class="gmw-plus-circle"></span>' + tui(ui, '添加发送'),
             onclick: event => {
                 const targets = [{id: '__master__', name: 'MASTER · 混响'}].concat(ui.state.project.tracks.filter(item => Model.trackType(item) === 'effect' && item.id !== track.id));
                 ui.showMenu(event.currentTarget, targets.map(target => ({
@@ -22890,18 +23026,122 @@ const Panels = (() => {
         if (!ui._moduleUi) ui._moduleUi = {};
         return ui._moduleUi;
     };
-    const fmtNumber = (control, value) => {
+    const collapseButton = (ui, key) => {
+        const state = moduleUi(ui);
+        const collapsed = !!state[key + ':collapsed'];
+        const button = el('button', {
+            class: 'gmw-mini gmw-collapse',
+            text: collapsed ? '▸' : '▾',
+            title: tui(ui, collapsed ? '展开模块' : '折叠模块')
+        });
+        button.addEventListener('click', event => {
+            event.stopPropagation();
+            state[key + ':collapsed'] = !state[key + ':collapsed'];
+            ui.renderFx();
+        });
+        return button;
+    };
+    const bindCollapsedDrag = (ui, card, fx, fxArray, chain) => {
+        let timer = null;
+        let session = null;
+        let startX = 0;
+        let startY = 0;
+        const cleanup = () => {
+            if (timer) clearTimeout(timer);
+            timer = null;
+            document.removeEventListener('pointermove', onMove, false);
+            document.removeEventListener('pointerup', onUp, true);
+            document.removeEventListener('pointercancel', onUp, true);
+            document.removeEventListener('touchmove', onTouchMove, false);
+            card.classList.remove('dragging');
+            document.body.classList.remove('gmw-dragging');
+            session = null;
+        };
+        const finish = () => {
+            if (!session) return;
+            const wasDragging = session.dragging;
+            cleanup();
+            if (!wasDragging) return;
+            const order = Array.from(chain.querySelectorAll('.gmw-fx')).map(node => node.dataset.fxId).filter(Boolean);
+            const map = new Map(fxArray.map(item => [item.id, item]));
+            const reordered = order.map(id => map.get(id)).filter(Boolean);
+            if (reordered.length !== fxArray.length) return;
+            const before = fxArray.map(item => item.id).join(',');
+            const after = reordered.map(item => item.id).join(',');
+            if (before === after) return;
+            fxArray.splice(0, fxArray.length, ...reordered);
+            ui.commit();
+            ui.liveMix();
+            ui.renderFx();
+        };
+        const onMove = event => {
+            if (!session) return;
+            if (event.pointerId != null && session.pointerId != null && event.pointerId !== session.pointerId) return;
+            const dx = event.clientX - startX;
+            const dy = event.clientY - startY;
+            if (!session.dragging) {
+                if (Math.hypot(dx, dy) > 8) cleanup();
+                return;
+            }
+            if (event.cancelable) event.preventDefault();
+            const drawer = card.closest('.gmw-drawer-body');
+            if (drawer) {
+                const rect = drawer.getBoundingClientRect();
+                if (event.clientY < rect.top + 40) drawer.scrollTop -= 10;
+                else if (event.clientY > rect.bottom - 40) drawer.scrollTop += 10;
+            }
+            const others = Array.from(chain.querySelectorAll('.gmw-fx')).filter(node => node !== card);
+            let before = null;
+            others.forEach(other => {
+                if (before) return;
+                const rect = other.getBoundingClientRect();
+                if (event.clientY < rect.top + rect.height / 2) before = other;
+            });
+            if (before) {
+                if (card.nextElementSibling !== before) chain.insertBefore(card, before);
+            } else if (chain.lastElementChild !== card) {
+                chain.appendChild(card);
+            }
+        };
+        const onUp = () => finish();
+        const onTouchMove = event => {
+            if (session && session.dragging && event.cancelable) event.preventDefault();
+        };
+        const onDown = event => {
+            if (!card.classList.contains('collapsed')) return;
+            if (event.button != null && event.button !== 0) return;
+            if (event.target && event.target.closest && event.target.closest('button, input, select, textarea, a')) return;
+            startX = event.clientX;
+            startY = event.clientY;
+            session = {dragging: false, pointerId: event.pointerId};
+            timer = setTimeout(() => {
+                if (!session) return;
+                session.dragging = true;
+                card.classList.add('dragging');
+                document.body.classList.add('gmw-dragging');
+            }, 420);
+            document.addEventListener('pointermove', onMove, {passive: false});
+            document.addEventListener('pointerup', onUp, true);
+            document.addEventListener('pointercancel', onUp, true);
+            document.addEventListener('touchmove', onTouchMove, {passive: false});
+        };
+        card.addEventListener('pointerdown', onDown);
+        card.addEventListener('contextmenu', event => {
+            if (card.classList.contains('collapsed')) event.preventDefault();
+        });
+    };
+    const fmtNumber = (control, value, ui) => {
         const n = Number(value);
         if (!Number.isFinite(n)) return String(value);
         const step = Number(control.step) || 0.01;
         const decimals = step >= 1 ? 0 : Math.min(3, Math.max(1, String(step).split('.')[1]?.length || 1));
-        return n.toFixed(decimals) + (control.unit || '');
+        return n.toFixed(decimals) + tunit(ui, control.unit);
     };
-    const sourceDisplayName = source => {
-        if (!source) return '多采样音源';
-        if (source.kind === 'legacy') return 'MEP 内置 · ' + (Engine.instOf(source.preset).name || source.preset);
+    const sourceDisplayName = (source, ui) => {
+        if (!source) return tui(ui, '多采样音源');
+        if (source.kind === 'legacy') return tui(ui, 'MEP 内置 · ') + (Engine.instOf(source.preset).name || source.preset);
         const spec = Model.SOURCE_TYPES[source.kind];
-        return spec ? spec.name : '多采样音源';
+        return spec ? tmodule(ui, spec, source.kind) : tui(ui, '多采样音源');
     };
     const applySourceSwitch = (ui, track, source, label) => {
         track.source = source;
@@ -22923,7 +23163,7 @@ const Panels = (() => {
     };
     const openSourceTypeMenu = (ui, anchor, track) => {
         ui.showMenu(anchor, Object.keys(Model.SOURCE_TYPES).map(id => ({
-            label: Model.SOURCE_TYPES[id].name,
+            label: tmodule(ui, Model.SOURCE_TYPES[id], id),
             action: () => applySourceSwitch(ui, track, Model.createSource(id, 'default'), Model.SOURCE_TYPES[id].name)
         })));
     };
@@ -22957,7 +23197,7 @@ const Panels = (() => {
             items.push({sep: true});
             Object.keys(Engine.INSTRUMENTS).forEach(id => {
                 const inst = Engine.instOf(id);
-                items.push({label: 'MEP 内置 · ' + inst.name, action: () => {
+                items.push({label: tui(ui, 'MEP 内置 · ') + inst.name, action: () => {
                     applySourceSwitch(ui, track, {kind: 'legacy', preset: id, on: true, params: {}}, inst.name);
                 }});
             });
@@ -22993,13 +23233,13 @@ const Panels = (() => {
         }
         ctx.stroke();
     };
-    const renderMeter = (control) => el('div', {class: 'gmw-pdisplay gmw-pmeter'}, [
-        el('span', {class: 'gmw-pdisplay-lbl', text: control.label || '电平'}),
+    const renderMeter = (control, ui) => el('div', {class: 'gmw-pdisplay gmw-pmeter'}, [
+        el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || '电平')}),
         el('span', {class: 'gmw-pmeter-bar'}, [el('i')])
     ]);
-    const renderGraph = (control, spec) => {
+    const renderGraph = (control, spec, ui) => {
         const canvas = el('canvas', {class: 'gmw-pgraph'});
-        const wrap = el('div', {class: 'gmw-pdisplay'}, [el('span', {class: 'gmw-pdisplay-lbl', text: control.label || '曲线'}), canvas]);
+        const wrap = el('div', {class: 'gmw-pdisplay'}, [el('span', {class: 'gmw-pdisplay-lbl', text: tlabel(ui, control.label || '曲线')}), canvas]);
         try { drawCurve(canvas, spec && (spec.id === 'waveshaper' || spec.id === 'distortion') ? {type: 'transfer', drive: 2} : {}); } catch (error) { }
         return wrap;
     };
@@ -23008,41 +23248,41 @@ const Panels = (() => {
         (controls || []).forEach(control => {
             if (!control) return;
             if (control.type === 'group') {
-                const group = el('div', {class: 'gmw-pgroup'}, [el('div', {class: 'gmw-pgroup-title', text: control.label || ''})]);
+                const group = el('div', {class: 'gmw-pgroup'}, [el('div', {class: 'gmw-pgroup-title', text: tlabel(ui, control.label || '')})]);
                 group.append(renderControls(ui, control.controls, params, spec, target, isSource, track));
                 holder.append(group);
                 return;
             }
             if (control.type === 'meter') {
-                holder.append(renderMeter(control));
+                holder.append(renderMeter(control, ui));
                 return;
             }
             if (control.type === 'graph') {
-                holder.append(renderGraph(control, spec));
+                holder.append(renderGraph(control, spec, ui));
                 return;
             }
             if (!control.key) return;
             const value = params[control.key] == null ? control.default : params[control.key];
             if (control.type === 'number') {
-                const valueText = el('span', {class: 'gmw-pval', text: fmtNumber(control, value)});
+                const valueText = el('span', {class: 'gmw-pval', text: fmtNumber(control, value, ui)});
                 const range = el('input', {
                     type: 'range', min: String(control.min), max: String(control.max), step: String(control.step || 0.01), value: String(value),
                     oninput: event => {
                         const v = Number(event.target.value);
                         params[control.key] = v;
-                        valueText.textContent = fmtNumber(control, v);
+                        valueText.textContent = fmtNumber(control, v, ui);
                         ui.liveMix();
                     },
                     onchange: () => ui.commit()
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
-                    el('span', {class: 'gmw-plabel', text: control.label}), range, valueText
+                    el('span', {class: 'gmw-plabel', text: tlabel(ui, control.label)}), range, valueText
                 ]));
                 return;
             }
             if (control.type === 'bool') {
                 const button = el('button', {
-                    class: 'gmw-pbool' + (value ? ' on' : ''), text: value ? '是' : '否',
+                    class: 'gmw-pbool' + (value ? ' on' : ''), text: value ? tui(ui, '是') : tui(ui, '否'),
                     onclick: () => {
                         params[control.key] = !params[control.key];
                         ui.liveMix();
@@ -23051,7 +23291,7 @@ const Panels = (() => {
                     }
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
-                    el('span', {class: 'gmw-plabel', text: control.label}), button, el('span', {class: 'gmw-pval'})
+                    el('span', {class: 'gmw-plabel', text: tlabel(ui, control.label)}), button, el('span', {class: 'gmw-pval'})
                 ]));
                 return;
             }
@@ -23059,7 +23299,7 @@ const Panels = (() => {
                 const options = control.options || [];
                 const current = options.filter(option => String(option.value) === String(value))[0] || options[0];
                 const button = el('button', {
-                    class: 'gmw-pchoice', text: current ? current.label : String(value),
+                    class: 'gmw-pchoice', text: current ? toption(ui, current) : String(value),
                     onclick: () => {
                         if (!options.length) return;
                         const index = options.findIndex(option => String(option.value) === String(value));
@@ -23071,7 +23311,7 @@ const Panels = (() => {
                     }
                 });
                 holder.append(el('div', {class: 'gmw-prow'}, [
-                    el('span', {class: 'gmw-plabel', text: control.label}), button, el('span', {class: 'gmw-pval'})
+                    el('span', {class: 'gmw-plabel', text: tlabel(ui, control.label)}), button, el('span', {class: 'gmw-pval'})
                 ]));
                 return;
             }
@@ -23090,7 +23330,7 @@ const Panels = (() => {
         const page = pages.filter(item => item.id === current)[0] || pages[0];
         const pageTabs = el('div', {class: 'gmw-module-tabs'});
         pages.forEach(item => pageTabs.append(el('button', {
-            class: item.id === page.id ? 'on' : '', text: item.label,
+            class: item.id === page.id ? 'on' : '', text: tpage(ui, spec, item),
             onclick: () => { state[key + ':page'] = item.id; if (ui.drawers.fx) ui.renderFx(); }
         })));
         body.append(pageTabs);
@@ -23102,7 +23342,7 @@ const Panels = (() => {
             if (page.tabParam && !params[page.tabParam]) params[page.tabParam] = currentTab;
             const tabRow = el('div', {class: 'gmw-module-tabs sub'});
             page.tabs.forEach(tab => tabRow.append(el('button', {
-                class: tab.id === currentTab ? 'on' : '', text: tab.label,
+                class: tab.id === currentTab ? 'on' : '', text: ttab(ui, tab),
                 onclick: () => {
                     state[key + ':tab:' + page.id] = tab.id;
                     if (page.tabParam) params[page.tabParam] = tab.id;
@@ -23124,44 +23364,56 @@ const Panels = (() => {
         track.source = source;
         const isLegacy = source.kind === 'legacy';
         const spec = isLegacy ? Model.SOURCE_TYPES.dw : (Model.SOURCE_TYPES[source.kind] || Model.SOURCE_TYPES.dw);
-        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: '预设', title: '预设与内置乐器'});
+        const key = isLegacy ? 'src:' + track.id + ':legacy' : 'src:' + track.id + ':' + source.kind;
+        const state = moduleUi(ui);
+        const collapsed = !!state[key + ':collapsed'];
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, '预设'), title: tui(ui, '预设与内置乐器')});
         presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, track, source, true, track));
-        const typeBtn = el('button', {class: 'gmw-source-type', text: sourceDisplayName(source), title: '更换音源模块'});
+        const typeBtn = el('button', {class: 'gmw-source-type', text: sourceDisplayName(source, ui), title: tui(ui, '更换音源模块')});
         typeBtn.addEventListener('click', () => openSourceTypeMenu(ui, typeBtn, track));
         const head = el('div', {class: 'gmw-fx-head gmw-source-head'}, [
+            collapseButton(ui, key),
             el('span', {class: 'gmw-dot', style: 'background:' + (track.color || 'var(--gmw-accent)')}),
             typeBtn,
             el('span', {class: 'gmw-grow'}),
             presetBtn
         ]);
+        const card = el('div', {class: 'gmw-source-card gmw-fx' + (collapsed ? ' collapsed' : '')}, [head]);
+        if (collapsed) return card;
         if (isLegacy) {
-            return el('div', {class: 'gmw-source-card gmw-fx'}, [head, el('div', {class: 'gmw-fx-body'}, [
-                el('div', {class: 'gmw-hint', text: '当前使用 MEP 内置乐器 · ' + (Engine.instOf(source.preset).name || source.preset)})
-            ])]);
+            card.append(el('div', {class: 'gmw-fx-body'}, [
+                el('div', {class: 'gmw-hint', text: tui(ui, '当前使用 MEP 内置乐器 · ') + (Engine.instOf(source.preset).name || source.preset)})
+            ]));
+        } else {
+            card.append(renderModuleBody(ui, spec, source.params, source, true, track, key));
         }
-        return el('div', {class: 'gmw-source-card gmw-fx'}, [head, renderModuleBody(ui, spec, source.params, source, true, track, 'src:' + track.id + ':' + source.kind)]);
+        return card;
     };
-    const buildFxModule = (ui, fxArray, fx, track) => {
+    const buildFxModule = (ui, fxArray, fx, track, chain) => {
         const spec = Model.FX_TYPES[fx.type];
         if (!spec) return null;
         const params = fx.params || (fx.params = defaultParamsFor(spec));
-        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: '预设', title: '预设'});
+        const key = 'fx:' + fx.id;
+        const state = moduleUi(ui);
+        const collapsed = !!state[key + ':collapsed'];
+        const presetBtn = el('button', {class: 'gmw-mini gmw-pcfg', text: tui(ui, '预设'), title: tui(ui, '预设')});
         presetBtn.addEventListener('click', () => openPresetMenu(ui, presetBtn, spec, null, fx, false, track));
         const head = el('div', {class: 'gmw-fx-head'}, [
+            collapseButton(ui, key),
             el('button', {
                 class: 'gmw-mini' + (fx.on === false ? '' : ' on'),
-                html: '<span class="gmw-ico power"></span>', title: '旁通',
+                html: '<span class="gmw-ico power"></span>', title: tui(ui, '旁通'),
                 onclick: event => {
                     fx.on = fx.on === false;
                     event.currentTarget.classList.toggle('on', fx.on !== false);
                     ui.commit(); ui.liveMix(); ui.renderFx();
                 }
             }),
-            el('b', {text: spec.name}),
+            el('b', {text: tmodule(ui, spec, fx.type)}),
             el('span', {class: 'gmw-grow'}),
             presetBtn,
             el('button', {
-                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: '删除',
+                class: 'gmw-mini', html: '<span class="gmw-ico close"></span>', title: tui(ui, '删除'),
                 onclick: () => {
                     const index = fxArray.indexOf(fx);
                     if (index >= 0) fxArray.splice(index, 1);
@@ -23169,24 +23421,27 @@ const Panels = (() => {
                 }
             })
         ]);
-        const body = renderModuleBody(ui, spec, params, fx, false, track, 'fx:' + fx.id);
-        return el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '')}, [head, body]);
+        const card = el('div', {class: 'gmw-fx' + (fx.on === false ? ' bypassed' : '') + (collapsed ? ' collapsed' : '')}, [head]);
+        card.dataset.fxId = fx.id;
+        if (!collapsed) card.append(renderModuleBody(ui, spec, params, fx, false, track, key));
+        bindCollapsedDrag(ui, card, fx, fxArray, chain);
+        return card;
     };
     const appendChain = (node, ui, owner, track) => {
         if (!Array.isArray(owner.fx)) owner.fx = [];
         const chain = el('div', {class: 'gmw-fx-chain'});
         for (const fx of owner.fx) {
-            const card = buildFxModule(ui, owner.fx, fx, track);
+            const card = buildFxModule(ui, owner.fx, fx, track, chain);
             if (card) chain.append(card);
         }
-        node.append(el('div', {class: 'gmw-drawer-sub', text: '效果链'}), chain, modulePicker(ui, owner, track));
+        node.append(el('div', {class: 'gmw-drawer-sub', text: tui(ui, '效果链')}), chain, modulePicker(ui, owner, track));
     };
     const modulePicker = (ui, owner, track) => el('button', {
         class: 'gmw-add-module',
-        html: '<span class="gmw-plus-circle"></span>添加模块',
+        html: '<span class="gmw-plus-circle"></span>' + tui(ui, '添加模块'),
         onclick: () => {
-            const entries = Object.keys(Model.FX_TYPES).map(id => ({id, label: Model.FX_TYPES[id].name}));
-            ui.openPickList('添加模块', entries, id => {
+            const entries = Object.keys(Model.FX_TYPES).map(id => ({id, label: tmodule(ui, Model.FX_TYPES[id], id)}));
+            ui.openPickList(tui(ui, '添加模块'), entries, id => {
                 const current = ui.state.masterSelected ? ui.state.project.master : ui.activeTrack();
                 if (current !== owner || !Model.acceptsFx(id)) { ui.flash('当前轨道不适用此效果'); return; }
                 if (!Array.isArray(owner.fx)) owner.fx = [];
@@ -23674,6 +23929,9 @@ const UI = (() => {
             this.startedAt = Date.now();
             this.sampleRate = 44100;
 
+            this.flmDescriptions = typeof opts.flmDescriptions === 'function'
+                ? opts.flmDescriptions
+                : () => opts.flmDescriptions === true;
             this.state = {
                 inputMode: typeof opts.inputMode === 'function' ? opts.inputMode : () => opts.inputMode,
                 project: opts.project || Model.demoProject(),
@@ -24119,6 +24377,11 @@ const UI = (() => {
 .gmw-pval { text-align:right; color:var(--gmw-text); font-size:11px; font-weight:600; font-variant-numeric:tabular-nums; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gmw-pbool, .gmw-pchoice { width:100%; min-width:0; font-size:11.5px; padding:4px 7px; border:1px solid var(--gmw-line); border-radius:5px; background:var(--gmw-btn); color:var(--gmw-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .gmw-pbool.on { background:var(--gmw-accent); color:#08121f; }
+.gmw-collapse { width:22px!important; min-width:22px; height:24px; padding:0!important; display:inline-flex; align-items:center; justify-content:center; flex:none; font-size:11px; color:var(--gmw-dim); }
+.gmw-fx.collapsed .gmw-fx-head { cursor:grab; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+.gmw-fx.collapsed .gmw-fx-head:active { cursor:grabbing; }
+.gmw-fx.dragging { border-color:var(--gmw-accent); box-shadow:0 4px 14px rgba(0,0,0,.32); }
+.gmw-dragging, .gmw-dragging * { -webkit-user-select:none!important; user-select:none!important; }
 .gmw-pdisplay { min-height:32px; border:1px solid var(--gmw-line); border-radius:6px; padding:4px 6px; display:flex; flex-direction:column; gap:3px; background:rgba(0,0,0,.12); }
 .gmw-pdisplay-lbl { font-size:9px; color:var(--gmw-dim); }
 .gmw-pmeter-bar { height:8px; border-radius:4px; background:var(--gmw-line); overflow:hidden; }
@@ -26847,8 +27110,9 @@ const UI = (() => {
                     if (this.state.masterSelected || owner) this.callbacks.openPart('fx', this.state.masterSelected ? null : owner.id);
                     return;
                 }
+                const flm = typeof FlmText !== 'undefined' && this.flmDescriptions && this.flmDescriptions();
                 this.fxDrawer.replaceChildren(
-                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: 'FX · 混音'})]),
+                    el('div', {class: 'gmw-drawer-head-bar'}, [el('span', {class: 'gmw-drawer-title', text: flm ? FlmText.ui('FX · 混音') : 'FX · 混音'})]),
                     Panels.buildFx(this),
                     this.fxResize
                 );
@@ -26877,7 +27141,19 @@ const UI = (() => {
         }
 
         renderFx() {
-            if (this.drawers.fx) this.openDrawerContent('fx');
+            if (!this.drawers.fx) return;
+            const previous = this.fxDrawer.querySelector('.gmw-drawer-body');
+            const scrollTop = previous ? previous.scrollTop : 0;
+            this.openDrawerContent('fx');
+            const next = this.fxDrawer.querySelector('.gmw-drawer-body');
+            if (next) next.scrollTop = scrollTop;
+        }
+
+        refreshFxLabels() {
+            this.renderFx();
+            this.windowParts.forEach(part => {
+                if (part.view && part.view.renderFx) part.view.renderFx();
+            });
         }
 
         toggleStripsByIcon() {
